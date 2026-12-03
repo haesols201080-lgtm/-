@@ -325,6 +325,7 @@ G.checkWarps = function () {
       }
       if (w.need && p.dir !== w.need) continue;
       if (w.go) { w.go(w); return; }
+      if (w.door) { G.useDoor(w); return; }
       G.warpTo(w.to, w.at, w);
       return;
     }
@@ -344,6 +345,62 @@ G.warpTo = function (map, at, w) {
     G.fadeIn(0.35, function () { W.transit = false; });
   });
 };
+// ------------------------------------------------------------------ doors
+// A door is drawn closed by its tile; while it moves, its prop draws the
+// opening frames over it.  Using one: the walker turns to it and reaches for
+// the handle, the leaf swings, he goes through; on the far side the door he
+// came out of stands open behind him and swings shut.
+G.doorAnim = {};
+G.doorFrame = function (key) {
+  var s = G.doorAnim[key]; if (!s) return 0;
+  var k = (G.t - s.t) / 0.09;
+  if (s.open) return k < 0 ? 0 : Math.min(2, 1 + Math.floor(k));
+  if (k < 0) return 2;
+  var f = 2 - Math.floor(k);
+  if (f <= 0) { delete G.doorAnim[key]; if (s.shut) G.audio.play(s.shut[0], s.shut[1] || {}); return 0; }
+  return f;
+};
+G.doorProp = function (id, x, y, frames, extra) {
+  var d = { id: id, spr: null, x: x, y: y, w: 16, h: 16, layer: 'wall',
+    draw: function (ctx, sx, sy) { var f = G.doorFrame(this.map + ':' + this.id); if (f) G.draw(ctx, frames + f, sx, sy); } };
+  for (var k in extra || {}) d[k] = extra[k];
+  return d;
+};
+G.useDoor = function (w) {
+  var W = G.world, p = G.player, from = W.map.id, key = from + ':' + w.door;
+  W.transit = true; p.moving = false; p.path = null; p.frame = 0;
+  p.dir = w.need || p.dir;
+  var reach = p.base === 'winston' && (p.dir === 'up' || p.dir === 'down') ? 'winston_reach_' + p.dir : null;
+  G.run(function* () {
+    if (reach) p.setPose([reach], 1, true);
+    G.audio.play('click', { v: 0.5 });
+    yield 0.22;
+    G.doorAnim[key] = { t: G.t, open: true };
+    if (w.sfx) G.audio.play(w.sfx[0], w.sfx[1] || {});
+    yield 0.3;
+    p.setPose(null);
+    var dy = p.dir === 'up' ? -12 : p.dir === 'down' ? 12 : 0, dx = p.dir === 'left' ? -12 : p.dir === 'right' ? 12 : 0;
+    p.path = [[p.x + dx, p.y + dy, p.dir]];
+    yield 0.25;
+    var ww = {}; for (var k in w) ww[k] = w[k];
+    ww.sfx = null;
+    ww.after = function () {
+      G.doorAnim = {};
+      var P = G.player;
+      if (w.destDoor) {
+        G.doorAnim[w.to + ':' + w.destDoor] = { t: G.t + 0.55, open: false, shut: w.shut || ['thud', { v: 0.5 }] };
+        // step out of the doorway
+        var tx = P.x, ty = P.y;
+        P.y += P.dir === 'up' ? 12 : P.dir === 'down' ? -12 : 0;
+        P.x += P.dir === 'left' ? 12 : P.dir === 'right' ? -12 : 0;
+        P.path = [[tx, ty, P.dir]];
+      }
+      if (w.after) w.after();
+    };
+    G.warpTo(w.to, w.at, ww);
+  });
+};
+
 // (if the screen is already there, the callback runs at once)
 G.fadeTo = function (target, dur, cb) {
   var W = G.world; W.fadeSpeed = 1 / (dur || 0.4); W.fadeTarget = target;

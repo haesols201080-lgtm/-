@@ -123,11 +123,12 @@ G.defMap({
   ],
   spawns: { start: [300, 152, 'right'], door: [440, 142, 'down'] },
   warps: [
-    { x: 27, y: 7, w: 2, h: 1, to: 'hall', at: 'entry', need: 'up', sfx: ['doorGlass'] },
+    { x: 27, y: 7, w: 2, h: 1, to: 'hall', at: 'entry', need: 'up', sfx: ['doorGlass'], door: 'vmdoor', destDoor: 'vmdoor_in', shut: ['doorGlass', { v: 0.6 }] },
     { x: 0, y: 8, w: 1, h: 10, need: 'left', when: function () { return false; }, deny: function () { G.CH1 && G.CH1.denyStreet ? G.CH1.denyStreet() : null; } },
     { x: 59, y: 8, w: 1, h: 10, need: 'right', when: function () { return false; }, deny: function () { G.CH1 && G.CH1.denyStreet ? G.CH1.denyStreet() : null; } },
   ],
   props: [
+    G.doorProp('vmdoor', 27 * 16, 6 * 16, 'vmd_'),
     // chimneys and the posters "at every commanding corner"
     { id: 'chim_a', spr: 'chimney', x: 40, y: -3, layer: 'wall' },
     { id: 'chim_b', spr: 'chimney', x: 120, y: -1, layer: 'wall' },
@@ -278,6 +279,8 @@ function swProps() {
   var H = SW.HALL;
   var hp = posterProp('hallposter', 2 * T + 6, H * T + 1, null); hp.act = { fn: 'hallPoster', at: [0, 20, 44, 36] };
   P.push(hp);
+  P.push(G.doorProp('vmdoor_in', 14 * T, (SW.walls.length - 1) * T, 'vmdi_'));
+  P.push(G.doorProp('homedoor', SW.HOME * T, T, 'aptd_'));
   P.push({ id: 'lift0', spr: null, x: 14 * T, y: (H + 1) * T, w: 32, h: 32, act: { fn: 'lift', at: [0, 20, 32, 16] } });
   P.push({ id: 'notice', spr: 'notice', x: 16 * T + 4, y: (H + 1) * T + 2, layer: 'wall' });
   P.push({ id: 'mat_a', spr: 'rag_rug', x: 14 * T - 4, y: (H + 7) * T + 2, layer: 'floor' });
@@ -300,9 +303,9 @@ G.defMap({
     flatdoor: [G.SW.HOME * 16 + 8, 3 * 16 + 14, 'down'],
   },
   warps: [
-    { x: 14, y: G.SW.walls.length - 1, w: 2, h: 1, to: 'street', at: 'door', need: 'down', sfx: ['doorGlass'],
+    { x: 14, y: G.SW.walls.length - 1, w: 2, h: 1, to: 'street', at: 'door', need: 'down', sfx: ['doorGlass'], door: 'vmdoor_in', destDoor: 'vmdoor', shut: ['doorGlass', { v: 0.6 }],
       when: function () { return G.CH1 ? G.CH1.canGoOut() : true; }, deny: function () { if (G.CH1) G.CH1.denyOut(); } },
-    { x: G.SW.HOME, y: 3, w: 1, h: 1, to: 'flat', at: 'door', need: 'up', sfx: ['creak', { f: 150, dur: 0.5 }] },
+    { x: G.SW.HOME, y: 3, w: 1, h: 1, to: 'flat', at: 'door', need: 'up', sfx: ['creak', { f: 150, dur: 0.5 }], door: 'homedoor', destDoor: 'flatdoor' },
   ],
   props: swProps(),
   light: function () {

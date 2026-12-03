@@ -63,12 +63,13 @@ G.defMap({
     alcove: [102, 90, 'up'],
   },
   warps: [
-    { x: 17, y: 11, w: 2, h: 1, to: 'hall', at: 'flatdoor', need: 'down', sfx: ['creak', { f: 150, dur: 0.5 }],
+    { x: 17, y: 11, w: 2, h: 1, to: 'hall', at: 'flatdoor', need: 'down', sfx: ['creak', { f: 150, dur: 0.5 }], door: 'flatdoor', destDoor: 'homedoor',
       before: function () { G.S.flags.floor = 7; },
       when: function () { return G.canLeaveFlat ? G.canLeaveFlat() : true; },
       deny: function () { if (G.CH1) G.CH1.denyLeaveFlat(); } },
   ],
   props: [
+    G.doorProp('flatdoor', 17 * 16, 11 * 16 - 10, 'fd_'),
     // ---- living room
     { id: 'telescreen', spr: 'telescreen', x: 176, y: 52, layer: 'wall',
       act: { fn: 'telescreen', at: [0, 0, 40, 30], my: -10 },
