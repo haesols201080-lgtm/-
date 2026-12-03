@@ -1,0 +1,417 @@
+#!/usr/bin/env python3
+"""NINETEEN EIGHTY-FOUR — asset & bundle builder.
+
+All pixel art in this project is drawn by hand as palette-indexed character
+grids in art/*.art.  This tool only *converts* those grids into PNG atlases;
+it never invents pixels.  It also bakes the Galmuri bitmap font (OFL) into a
+glyph atlas that holds exactly the characters used by the game text, and
+bundles everything into one self-contained HTML file for phones.
+
+usage:  python3 tools/build.py            (art + font + bundle)
+        python3 tools/build.py preview DIR (also write 4x preview sheets)
+"""
+import os, re, sys, json, gzip, base64, io
+from PIL import Image, ImageDraw
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ART = os.path.join(ROOT, 'art')
+SRC = os.path.join(ROOT, 'src')
+ASSETS = os.path.join(ROOT, 'assets')
+
+# ---------------------------------------------------------------- palette
+# One master palette shared by every asset so that light, material and
+# colour stay consistent across the whole game.  '.' is transparent.
+PALETTE = {
+    # cool neutral greys: outline -> ash -> discoloured white
+    '0': '#0d0c12', '1': '#1b1a23', '2': '#2b2a35', '3': '#3e3d4a', '4': '#555462',
+    '5': '#6f6e7a', '6': '#8c8a93', '7': '#aaa7aa', '8': '#c9c4be', '9': '#e4ddd0',
+    '~': '#f6f3ea',
+    # sooty red-brown brick
+    'g': '#2a1517', 'h': '#43201e', 'i': '#5e2f27', 'j': '#7a4033', 'k': '#955a45',
+    # yellow-grey London stock brick / stucco / sandy
+    'C': '#3b3428', 'D': '#5b5140', 'E': '#7f7259', 'F': '#a39476', 'G': '#c4b591',
+    # wood
+    'a': '#22160f', 'b': '#3a2618', 'c': '#553822', 'd': '#714d2f', 'e': '#8f683f', 'f': '#b08955',
+    # Party blue overalls
+    'm': '#19213a', 'n': '#263457', 'p': '#364b76', 'q': '#4f6a98', 'r': '#7590bd',
+    # skin
+    's': '#f0cfae', 't': '#d9a882', 'u': '#b47d5f', 'v': '#83533f', 'x': '#5a3529', 'y': '#cf8670',
+    # murky greens
+    'z': '#18221a', 'A': '#283a27', 'B': '#3f5634', 'H': '#5e7745', 'J': '#869c63',
+    # paper
+    'P': '#e9dcb8', 'Q': '#d2c094', 'R': '#ad9a6e',
+    # reds
+    'S': '#3b0d12', 'T': '#66161b', 'U': '#93231f', 'V': '#c23a2a', 'X': '#e06a4a',
+    # pink / purple (willow-herb, flushed faces)
+    'L': '#5b2448', 'M': '#8e3f6e', 'N': '#c46c98',
+    # sky / glass blues
+    'Y': '#17304d', 'Z': '#24507a', '$': '#3f7aa8', '%': '#7fb1d6', '&': '#c2dff0',
+    # glass grey-green
+    '*': '#5b7478', '+': '#8aa5a6', '=': '#bcd2cf',
+    # fair hair
+    '#': '#7b6439', '^': '#b39b62', "'": '#dcc78e',
+    # metal
+    '<': '#2f3a44', '>': '#4c5c68', '/': '#7a8c97', '\\': '#aebcc3',
+    # brass
+    '(': '#6b4f1e', ')': '#a8812f', '[': '#e0c060',
+    # warm light
+    ']': '#f2a84a', '{': '#ffd98a',
+    # telescreen phosphor
+    ':': '#8fa59c', ';': '#c9dcd2', '}': '#e8f2ea',
+    # extra darks for hair / ink
+    ',': '#2c1a14', '-': '#141b2e', '_': '#4a1a2a',
+    # flesh in shadow / lips
+    '`': '#9c5a4a', '|': '#e2b48e',
+    # dull olive drab (Eurasian uniform, tarpaulin)
+    '?': '#4c4a2c', '!': '#6d6a40',
+    # ink blue-black
+    '"': '#1e2a44',
+}
+
+def hex2rgba(h):
+    h = h.lstrip('#')
+    return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16), 255)
+
+PAL_RGBA = {k: hex2rgba(v) for k, v in PALETTE.items()}
+PAL_RGBA['.'] = (0, 0, 0, 0)
+# translucent inks for hand-placed shadows and glints
+PAL_RGBA['o'] = (13, 12, 18, 80)     # soft shadow
+PAL_RGBA['O'] = (13, 12, 18, 150)    # deep shadow
+PAL_RGBA['W'] = (255, 250, 235, 90)  # glint / light
+
+class ArtError(Exception):
+    pass
+
+ERRORS = []
+
+# ---------------------------------------------------------------- parsing
+def parse_art(path):
+    """Return list of sprite dicts {name,w,h,pixels,group,anchor,meta}."""
+    sprites = []
+    group = os.path.splitext(os.path.basename(path))[0]
+    local = {}
+    cur = None
+    rows = []
+    fname = os.path.relpath(path, ROOT)
+    composes = []
+
+    def finish():
+        nonlocal cur, rows
+        if cur is None:
+            return
+        kind = cur['kind']
+        w, h, n = cur['w'], cur['h'], cur.get('n', 1)
+        if kind == 'compose':
+            composes.append(cur)
+            cur = None; rows = []
+            return
+        if len(rows) != h:
+            raise ArtError(f"{fname}:{cur['line']}: {cur['name']} expects {h} rows, got {len(rows)}")
+        frames = [[] for _ in range(n)]
+        for ln, r in rows:
+            parts = r.split(' ') if n > 1 else [r]
+            if len(parts) != n:
+                ERRORS.append(f"{fname}:{ln}: {cur['name']} row needs {n} frames separated by single spaces, got {len(parts)}")
+                parts = (parts + ['.' * w] * n)[:n]
+            for fi, p in enumerate(parts):
+                if len(p) != w:
+                    ERRORS.append(f"{fname}:{ln}: {cur['name']} frame {fi} row width {len(p)} != {w}: '{p}'")
+                    p = (p + '.' * w)[:w]
+                for ch in p:
+                    if ch != '.' and ch not in PAL_RGBA and ch not in local:
+                        ERRORS.append(f"{fname}:{ln}: unknown colour char '{ch}' in {cur['name']}")
+                frames[fi].append(p)
+        for fi in range(n):
+            nm = cur['name'] if n == 1 else f"{cur['name']}_{fi}"
+            sprites.append(dict(name=nm, w=w, h=h, pixels=frames[fi], group=cur['group'],
+                                anchor=cur.get('anchor'), local=dict(local), meta=cur.get('meta', {})))
+        cur = None; rows = []
+
+    with open(path, encoding='utf-8') as f:
+        for ln, raw in enumerate(f, 1):
+            line = raw.rstrip('\n').rstrip('\r')
+            if cur is not None and cur['kind'] == 'compose' and line.startswith('  '):
+                cur['layers'].append(line.strip()); continue
+            if line.startswith('@'):
+                finish()
+                parts = line.split()
+                cmd = parts[0][1:]
+                if cmd == 'group':
+                    group = parts[1]
+                elif cmd == 'pal':
+                    for kv in parts[1:]:
+                        k, v = kv.split('=')
+                        local[k] = hex2rgba(v)
+                elif cmd in ('sprite', 'tile', 'strip', 'compose'):
+                    name = parts[1]
+                    if cmd == 'tile':
+                        w, h, n = 16, 16, 1
+                        rest = parts[2:]
+                    elif cmd == 'strip':
+                        w, h = map(int, parts[2].split('x')); n = int(parts[3]); rest = parts[4:]
+                    else:
+                        w, h = map(int, parts[2].split('x')); n = 1; rest = parts[3:]
+                    cur = dict(kind=cmd, name=name, w=w, h=h, n=n, line=ln, group=group, layers=[], meta={})
+                    for r in rest:
+                        if r.startswith('anchor='):
+                            ax, ay = r[7:].split(',')
+                            cur['anchor'] = (int(ax), int(ay))
+                        elif '=' in r:
+                            k, v = r.split('=', 1)
+                            cur['meta'][k] = v
+                else:
+                    raise ArtError(f"{fname}:{ln}: unknown directive @{cmd}")
+                continue
+            s = line.strip()
+            if s.startswith('# ') or s == '#':
+                continue
+            if cur is None:
+                if s == '' or s.startswith('#'):
+                    continue
+                raise ArtError(f"{fname}:{ln}: pixel row outside a sprite: '{s[:30]}'")
+            if s == '' :
+                continue
+            if s.startswith('//'):
+                continue
+            # «X:N» is typing shorthand for N pixels of colour X
+            s = re.sub(r'«(.):(\d+)»', lambda m: m.group(1) * int(m.group(2)), s)
+            rows.append((ln, s))
+    finish()
+    return sprites, composes
+
+def sprite_image(sp):
+    img = Image.new('RGBA', (sp['w'], sp['h']), (0, 0, 0, 0))
+    px = img.load()
+    for y, row in enumerate(sp['pixels']):
+        for x, ch in enumerate(row):
+            if ch == '.':
+                continue
+            px[x, y] = sp['local'].get(ch) or PAL_RGBA.get(ch, (255, 0, 255, 255))
+    return img
+
+def build_composes(composes, images, sprites_by_name):
+    """@compose stacks already hand-drawn layers (e.g. a head over a body)."""
+    out = []
+    for c in composes:
+        img = Image.new('RGBA', (c['w'], c['h']), (0, 0, 0, 0))
+        for lay in c['layers']:
+            p = lay.split()
+            nm = p[0]; dx = int(p[1]); dy = int(p[2]); flip = 'flip' in p[3:]
+            if nm not in images:
+                raise ArtError(f"compose {c['name']}: missing layer {nm}")
+            li = images[nm]
+            if flip:
+                li = li.transpose(Image.FLIP_LEFT_RIGHT)
+            img.alpha_composite(li, (dx, dy))
+        out.append((c, img))
+    return out
+
+# ---------------------------------------------------------------- packing
+def pack(items, width=1024):
+    """Simple shelf packer.  items: list of (name, img)."""
+    items = sorted(items, key=lambda t: (-t[1].height, -t[1].width, t[0]))
+    x = y = 0; shelf = 0; pos = {}
+    for name, img in items:
+        w, h = img.size
+        if x + w > width:
+            x = 0; y += shelf + 1; shelf = 0
+        pos[name] = (x, y)
+        x += w + 1
+        shelf = max(shelf, h)
+    H = y + shelf
+    sheet = Image.new('RGBA', (width, max(1, H)), (0, 0, 0, 0))
+    for name, img in items:
+        sheet.alpha_composite(img, pos[name])
+    return sheet, pos
+
+def build_art(preview_dir=None):
+    files = sorted(f for f in os.listdir(ART) if f.endswith('.art'))
+    all_sprites = []
+    all_composes = []
+    for f in files:
+        sp, co = parse_art(os.path.join(ART, f))
+        for s in sp:
+            s['file'] = f
+        for c in co:
+            c['file'] = f
+        all_sprites += sp
+        all_composes += co
+    if ERRORS:
+        raise ArtError('\n'.join(ERRORS))
+    names = {}
+    for s in all_sprites:
+        if s['name'] in names:
+            raise ArtError(f"duplicate sprite name {s['name']} ({s['file']} and {names[s['name']]})")
+        names[s['name']] = s['file']
+    images = {s['name']: sprite_image(s) for s in all_sprites}
+    meta = {s['name']: s for s in all_sprites}
+    for c, img in build_composes(all_composes, images, meta):
+        if c['name'] in images:
+            raise ArtError(f"duplicate compose name {c['name']}")
+        images[c['name']] = img
+        meta[c['name']] = dict(name=c['name'], w=c['w'], h=c['h'], group=c['group'],
+                               anchor=c.get('anchor'), meta=c.get('meta', {}), file=c['file'])
+    groups = {}
+    for n, img in images.items():
+        groups.setdefault(meta[n]['group'], []).append((n, img))
+    atlas = {'groups': [], 'sprites': {}}
+    for g in sorted(groups):
+        widest = max(i.width for _, i in groups[g])
+        sheet, pos = pack(groups[g], width=max(512, min(2048, 1 << (widest - 1).bit_length())))
+        if widest > sheet.width:
+            raise ArtError(f'group {g} has sprite wider than sheet')
+        sheet.save(os.path.join(ASSETS, f'{g}.png'), optimize=True)
+        atlas['groups'].append(g)
+        for n, (x, y) in pos.items():
+            m = meta[n]
+            a = m.get('anchor')
+            entry = [g, x, y, images[n].width, images[n].height]
+            if a or m.get('meta'):
+                entry.append(list(a) if a else None)
+            if m.get('meta'):
+                entry.append(m['meta'])
+            atlas['sprites'][n] = entry
+    with open(os.path.join(ASSETS, 'atlas.json'), 'w') as f:
+        json.dump(atlas, f, separators=(',', ':'), sort_keys=True)
+    print(f"art: {len(images)} sprites in {len(groups)} atlases from {len(files)} files")
+    if preview_dir:
+        write_previews(preview_dir, images, meta)
+    return atlas
+
+def write_previews(d, images, meta, scale=4):
+    os.makedirs(d, exist_ok=True)
+    byfile = {}
+    for n, img in images.items():
+        byfile.setdefault(meta[n]['file'], []).append(n)
+    for f, ns in byfile.items():
+        ns = sorted(ns, key=lambda n: list(images).index(n))
+        cols_w = 1100
+        x = y = 8; rowh = 0
+        placements = []
+        for n in ns:
+            im = images[n]
+            w, h = im.width * scale, im.height * scale + 12
+            if x + w > cols_w:
+                x = 8; y += rowh + 8; rowh = 0
+            placements.append((n, x, y)); x += max(w, 60) + 8; rowh = max(rowh, h)
+        H = y + rowh + 8
+        sheet = Image.new('RGBA', (cols_w + 200, H), (58, 56, 64, 255))
+        dr = ImageDraw.Draw(sheet)
+        for n, x, y in placements:
+            im = images[n].resize((images[n].width * scale, images[n].height * scale), Image.NEAREST)
+            sheet.alpha_composite(im, (x, y + 12))
+            dr.text((x, y), n[:22], fill=(220, 220, 200, 255))
+        sheet.save(os.path.join(d, f.replace('.art', '.png')))
+
+# ---------------------------------------------------------------- font
+def collect_text_chars():
+    chars = set(chr(c) for c in range(32, 127))
+    for base, _, fs in os.walk(SRC):
+        for f in fs:
+            if f.endswith('.js'):
+                with open(os.path.join(base, f), encoding='utf-8') as h:
+                    chars |= set(h.read())
+    chars |= set('…—·「」『』“”‘’※←→↑↓')
+    return chars
+
+def build_font(name, chars, key):
+    with gzip.open(os.path.join(ROOT, 'tools', 'fontdata', f'{name}.json.gz'), 'rt') as f:
+        data = json.load(f)
+    glyphs = data['glyphs']
+    asc, desc = data['ascent'], data['descent']
+    lh = asc + desc
+    cells = []
+    missing = []
+    for ch in sorted(chars):
+        cp = ord(ch)
+        g = glyphs.get(str(cp))
+        if g is None:
+            if cp >= 32 and ch not in '\n\r\t':
+                missing.append(ch)
+            continue
+        cells.append((ch, g))
+    # each glyph stored in a cell of (bbw x lh) positioned relative to baseline
+    cols = 64
+    cw = max(max(g[1] for _, g in cells), 1)
+    sheet_w = cols * (cw + 1)
+    rows = (len(cells) + cols - 1) // cols
+    sheet = Image.new('RGBA', (sheet_w, rows * (lh + 1)), (0, 0, 0, 0))
+    px = sheet.load()
+    metrics = {}
+    for i, (ch, g) in enumerate(cells):
+        dw, bw, bh, bx, by, bits = g
+        cx = (i % cols) * (cw + 1)
+        cy = (i // cols) * (lh + 1)
+        bpr = ((bw + 7) // 8) * 2  # hex chars per row
+        top = asc - (by + bh)
+        for r in range(bh):
+            rowhex = bits[r * bpr:(r + 1) * bpr]
+            if not rowhex:
+                continue
+            v = int(rowhex, 16)
+            nbits = len(rowhex) * 4
+            for c in range(bw):
+                if v & (1 << (nbits - 1 - c)):
+                    yy = cy + top + r
+                    if 0 <= top + r < lh:
+                        px[cx + c, yy] = (255, 255, 255, 255)
+        metrics[ch] = [cx, cy, dw, bx, bw]
+    sheet.save(os.path.join(ASSETS, f'font_{key}.png'), optimize=True)
+    if missing:
+        print(f"font {name}: missing glyphs: {''.join(sorted(set(missing)))[:80]}")
+    print(f"font {name}: {len(cells)} glyphs, line {lh}px")
+    return {'lh': lh, 'asc': asc, 'm': metrics}
+
+# ---------------------------------------------------------------- bundle
+def read_manifest():
+    with open(os.path.join(SRC, 'manifest.txt')) as f:
+        return [l.strip() for l in f if l.strip() and not l.startswith('#')]
+
+def b64png(path):
+    with open(path, 'rb') as f:
+        return 'data:image/png;base64,' + base64.b64encode(f.read()).decode()
+
+def build_bundle(atlas, fonts):
+    js = []
+    for rel in read_manifest():
+        with open(os.path.join(SRC, rel), encoding='utf-8') as f:
+            js.append(f'// ---- {rel}\n' + f.read())
+    images = {g: b64png(os.path.join(ASSETS, f'{g}.png')) for g in atlas['groups']}
+    for fn in fonts:
+        images['font_' + fn] = b64png(os.path.join(ASSETS, f'font_{fn}.png'))
+    with open(os.path.join(ROOT, 'index.html'), encoding='utf-8') as f:
+        shell = f.read()
+    boot = ('window.__BUNDLE__=' + json.dumps({'atlas': atlas, 'fonts': fonts, 'images': images},
+                                              separators=(',', ':'), ensure_ascii=False) + ';')
+    start = shell.index('<!--DEV-SCRIPTS-->')
+    end = shell.index('<!--/DEV-SCRIPTS-->') + len('<!--/DEV-SCRIPTS-->')
+    out = shell[:start] + '<script>' + boot + '</script>\n<script>\n' + '\n'.join(js).replace('</script', '<\\/script') + '\n</script>' + shell[end:]
+    dst = os.path.join(ROOT, 'NineteenEightyFour.html')
+    with open(dst, 'w', encoding='utf-8') as f:
+        f.write(out)
+    print(f"bundle: {os.path.relpath(dst, ROOT)} {len(out)//1024} KB")
+
+def write_dev_manifest(atlas, fonts):
+    # dev mode: index.html loads src/*.js and this file (no inlined images)
+    with open(os.path.join(ASSETS, 'dev_bundle.js'), 'w', encoding='utf-8') as f:
+        f.write('window.__BUNDLE__=' + json.dumps({'atlas': atlas, 'fonts': fonts, 'images': None},
+                                                  separators=(',', ':'), ensure_ascii=False) + ';\n')
+        f.write('window.__DEV_SCRIPTS__=' + json.dumps(read_manifest()) + ';\n')
+
+def main():
+    os.makedirs(ASSETS, exist_ok=True)
+    preview = None
+    if len(sys.argv) > 2 and sys.argv[1] == 'preview':
+        preview = sys.argv[2]
+    try:
+        atlas = build_art(preview)
+    except ArtError as e:
+        print('ART ERROR:', e); sys.exit(1)
+    chars = collect_text_chars()
+    fonts = {'g11': build_font('galmuri11', chars, 'g11'), 'g9': build_font('galmuri9', chars, 'g9'),
+             'g11b': build_font('galmuri11b', chars, 'g11b')}
+    write_dev_manifest(atlas, fonts)
+    build_bundle(atlas, fonts)
+
+if __name__ == '__main__':
+    main()

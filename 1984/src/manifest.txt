@@ -1,0 +1,14 @@
+# load order for src/*.js (used by index.html in dev and by tools/build.py)
+core/base.js
+core/input.js
+core/audio.js
+game/state.js
+game/script.js
+world/world.js
+ui/ui.js
+ui/menus.js
+data/items.js
+data/maps/flat.js
+story/objects.js
+story/chapters.js
+main.js

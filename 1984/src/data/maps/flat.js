@@ -1,0 +1,146 @@
+// Winston's flat — Victory Mansions, 7th floor.
+// Plan (west→east): tiny kitchen | living room (alcove + chimney breast with
+// the telescreen, window in the south wall) | hall with the front door |
+// bedroom.  Entering from the hall and turning west into the living room,
+// the telescreen is on the right-hand (north) wall, opposite the window,
+// exactly as the novel places it; the alcove left of it is out of its sight.
+'use strict';
+G.defMap({
+  id: 'flat', name: '승리 맨션 7층 · 윈스턴의 집', w: 27, h: 12, amb: 'flat', floor: 'wood',
+  surfaces: { l: 'lino' },
+  tiles: {
+    '#': 'wall_cap', '_': 'wall_cap_s',
+    '1': 'lr_wp_t', '2': 'lr_wp_m', '3': 'lr_wp_b', '4': 'lr_wp_m_damp', '5': 'lr_wp_b_scuff',
+    'a': 'kt_wall_t', 'b': 'kt_wall_m', 'c': 'kt_wall_b', 't': 'kt_tiles',
+    'h': 'hl_wall_t', 'i': 'hl_wall_m', 'j': 'hl_wall_b',
+    'p': 'bd_wp_t', 'q': 'bd_wp_m', 'r': 'bd_wp_b',
+    '[': 'wnb_l', '=': 'wnb_m', ']': 'wnb_r', '(': 'door_bot_l', ')': 'door_bot_r',
+    'f': 'fb_a', 'g': 'fb_b', 'w': 'fb_worn', 'L': 'lino_a', 'M': 'lino_b',
+    'F': ['fb_a', 'sh_n'], 'G': ['fb_b', 'sh_n'], 'K': ['lino_a', 'sh_n'], 'P': ['fb_a', 'sh_w'],
+    'S': ['fb_a', 'sh_nw'], 'V': ['lino_b', 'sh_w'], 'X': ['lino_a', 'sh_nw'],
+  },
+  layers: {
+    walls: [
+      '#___#____########__#______#',
+      '#aaa#1111########hh#pppppp#',
+      '#ttb#2422_______#ii#qqqqqq#',
+      '#ccc#33531111111#jj#rrrrrr#',
+      '#...#....2222222#..#......#',
+      '#...#....3335333#.........#',
+      '#...#...........#.........#',
+      '#...#..............#......#',
+      '#..................#......#',
+      '#...............#..#......#',
+      '#...#...........#..#......#',
+      '##########[=]####()###[]###',
+    ],
+    ground: [
+      '...........................',
+      '...........................',
+      '...........................',
+      '...........................',
+      '.XKK.SFGF........SF.SFGFFG.',
+      '.VLM.Pfgf........Pgffgfffg.',
+      '.VML.PgfgFGFGFGF.Pffgfgffg.',
+      '.VLL.Pfgwfgffgfgwwf.Pfgfgf.',
+      '.VLMLwwfwwgwwfwwwwf.Pgfgfg.',
+      '.VMLLPfgfgwfgfgf.Pg.Pfgfgf.',
+      '.VLM.Pgfgfgfgfgf.Pf.Pgfgfg.',
+      '...........................',
+    ],
+  },
+  solid: [
+    '...........................', '...........................', '...........................', '...........................',
+    '...........................', '...........................', '...........................', '...........................',
+    '...........................', '...........................', '...........................',
+    '.................oo........',
+  ],
+  surface: [
+    '', '', '', '', '.llll', '.llll', '.llll', '.llll', '.lllll', '.lllll', '.llll', '',
+  ],
+  spawns: {
+    door: [18 * 16, 10 * 16 + 12, 'up'],
+    alcove: [102, 90, 'up'],
+  },
+  warps: [
+    { x: 17, y: 11, w: 2, h: 1, to: 'landing7', at: 'flatdoor', need: 'down', sfx: ['creak', { f: 150, dur: 0.5 }],
+      when: function () { return G.canLeaveFlat ? G.canLeaveFlat() : true; } },
+  ],
+  props: [
+    // ---- living room
+    { id: 'telescreen', spr: 'telescreen', x: 176, y: 52, layer: 'wall',
+      act: { fn: 'telescreen', at: [0, 0, 40, 30], my: -10 },
+      overlay: function (ctx, x, y) { G.drawBroadcast(ctx, x + 3, y + 3, 'main'); } },
+    { id: 'alcove_table', spr: 'alcove_table', x: 86, y: 54, foot: [1, 14, 28, 9],
+      frame: function (st) { return st.open ? 'alcove_table_open' : 'alcove_table'; },
+      overlay: function (ctx, x, y, st) { G.drawTableTop(ctx, x, y, st); },
+      act: { fn: 'alcove_table', at: [0, 10, 30, 16] }, state: { open: false, items: ['penholder', 'nib', 'ink', 'diary'] } },
+    { id: 'chair', spr: 'chair_back', x: 94, y: 68, foot: [3, 19, 10, 5], sort: 24,
+      act: { fn: 'alcove_chair', at: [0, 10, 16, 16] } },
+    { id: 'armchair', spr: 'armchair', x: 206, y: 112, foot: [1, 17, 22, 9], act: { fn: 'look', at: [0, 4, 24, 22] },
+      look: '푹 꺼진 안락의자. 덧댄 자리를 다시 덧댔다. 앉아 본 지도 오래다.' },
+    { id: 'rug', spr: 'rag_rug', x: 132, y: 118, layer: 'floor' },
+    { id: 'bulb', spr: 'bulb', x: 164, y: 88, layer: 'top' },
+    { id: 'window', spr: null, x: 160, y: 176, w: 48, h: 16, act: { fn: 'window', at: [0, 0, 48, 16], my: -8 } },
+    // ---- kitchen
+    { id: 'sink', spr: 'sink', x: 17, y: 50, foot: [1, 15, 28, 8], act: { fn: 'sink', at: [0, 6, 30, 18] } },
+    { id: 'gasring', spr: 'gasring', x: 46, y: 52, foot: [1, 12, 16, 9], act: { fn: 'look', at: [0, 2, 18, 20] },
+      look: '가스풍로 두 구. 낮에는 가스도 약하다. 끓일 것도 없다.' },
+    { id: 'shelf', spr: 'wall_shelf', x: 16, y: 22, layer: 'wall',
+      overlay: function (ctx, x, y, st) { G.drawShelfItems(ctx, x, y, st); },
+      act: { fn: 'kitchen_shelf', at: [0, 4, 32, 40] }, state: { gin: 1, cup: 1, tin: 1, ginLevel: 0.62 } },
+    { id: 'meter', spr: 'gas_meter', x: 49, y: 20, layer: 'wall', act: { fn: 'look', at: [0, 0, 14, 40] },
+      look: '동전을 넣는 가스 계량기. 바늘은 거의 바닥에 붙어 있다.' },
+    { id: 'food_safe', spr: 'food_safe', x: 20, y: 138, foot: [0, 22, 18, 7], act: { fn: 'food_safe', at: [0, 10, 18, 20] },
+      state: { open: false, items: ['bread'] } },
+    { id: 'pail', spr: 'pail', x: 46, y: 152, foot: [1, 8, 10, 4], act: { fn: 'look' }, look: '물이 반쯤 찬 양동이. 수도는 자주 끊긴다.' },
+    // ---- hall
+    { id: 'hooks', spr: 'coat_hooks', x: 273, y: 24, layer: 'wall', act: { fn: 'look', at: [0, 0, 28, 40] },
+      look: '못에 걸린 목도리와 낡은 모자. 겨울은 막 끝났다.' },
+    { id: 'briefcase', spr: 'briefcase', x: 278, y: 66, foot: [1, 6, 16, 6], act: { fn: 'look', at: [0, 0, 18, 14] },
+      look: '서류 가방. 며칠 전, 이 안에 공책을 숨겨 집으로 들고 왔다. 그때는 가방이 유난히 무거웠다.' },
+    { id: 'doormat', spr: 'doormat', x: 273, y: 160, layer: 'floor' },
+    // ---- bedroom
+    { id: 'telescreen2', spr: 'telescreen_small', x: 362, y: 26, layer: 'wall',
+      act: { fn: 'telescreen', at: [0, 0, 26, 30], my: -10 },
+      overlay: function (ctx, x, y) { G.drawBroadcast(ctx, x + 3, y + 3, 'small'); } },
+    { id: 'bed', spr: 'iron_bed', x: 323, y: 50, foot: [0, 10, 30, 31], act: { fn: 'look', at: [0, 10, 32, 34] },
+      look: '쇠 침대. 회색 담요는 얇고, 매트리스 한가운데가 꺼져 있다.' },
+    { id: 'drawers', spr: 'chest_drawers', x: 362, y: 52, foot: [1, 12, 26, 9], act: { fn: 'chest', at: [0, 4, 28, 20] } },
+    { id: 'washstand', spr: 'washstand', x: 392, y: 50, foot: [1, 10, 20, 11], act: { fn: 'look', at: [0, 4, 22, 20] },
+      look: '세면대. 대야에 거친 비누가 말라붙어 있다. 그 비누와 무딘 면도날이 그의 얼굴을 거칠게 만들었다.' },
+  ],
+  // telescreen sightlines: the living-room set cannot see behind the chimney
+  // breast (the alcove); the bedroom set commands its whole room
+  watchers: [
+    { prop: 'telescreen', see: function (x, y) { return x >= 80 && x < 272 && y >= 97 && y < 176; } },
+    { prop: 'telescreen2', see: function (x, y) { return x >= 320 && x < 416 && y >= 60 && y < 176; } },
+  ],
+  light: function (min) {
+    var d = G.daylight(min);
+    var amb = d > 0.5 ? '#8e8a86' : '#3c3a46';
+    return {
+      ambient: amb,
+      lights: [
+        // sun through the south windows
+        { poly: [[160, 176], [208, 176], [222, 122], [176, 122]], color: 'rgba(255,236,190,0.55)', x: 190, y: 150, r: 60 },
+        { x: 184, y: 160, r: 70, color: 'rgba(255,230,190,0.45)' },
+        { poly: [[352, 176], [384, 176], [396, 132], [364, 132]], color: 'rgba(255,236,190,0.5)', x: 370, y: 150, r: 50 },
+        { x: 372, y: 150, r: 56, color: 'rgba(255,230,190,0.35)' },
+        { x: 120, y: 150, r: 90, color: 'rgba(120,118,112,0.6)' },
+        { x: 40, y: 120, r: 50, color: 'rgba(100,100,96,0.4)' },
+        { x: 288, y: 120, r: 40, color: 'rgba(100,100,96,0.4)' },
+        // cold glow of the telescreens
+        { x: 196, y: 92, r: 64, color: 'rgba(150,190,175,0.45)' },
+        { x: 375, y: 56, r: 40, color: 'rgba(150,190,175,0.35)' },
+      ],
+      glows: [{ x: 196, y: 70, r: 26, color: 'rgba(160,210,190,0.18)' }, { x: 375, y: 36, r: 18, color: 'rgba(160,210,190,0.14)' }],
+    };
+  },
+  enter: function () {},
+  update: function () {
+    var p = G.player, W = this.watchers, seen = false;
+    for (var i = 0; i < W.length; i++) if (W[i].see(p.x, p.y)) seen = true;
+    G.hud.eye = seen;
+  },
+});
