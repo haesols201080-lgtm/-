@@ -223,7 +223,7 @@ G.CH1.diaryFirst = function* () {
 // back from the morning's memory, at the open book
 G.CH1.afterMemory = function (resumed) {
   var S = G.S, F = S.flags;
-  S.flags.memory = false;
+  S.flags.memory = false; S.clock.run = true;
   if (F.clockSave) { S.clock.min = F.clockSave; F.clockSave = 0; }
   G.enterMap('flat', 'alcove');
   G.player.setPose(['winston_write_0'], 1, true);

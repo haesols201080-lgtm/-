@@ -44,29 +44,44 @@ G.REC.reset = function () {
   T.mode = 'idle'; T.prev = null; T.k = 1; T.t = 0; T.talk = false; T.hit = -9; T.ghost = 0;
   G.REC.drag = null; G.REC.boots = 0; G.REC.voiceT = 0;
   G.REC.roarV = 0; G.REC.frenzy = false; G.REC.kick = 0; G.REC.chant = 0; G.REC.chantV = 1;
-  G.REC.lookOK = false; G.REC.gaze = 'screen';
+  G.REC.lookOK = false; G.REC.gaze = 'screen'; G.REC.steer = false;
 };
 
 // ---- where Winston looks while he sits through the Hate.  The player turns
 // his head: up to the screen, right to O'Brien, down (over his shoulder) to
-// the girl in the row behind.  The camera goes where he looks.
+// the girl in the row behind.  The camera goes where he looks; while either
+// of the two is still walking in, it follows them.  A line of narration that
+// is about one of them marks that button, so the player may choose to look.
 G.REC.GAZE = {
   screen: { cam: [272, 0], pose: ['winston_hsit_0'], flip: false, label: '화면' },
-  obrien: { cam: [300, 96], pose: ['winston_hsit_r'], flip: false, label: '오브라이언' },
-  julia: { cam: [264, 112], pose: ['winston_hsit_r'], flip: true, label: '뒷줄의 아가씨' },
+  obrien: { cam: [300, 96], pose: ['winston_hsit_r'], flip: false, label: '오브라이언', who: 'obrien' },
+  julia: { cam: [264, 112], pose: ['winston_hsit_r'], flip: true, label: '뒷줄의 아가씨', who: 'julia' },
+};
+G.REC.canSee = function (g) {
+  var d = G.REC.GAZE[g];
+  if (!d) return false;
+  if (!d.who) return true;
+  var a = G.actor(d.who);
+  return !!(a && a.visible);
+};
+// a walking figure is followed; a seated one is framed from the fixed spot
+G.REC.gazeCam = function (g) {
+  var d = G.REC.GAZE[g], a = d.who ? G.actor(d.who) : null;
+  if (a && a.visible && !a.kind) return { x: G.clamp(a.x, 200, 340), y: a.y + 24 };
+  return { x: d.cam[0], y: d.cam[1] + G.screen.H / 2 };
 };
 G.REC.look = function (g, byPlayer) {
   var R = G.REC, d = R.GAZE[g], p = G.player;
-  if (!d) return;
+  if (!d || !R.canSee(g)) return;
   var changed = R.gaze !== g;
   R.gaze = g; R.lookT = G.t;
-  if (byPlayer) G.world.camOverride = { x: d.cam[0], y: d.cam[1] + G.screen.H / 2 };
+  if (byPlayer) { R.steer = true; G.world.camOverride = R.gazeCam(g); }
   if (p.pose && /winston_hsit/.test(p.pose.frames[0])) p.setPose(d.pose, 1, true, d.flip);
   if (changed && byPlayer) G.audio.play('chair', { dur: 0.12, v: 0.15 });
 };
 G.REC.gazeButtons = function () {
-  var S = G.screen, w = 84, h = 14, x = S.W - w - 6, y = G.showTouch() ? 42 : 30, out = {};
-  ['screen', 'obrien', 'julia'].forEach(function (k, i) { out[k] = { x: x, y: y + i * (h + 2), w: w, h: h }; });
+  var S = G.screen, w = 84, h = 14, x = S.W - w - 6, y = G.showTouch() ? 42 : 30, out = {}, n = 0;
+  ['screen', 'obrien', 'julia'].forEach(function (k) { if (G.REC.canSee(k)) out[k] = { x: x, y: y + (n++) * (h + 2), w: w, h: h }; });
   return out;
 };
 G.tapGuard = function (t) {
@@ -85,17 +100,22 @@ G.REC.updateGaze = function () {
   else if (G.hit('left')) g = R.gaze === 'obrien' ? 'screen' : 'julia';
   var B = R.gazeButtons();
   for (var k in B) if (G.tapIn(B[k])) g = k;
-  if (g) R.look(g, true);
+  if (g && R.canSee(g)) R.look(g, true);
+  // keep a walking figure in view
+  if (R.steer && R.GAZE[R.gaze].who) G.world.camOverride = R.gazeCam(R.gaze);
 };
 G.REC.drawGaze = function (ctx) {
   var R = G.REC;
   if (!R.lookOK) return;
-  var B = R.gazeButtons(), keys = { screen: '↑', obrien: '→', julia: '↓' };
-  G.text(ctx, '시선', B.screen.x + B.screen.w / 2, B.screen.y - 11, '#c9c4be', 'g9', '#0d0c12', 'center');
+  var B = R.gazeButtons(), keys = { screen: '↑', obrien: '→', julia: '↓' }, about = G.flow.about();
+  var first = B.screen;
+  G.text(ctx, '시선', first.x + first.w / 2, first.y - 11, '#c9c4be', 'g9', '#0d0c12', 'center');
   for (var k in B) {
     var r = B[k], on = R.gaze === k;
     G.panel(ctx, on ? 'ui_plate' : 'ui_box', r.x, r.y, r.w, r.h, 5);
     G.text(ctx, (G.input.touchMode ? '' : keys[k] + ' ') + R.GAZE[k].label, r.x + 5, r.y + 2, on ? '#ffd98a' : '#a9a39a', 'g9');
+    // the line being read is about what is over there
+    if (about === k && !on && Math.floor(G.t * 2.5) % 2 === 0) G.text(ctx, '●', r.x - 9, r.y + 1, '#e0a040', 'g9', '#0d0c12');
   }
 };
 // change the programme; the old picture melts into the new one

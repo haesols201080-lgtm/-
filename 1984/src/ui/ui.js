@@ -154,7 +154,10 @@ G.flow = {
   clear: function () { this.q.forEach(function (it) { it.done = true; }); this.q = []; if (this.cur) this.cur.done = true; this.cur = null; },
   about: function () { return this.cur ? this.cur.o.about : null; },
   layout: function () {
-    var S = G.screen, w = Math.min(S.W - 16, 460), c = this.cur;
+    // on touch screens the panel keeps clear of the A/B buttons on the right
+    var S = G.screen, touch = G.showTouch(), w = Math.min(S.W - (touch ? 100 : 16), 460), c = this.cur;
+    if (c.pages && c.w !== w) c.pages = null;
+    c.w = w;
     if (!c.pages) {
       var L = G.wrap(c.text, w - 20, 'g9'), per = this.PER;
       c.pages = [];
@@ -162,7 +165,7 @@ G.flow = {
       c.page = 0; c.shown = 0; c.hold = 0;
     }
     var n = 0; c.pages.forEach(function (pg) { n = Math.max(n, pg.length); });
-    var h = n * 11 + 14, x = Math.floor((S.W - w) / 2), y = S.H - h - 8;
+    var h = n * 11 + 14, x = touch ? 8 : Math.floor((S.W - w) / 2), y = S.H - h - 8;
     return { x: x, y: y, w: w, h: h };
   },
   update: function (dt) {
@@ -295,7 +298,7 @@ G.drawTouch = function (ctx) {
     var dx = I.stick.x - I.stick.ox, dy = I.stick.y - I.stick.oy, d = Math.sqrt(dx * dx + dy * dy), R = 14;
     if (d > R) { dx = dx / d * R; dy = dy / d * R; }
     G.draw(ctx, 'touch_knob', Math.round(I.stick.ox + dx) - 8, Math.round(I.stick.oy + dy) - 8);
-  } else if (inWorld && G.ui.stack.length === 0) {
+  } else if (inWorld && G.ui.stack.length === 0 && !G.cutscene) {
     ctx.save(); ctx.globalAlpha = 0.45;
     G.draw(ctx, 'touch_base', 34 - 20, G.screen.H - 44 - 20);
     G.draw(ctx, 'touch_knob', 34 - 8, G.screen.H - 44 - 8);
