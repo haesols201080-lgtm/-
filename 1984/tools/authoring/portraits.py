@@ -64,20 +64,22 @@ def winston(eyes='n', mouth='n', brows='n', sweat=False):
         R(19, '0', 'uuttttuu', '0'),
         R(19, '0', 'vuttttuv', '0'),
         R(19, '0', 'vuttttuv', '0'),
-        R(12, '00', 'nnnnn', '0', 'vuttttuv', '0', 'nnnnn', '00'),
-        R(9, '000', 'nnpppqq', 'r', 'vuttttuv', 'r', 'qqpppnn', '000'),
-        R(7, '00', 'nnpppqqqqqq', 'r', 'vttttv', 'r', 'qqqqqqpppnn', '00'),
-        R(5, '00', 'nnnpppqqqqqqqq', 'r', 'vttv', 'r', 'qqqqqqqqpppnnn', '00'),
-        R(4, '0', 'nnnppppqqqqqqqqqq', 'r', 'vv', 'r', 'qqqqqqqqqqppppnnn', '0'),
-        R(3, '0', 'nnnpppqqqqqqqqqqqqr', '<>', 'rqqqqqqqqqqqqpppnnn', '0'),
-        R(2, '0', 'nnnpppqqqqqqqqqqqqqr', '<>', 'rqqqqqqqqqqqqqpppnnn', '0'),
-        R(2, '0', 'nnnpp', 'nnnnnnnnn', 'qqqqq', 'r', '<>', 'rqqqqqqqqqqqqqqppnnn', '0'),
-        R(2, '0', 'nnnpp', 'n', 'ppppppp', 'n', 'qqqqq', 'r', '<>', 'rqqqqqqqqqqqqqqppnnn', '0'),
-        R(2, '0', 'nnnpp', 'n', 'ppppppp', 'n', 'qqqqq', 'r', '<>', 'rqqqqqqqqqqqqqqppnnn', '0'),
-        R(2, '0', 'nnnpp', 'n', 'ppppppp', 'n', 'qqqqq', 'r', '<>', 'rqqqqqqqqqqqqqqppnnn', '0'),
-        R(2, '0', 'nnnpp', 'nnnnnnnnn', 'qqqqq', 'r', '<>', 'rqqqqqqqqqqqqqqppnnn', '0'),
-        R(2, '0', 'nnnppqqqqqqqqqqqqqqr', '<>', 'rqqqqqqqqqqqqqqppnnn', '0'),
-        R(2, '0', 'nnnppqqqqqqqqqqqqqqr', '<>', 'rqqqqqqqqqqqqqqppnnn', '0'),
+        # "a smallish, frail figure": narrow shoulders that slope away from a
+        # thin neck, the overalls hanging loose on him
+        R(15, '00', 'nn', '0', 'vuttttuv', '0', 'nn', '00'),
+        R(13, '00', 'nppq', 'r', 'vuttttuv', 'r', 'qppn', '00'),
+        R(11, '00', 'nnpppqq', 'r', 'vttttv', 'r', 'qqpppnn', '00'),
+        R(10, '0', 'nnnppqqqqq', 'r', 'vttv', 'r', 'qqqqqppnnn', '0'),
+        R(9, '0', 'nnnppqqqqqqq', 'r', 'vv', 'r', 'qqqqqqqppnnn', '0'),
+        R(8, '0', 'nnnppqqqqqqqqr', '<>', 'rqqqqqqqqppnnn', '0'),
+        R(7, '0', 'nnnppqqqqqqqqqr', '<>', 'rqqqqqqqqqppnnn', '0'),
+        R(7, '0', 'nn', 'nnnnnnnnn', 'qqq', 'r', '<>', 'rqqqqqqqqqppnnn', '0'),
+        R(7, '0', 'nn', 'n', 'ppppppp', 'n', 'qqq', 'r', '<>', 'rqqqqqqqqqppnnn', '0'),
+        R(7, '0', 'nn', 'n', 'ppppppp', 'n', 'qqq', 'r', '<>', 'rqqqqqqqqqppnnn', '0'),
+        R(7, '0', 'nn', 'n', 'ppppppp', 'n', 'qqq', 'r', '<>', 'rqqqqqqqqqppnnn', '0'),
+        R(7, '0', 'nn', 'nnnnnnnnn', 'qqq', 'r', '<>', 'rqqqqqqqqqppnnn', '0'),
+        R(7, '0', 'nnnppqqqqqqqqqr', '<>', 'rqqqqqqqqqppnnn', '0'),
+        R(7, '0', 'nnnppqqqqqqqqqr', '<>', 'rqqqqqqqqqppnnn', '0'),
     ]
     if mouth == 's':   # mouth wide open, shouting
         rows[22] = R(10, '0', '#0', 'u', 'ut', 'tss', '`00000000`', 'sst', 'tu', 'u', '0#', '0')
@@ -220,15 +222,16 @@ def sandy(expr='n'):
         R(19, '0', 'vuttttuv', '0'),
         R(19, '0', 'vuttttuv', '0'),
         R(19, '0', 'vuttttuv', '0'),
+        # a small woman: narrow, rounded shoulders
         R(13, '00', 'nnnp', 'r', 'vuttttuv', 'r', 'pnnn', '00'),
-        R(10, '000', 'nnppqq', 'r', 'vuttttuv', 'r', 'qqppnn', '000'),
-        R(8, '00', 'nnnppqqqqq', 'r', 'vttttv', 'r', 'qqqqqppnnn', '00'),
-        R(7, '0', 'nnnpppqqqqqqq', 'r', 'vttv', 'r', 'qqqqqqqpppnnn', '0'),
-        R(6, '0', 'nnnpppqqqqqqqqq', 'r', 'vv', 'r', 'qqqqqqqqqpppnnn', '0'),
+        R(11, '00', 'nnppqq', 'r', 'vuttttuv', 'r', 'qqppnn', '00'),
+        R(10, '0', 'nnnppqqqq', 'r', 'vttttv', 'r', 'qqqqppnnn', '0'),
+        R(9, '0', 'nnnppqqqqqq', 'r', 'vttv', 'r', 'qqqqqqppnnn', '0'),
+        R(9, '0', 'nnnppqqqqqqq', 'r', 'vv', 'r', 'qqqqqqqppnnn', '0'),
     ]
-    body = R(5, '0', 'nnnpppqqqqqqqqqq', 'r', '<>', 'r', 'qqqqqqqqqqpppnnn', '0')
-    pocket = R(5, '0', 'nnnpp', 'nnnnnnn', 'qqqq', 'r', '<>', 'r', 'qqqqqqqqqqpppnnn', '0')
-    pk2 = R(5, '0', 'nnnpp', 'n', 'ppppp', 'n', 'qqqq', 'r', '<>', 'r', 'qqqqqqqqqqpppnnn', '0')
+    body = R(9, '0', 'nnnppqqqqqqq', 'r', '<>', 'r', 'qqqqqqqppnnn', '0')
+    pocket = R(9, '0', 'nnp', 'nnnnnnn', 'qq', 'r', '<>', 'r', 'qqqqqqqppnnn', '0')
+    pk2 = R(9, '0', 'nnp', 'n', 'ppppp', 'n', 'qq', 'r', '<>', 'r', 'qqqqqqqppnnn', '0')
     while len(rows) < 48:
         i = len(rows)
         rows.append(pocket if i in (36, 41) else pk2 if 36 < i < 41 else body)
