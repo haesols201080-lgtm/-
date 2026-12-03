@@ -140,6 +140,66 @@ G.think = function (text, expr, o) { o = o || {}; o.kind = 'think'; o.who = 'win
 G.narr = function (text, o) { o = o || {}; o.kind = o.kind || 'narr'; o.text = text; return G.ui.push(new G.Dialog(o)); };
 G.ask = function (text, choices, o) { o = o || {}; o.kind = o.kind || 'think'; if (o.kind === 'think') o.who = o.who || 'winston'; o.text = text; o.choices = choices; return G.ui.push(new G.Dialog(o)); };
 
+// ------------------------------------------------------------------ running narration
+// The novel's narration laid over a scene that keeps going.  A line types
+// out in a low panel, stays long enough to be read and gives way to the
+// next, while the people, the screen and the player's own controls carry on
+// underneath.  A tap on the panel (or A while a cutscene holds the player)
+// hurries a line along.  G.flow.line() returns a waitable: a script may
+// yield it to wait until the line has been read.
+G.flow = {
+  q: [], cur: null, PER: 5,
+  line: function (text, o) { var it = { text: text, o: o || {}, done: false }; this.q.push(it); return it; },
+  busy: function () { return !!this.cur || this.q.length > 0; },
+  clear: function () { this.q.forEach(function (it) { it.done = true; }); this.q = []; if (this.cur) this.cur.done = true; this.cur = null; },
+  about: function () { return this.cur ? this.cur.o.about : null; },
+  layout: function () {
+    var S = G.screen, w = Math.min(S.W - 16, 460), c = this.cur;
+    if (!c.pages) {
+      var L = G.wrap(c.text, w - 20, 'g9'), per = this.PER;
+      c.pages = [];
+      for (var i = 0; i < L.length; i += per) c.pages.push(L.slice(i, i + per));
+      c.page = 0; c.shown = 0; c.hold = 0;
+    }
+    var n = 0; c.pages.forEach(function (pg) { n = Math.max(n, pg.length); });
+    var h = n * 11 + 14, x = Math.floor((S.W - w) / 2), y = S.H - h - 8;
+    return { x: x, y: y, w: w, h: h };
+  },
+  update: function (dt) {
+    if (!this.cur) { if (!this.q.length) return; this.cur = this.q.shift(); }
+    var c = this.cur, L = this.layout();
+    if (G.ui.blocking()) return;                       // waits under a modal screen
+    var page = c.pages[c.page], total = page.join('').length, sp = G.settings.textSpeed || 1;
+    // typed at 30 characters a second; then held so the whole page takes
+    // about as long as it takes to read it (roughly nine characters a second)
+    var hold = Math.max(1.3, total / (9 * sp) + 1.0 - total / (30 * sp));
+    if (c.shown < total) c.shown = Math.min(total, c.shown + 30 * sp * dt); else c.hold += dt;
+    var hurry = G.tapIn(L) || (G.cutscene && G.hit('a'));
+    if (hurry && c.shown < total) { c.shown = total; hurry = false; }
+    if (hurry || c.hold >= hold) {
+      if (c.page < c.pages.length - 1) { c.page++; c.shown = 0; c.hold = 0; }
+      else { c.done = true; this.cur = null; }
+    }
+    c.k = c.shown < total ? 0 : Math.min(1, c.hold / hold);
+  },
+  draw: function (ctx) {
+    var c = this.cur;
+    if (!c || G.ui.blocking()) return;
+    var L = this.layout(), page = c.pages[c.page];
+    ctx.save(); ctx.globalAlpha = 0.92;
+    G.panel(ctx, 'ui_narr', L.x, L.y, L.w, L.h, 6);
+    ctx.restore();
+    var n = Math.floor(c.shown);
+    for (var i = 0; i < page.length; i++) {
+      var line = page[i];
+      G.text(ctx, line.slice(0, Math.max(0, n)), L.x + 10, L.y + 7 + i * 11, '#e4ddd0', 'g9', '#0d0c12');
+      n -= line.length;
+    }
+    // how long before it moves on, as a hairline along the bottom edge
+    G.rect(ctx, L.x + 8, L.y + L.h - 4, Math.round((L.w - 16) * (c.k || 0)), 1, '#8c8a93');
+  },
+};
+
 // ------------------------------------------------------------------ HUD
 G.hud = {
   toasts: [], captions: [], hidden: false, objective: '', eye: null,
@@ -147,6 +207,7 @@ G.hud = {
   note: function (text) { this.toasts.push({ id: null, t: 0, text: text }); },
   caption: function (text, dur, style) { this.captions = [{ text: text, t: 0, dur: dur || 4, style: style || 'tele' }]; },
   update: function (dt) {
+    G.flow.update(dt);
     this.toasts.forEach(function (t) { t.t += dt; }); this.toasts = this.toasts.filter(function (t) { return t.t < 3; });
     this.captions.forEach(function (c) { c.t += dt; }); this.captions = this.captions.filter(function (c) { return c.t < c.dur; });
   },
@@ -197,6 +258,7 @@ G.hud = {
       ctx.restore();
       ty -= 18;
     });
+    G.flow.draw(ctx);
     // telescreen captions (subtitles of the broadcast)
     this.captions.forEach(function (c) {
       var lines = G.wrap(c.text, Math.min(320, S.W - 40), 'g9');

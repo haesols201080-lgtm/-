@@ -462,7 +462,23 @@ G.findInteract = function () {
     var d = Math.abs(a.x - fx) + Math.abs(a.y - 4 - fy);
     if (d < 14 && d < bd) { bd = d; best = a; }
   });
+  // a door: the use button opens it as well as walking into it does
+  (W.map.def.warps || []).forEach(function (w) {
+    if (!w.door) return;
+    var r = G.doorRect(w);
+    if (G.pointIn(fx, fy, r) || G.pointIn(p.x, p.y - 3, r)) {
+      var d = Math.abs(r.x + r.w / 2 - fx) + Math.abs(r.y + r.h / 2 - fy) - 4;
+      if (d < bd) { bd = d; best = { door: w, rect: r }; }
+    }
+  });
   return best;
+};
+// where a door can be reached from: its warp tiles and the step in front
+G.doorRect = function (w) {
+  var T = G.TILE, r = { x: w.x * T - 2, y: w.y * T - 2, w: (w.w || 1) * T + 4, h: (w.h || 1) * T + 4 };
+  if (w.need === 'up') r.h += 14; else if (w.need === 'down') { r.y -= 14; r.h += 14; }
+  else if (w.need === 'left') r.w += 14; else if (w.need === 'right') { r.x -= 14; r.w += 14; }
+  return r;
 };
 
 // ------------------------------------------------------------------ draw
@@ -516,6 +532,7 @@ G.drawWorld = function (ctx) {
     if (it) {
       var ix, iy;
       if (it instanceof G.Actor) { ix = it.x - 4; iy = it.y - 44; }
+      else if (it.door) { ix = (it.door.x + (it.door.w || 1) / 2) * G.TILE - 4; iy = it.door.y * G.TILE + (it.door.need === 'up' ? -26 : -10); }
       else { var r = it.actRect(); ix = r.x + r.w / 2 - 4; iy = (it.d.act.my !== undefined ? it.y + it.d.act.my : r.y - 10); }
       G.draw(ctx, 'mark_act', ix - cx, iy - cy + Math.round(Math.sin(G.t * 5)));
     }

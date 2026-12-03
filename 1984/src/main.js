@@ -52,6 +52,13 @@ G.tryInteract = function () {
   var it = G.findInteract();
   if (!it) return false;
   if (it instanceof G.Actor) { if (it.talk) it.talk(it); return true; }
+  if (it.door) {
+    var w = it.door;
+    if (w.need) G.player.dir = w.need;
+    if (w.when && !w.when()) { if (w.deny) w.deny(); return true; }
+    G.useDoor(w);
+    return true;
+  }
   var a = it.d.act, h = typeof a.fn === 'function' ? a.fn : G.INTERACT[a.fn];
   var p = G.player;
   // turn to face the thing
