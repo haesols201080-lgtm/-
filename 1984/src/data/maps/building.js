@@ -17,75 +17,162 @@ function posterProp(id, x, y, look) {
 }
 
 // ------------------------------------------------------------------ the street
+// One continuous stretch of street.  Victory Mansions stands among rotting
+// nineteenth-century houses; a bombed gap held apart by flying shores; a
+// cleared patch with wooden huts; across the road, a bomb site behind a
+// hoarding.  The road runs on past both ends of the map.
+function wh(id, x, y, f) { return { id: id, spr: 'willow', x: x, y: y, flip: !!f, layer: 'sort', sort: 19 }; }
 G.defMap({
-  id: 'street', name: '승리 맨션 앞', w: 26, h: 16, amb: 'street', floor: 'pave', void: '#3e3d4a',
+  id: 'street', name: '승리 맨션 앞', w: 60, h: 26, amb: 'street', floor: 'pave', void: '#3e3d4a',
   tiles: {
-    'T': 'vm_top', 'W': 'vm_wall', 'N': 'vm_win', 'K': 'vm_win_card', 'B': 'vm_base',
-    'a': 'vm_door_tl', 'b': 'vm_door_tr', 'c': 'vm_door_bl', 'd': 'vm_door_br',
-    'H': 'hs_top', 'h': 'hs_wall', '=': 'bwall_top', '/': 'bwall_gap',
-    'p': 'pave_a', 'q': 'pave_b', 's': 'vm_step', 'n': 'kerb_n', 'u': 'kerb_s',
-    'r': 'road_a', 'R': 'road_b', 'o': 'road_hole', 'x': 'rub_a', 'X': 'rub_b',
+    'A': 'sb_wall_a', 'a': 'sb_wall_b', 'P': 'sb_plinth', 'w': 'sb_win_t', 'v': 'sb_win_b',
+    'k': 'sb_winc_t', 'K': 'sb_winc_b', 'D': 'sb_door_t', 'd': 'sb_door_b', '|': 'sb_pipe',
+    'R': 'rf_slate', 'r': 'rf_slate_b', 'I': 'rf_iron', 'E': 'rf_eave', 'e': 'rf_eave_iron',
+    'W': 'vm_wall', 'N': 'vm_win', 'C': 'vm_win_card', 'B': 'vm_base',
+    '1': 'vm_door_tl', '2': 'vm_door_tr', '3': 'vm_door_bl', '4': 'vm_door_br',
+    'H': 'hd_top', 'h': 'hd_bot', 'j': 'hd_gap_t', 'J': 'hd_gap_b', 'g': 'gw_wall', 'G': 'gw_lean', 'x': 'gw_end',
+    'c': 'bs_dirt_b', 'p': 'pave_a', 'q': 'pave_b', 'S': 'vm_step', 'n': 'kerb_n', 'u': 'kerb_s',
+    'o': 'road_a', 'O': 'road_b', '0': 'road_hole', 'b': 'bs_dirt', 'y': 'rub_a', 'Y': 'rub_b',
   },
   layers: {
+    //       House A   gap  House B Victory Mansions alley  huts patch  House D
     walls: [
-      'HH' + 'TTTTTTTTTTTTTTTTTTTTTT' + 'HH',
-      'hh' + 'WNWKWNWNWNWWNWNWKWNWNW' + 'hh',
-      'hh' + 'WNWNWKWNWN' + 'ab' + 'NWNWNWKWNW' + 'hh',
-      'hh' + 'BBBBBBBBBB' + 'cd' + 'BBBBBBBBBB' + 'hh',
-      'h........................h',
-      'h........................h',
-      'h........................h',
-      'h........................h',
-      'h........................h',
-      'h........................h',
-      'h........................h',
-      'h........................h',
-      'h........................h',
-      'h=================/======h',
-      'h........................h',
-      'h........................h',
+      'RRRRrRRRRR' + '.....' + 'IRIII' + 'WNWNWCWNWNWNWCWN' + '...' + '............' + 'IIRRRRRII',
+      'RRRRRRRRrR' + '.....' + 'IIIRI' + 'WWWWWWWWWWWWWWWW' + '...' + 'gGggggxgGggg' + 'IIRRrRRII',
+      'EEEEEEEEEE' + '.....' + 'eeeee' + 'WNWNWNWNWNWCWNWN' + '...' + '............' + 'eeEEEEEee',
+      'AwAAwAAwA|' + '.....' + 'AkAkA' + 'WWWWWWWWWWWWWWWW' + 'gGx' + '............' + 'AkAAwAAw|',
+      'AvAAvAAvA|' + '.....' + 'AKAKA' + 'WCWNWNWNWNWNWNWN' + '...' + '............' + 'AKAAvAAv|',
+      'AAaAwAAwA|' + '.....' + 'AAAwA' + 'WWWWWWWWWWWWWWWW' + '...' + '............' + 'AwAAAaAA|',
+      'ADAAvAAvA|' + '.....' + 'ADAvA' + 'WNWNWNW12NWNWNWW' + '...' + '............' + 'AvAADAAw|',
+      'PdPPPPPPPP' + '.....' + 'PdPPP' + 'BBBBBBB34BBBBBBB' + '...' + '............' + 'PPPPdPPv|',
+      '............................................................',
+      '............................................................',
+      '............................................................',
+      '............................................................',
+      '............................................................',
+      '............................................................',
+      '............................................................',
+      '............................................................',
+      '............................................................',
+      '............................................................',
+      'HHHHHHHHHHHHHHjHHHHHHHjHHH' + 'gggGggx...gGgggggGgggx..ggGggggGgg',
+      'hhhhhhhhhhhhhhJhhhhhhhJhhh' + '..................................',
+      '............................................................',
+      '............................................................',
+      '............................................................',
+      '............................................................',
+      '............................................................',
+      '............................................................',
     ],
     ground: [
-      '..........................', '..........................', '..........................', '..........................',
-      'pqppqpppqppp' + 'ss' + 'pppqppqpppqp',
-      'ppqpppqppqpppqppqpppqppqpp',
-      'qpppqppqpppqppqpppqppqpppq',
-      'nnnnnnnnnnnnnnnnnnnnnnnnnn',
-      'rrrRrrrrrrrRrrrrrorrrrRrrr',
-      'rRrrrrrorrrrrrRrrrrrrrRrrr',
-      'rrrrrRrrrrrrrrrrRrrrrrrrrr',
-      'uuuuuuuuuuuuuuuuuuuuuuuuuu',
-      'pqpppqppqpppqppqpppqppqppp',
-      '..........................',
-      'xXxxxXxxxXxxxxXxxxXxxxXxxx',
-      'xxXxxxxXxxxXxxxxXxxxxXxxXx',
+      'bbcbbbbbbb' + 'bbbbb' + 'bbbbb' + 'bcbbbbbbbbbbcbbb' + 'bbb' + 'bbbbcbbbbbbb' + 'cbbbbbbbb',
+      'bbbbbbcbbb' + 'bbcbb' + 'bbbbb' + 'bbbbbcbbbbbbbbbb' + 'bcb' + 'bbbbbbbbcbbb' + 'bbbbcbbbb',
+      'bbbbbbbbbb' + 'bbbbb' + 'bbcbb' + 'bbbbbbbbbcbbbbbb' + 'bbb' + 'bcbbbbbbbbbb' + 'bbbbbbbbc',
+      'bbbcbbbbbb' + 'bbbbb' + 'bbbbb' + 'bbcbbbbbbbbbbcbb' + 'bbb' + 'bbbbbcbbbbbb' + 'bcbbbbbbb',
+      'bbbbbbbcbb' + 'bbbcb' + 'bbbbb' + 'bbbbbbcbbbbbbbbb' + 'bbc' + 'bbbbbbbbbcbb' + 'bbbbbcbbb',
+      'cbbbbbbbbb' + 'bbbbb' + 'bbbcb' + 'bbbbbbbbbbcbbbbb' + 'bbb' + 'bbcbbbbbbbbb' + 'bbbbbbbbb',
+      'bbbbcbbbbb' + 'bbbbb' + 'bbbbb' + 'bbbcbbbbbbbbbbcb' + 'bbb' + 'bbbbbbcbbbbb' + 'bbcbbbbbb',
+      'bbbbbbbbcb' + 'bbbbc' + 'cbbbb' + 'bbbbbbbcbbbbbbbb' + 'bbb' + 'bbbbbbbbbbbb' + 'bbbbbbcbb',
+      'pqppqpppqp' + 'ppqpp' + 'qppqp' + 'pppqpppSSppqpppq' + 'ppq' + 'ppqpppqppqpp' + 'qppqpppqp',
+      'ppqpppqppqpppqppqpppqppqppqpppqppqpppqppqpppqppqpppqppqpppqp',
+      'qpppqppqpppqppqpppqppqpppqpppqppqpppqppqpppqppqpppqppqpppqpp',
+      'nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn',
+      'oooOooooooooOooooooooooo0oooooooOooooooooooooOooooooooooOooo',
+      'oOooooooo0ooooooOoooooooooooooOooooooooooooOoooooo0ooooooooo',
+      'ooooooOoooooooooooooOoooooooooooooooOoooooooooooooooooOooooo',
+      'uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu',
+      'pqpppqppqpppqppqpppqppqpppqppqpppqppqpppqppqpppqppqpppqppqpp',
+      'ppqpppqppqpppqppqpppqppqppqpppqppqpppqppqpppqppqpppqppqpppqp',
+      'pppqppqpppqppqbppqppqpbpqppqpppqppqpppqppqpppqppqpppqppqpppq',
+      'bcbbbbbbbbbbcbbbbbbbbbbcbbbbbbbbbbcbbbbbbbbbbcbbbbbbbbbbcbbb',
+      'bbbbbccbbbbbbbbbcbbbbbbbbbbbbbbbbbbbcbcbbbbbbbbbbcbbbbcbbbbb',
+      'bbbbbbbbbbbbbbbbbbbbcbbbbbbbbbbbbbbbbbbbbbcbbbbbbbbbbcbbbbbb',
+      'bbcbbbbbbbbbbcbbbbbbbbbbcbbbbbbbbbbcbbbbbbbbbbcbbbbbbbbbbcbb',
+      'bbbbbbcbbbbbbbbbbbbbbbbbcbbbcbbbbbbbbbbcbbcbbbbbbbcbbbbbbbbb',
+      'bbbbbbbbbbcbbbbbbbbbbcbbbbbbbbbbcbbbbbbbbbbcbbbbbbbbbbcbbbbb',
+      'bbbcbbbbbbbbbbcbbbbbbbbbbcbbbbbbbbbbcbbbbbbcbbbcbbbbbbbbbbcb',
     ],
   },
   solid: [
-    '..........................', '..........................', '..........................', '..........................',
-    '..........................', '..........................', '..........................', '..........................',
-    '..........................', '..........................', '..........................', '..........................',
-    '..........................', '..........................',
-    '##########################', '##########################',
+    '##########' + '#####' + '#####' + '################' + '###' + '############' + '#########',
+    '##########' + '#####' + '#####' + '################' + '###' + '############' + '#########',
+    '##########' + '#####' + '#####' + '################' + '###' + '............' + '#########',
+    '##########' + '#####' + '#####' + '################' + '###' + '............' + '#########',
+    '##########' + '#####' + '#####' + '################' + '...' + '............' + '#########',
+    '##########' + '#####' + '#####' + '################' + '...' + '............' + '#########',
+    '##########' + '#####' + '#####' + '################' + '...' + '............' + '#########',
+    '##########' + '#####' + '#####' + '#######oo#######' + '...' + '............' + '#########',
+    '............................................................',
+    '............................................................',
+    '............................................................',
+    '............................................................',
+    '............................................................',
+    '............................................................',
+    '............................................................',
+    '............................................................',
+    '............................................................',
+    '............................................................',
+    '############################################################',
+    '############################################################',
+    '############################################################',
+    '############################################################',
+    '############################################################',
+    '############################################################',
+    '############################################################',
+    '############################################################',
   ],
-  spawns: { start: [40, 104, 'right'], door: [208, 78, 'down'] },
+  spawns: { start: [300, 152, 'right'], door: [440, 142, 'down'] },
   warps: [
-    { x: 12, y: 3, w: 2, h: 1, to: 'hall', at: 'entry', need: 'up', sfx: ['doorGlass'] },
+    { x: 27, y: 7, w: 2, h: 1, to: 'hall', at: 'entry', need: 'up', sfx: ['doorGlass'] },
+    { x: 0, y: 8, w: 1, h: 10, need: 'left', when: function () { return false; }, deny: function () { G.CH1 && G.CH1.denyStreet ? G.CH1.denyStreet() : null; } },
+    { x: 59, y: 8, w: 1, h: 10, need: 'right', when: function () { return false; }, deny: function () { G.CH1 && G.CH1.denyStreet ? G.CH1.denyStreet() : null; } },
   ],
   props: [
-    posterProp('poster_a', 252, 4, G.TEXT.streetPoster),
-    posterProp('poster_b', 60, 4, G.TEXT.streetPoster),
-    { id: 'lamp_a', spr: 'lamp', x: 100, y: 64, foot: [3, 42, 5, 4] },
-    { id: 'lamp_b', spr: 'lamp', x: 324, y: 64, foot: [3, 42, 5, 4] },
-    { id: 'hoarding', spr: 'pan_hoard', x: 88, y: 206, layer: 'wall', act: { fn: 'look', at: [0, 0, 40, 16] }, look: G.TEXT.ingsoc[0],
+    // chimneys and the posters "at every commanding corner"
+    { id: 'chim_a', spr: 'chimney', x: 40, y: -3, layer: 'wall' },
+    { id: 'chim_b', spr: 'chimney', x: 120, y: -1, layer: 'wall' },
+    { id: 'chim_d', spr: 'chimney', x: 872, y: -2, layer: 'wall' },
+    posterProp('poster_a', 346, 22, G.TEXT.streetPoster),
+    posterProp('poster_b', 868, 50, G.TEXT.streetPoster),
+    // the bombed gap between House A and House B
+    { id: 'backwall', spr: 'bs_backwall', x: 160, y: 0, layer: 'wall', act: { fn: 'look', at: [8, 40, 64, 30] }, look: G.TEXT.streetRubble[0] },
+    { id: 'gap_bed', spr: 'rb_bed', x: 196, y: 58, layer: 'sort' },
+    { id: 'gap_heap', spr: 'rb_heap', x: 164, y: 70, layer: 'sort' },
+    { id: 'gap_heap2', spr: 'rb_heap', x: 200, y: 96, flip: true, layer: 'sort' },
+    { id: 'gap_stack', spr: 'rb_stack', x: 216, y: 74, layer: 'sort' },
+    wh('w1', 168, 98), wh('w2', 226, 58, true), wh('w3', 186, 84),
+    { id: 'shore', spr: 'flyshore', x: 160, y: 8, layer: 'sort', sort: 120, act: { fn: 'look', at: [10, 60, 60, 60] }, look: G.TEXT.streetShores },
+    // the cleared patch: huts like chicken-houses
+    { id: 'hut_a', spr: 'hut', x: 632, y: 34, foot: [2, 30, 44, 8], act: { fn: 'look', at: [8, 34, 32, 12] }, look: G.TEXT.streetHuts },
+    { id: 'hut_b', spr: 'hut', x: 712, y: 56, flip: true, foot: [2, 30, 44, 8] },
+    wh('w4', 690, 90), wh('w5', 778, 40, true), wh('w6', 600, 104),
+    { id: 'patch_stack', spr: 'rb_stack', x: 760, y: 104, foot: [0, 4, 19, 8] },
+    // old posters pasted at street level, peeling
+    { id: 'wp_a', spr: 'wposter', x: 72, y: 94, layer: 'wall' },
+    { id: 'wp_b', spr: 'wposter', x: 288, y: 92, layer: 'wall' },
+    { id: 'wp_c', spr: 'wposter', x: 930, y: 96, layer: 'wall' },
+    // street furniture
+    { id: 'lamp_a', spr: 'lamp', x: 108, y: 98, foot: [3, 42, 5, 4] },
+    { id: 'lamp_b', spr: 'lamp', x: 532, y: 98, foot: [3, 42, 5, 4] },
+    { id: 'lamp_c', spr: 'lamp', x: 300, y: 222, foot: [3, 42, 5, 4] },
+    { id: 'lamp_d', spr: 'lamp', x: 760, y: 222, foot: [3, 42, 5, 4] },
+    // the hoarding round the bomb site, a poster torn at one corner
+    { id: 'hoarding', spr: 'pan_hoard', x: 132, y: 294, layer: 'wall', act: { fn: 'look', at: [0, -12, 40, 16] }, look: G.TEXT.ingsoc[0],
       overlay: function (ctx, x, y) {
         G.text(ctx, '영사', x + 20, y + 1, '#c23a2a', 'g11b', null, 'center');
         var ft = G.t % 4, acc = 0, fi = 0;
         for (var i = 0; i < G.FLAP_T.length; i++) { acc += G.FLAP_T[i]; if (ft < acc) { fi = i % 2; break; } }
         G.draw(ctx, 'pan_flap_' + fi, x + 9, y + 1);
       } },
-    { id: 'rubble', spr: 'pan_rubble', x: 300, y: 218, layer: 'wall', act: { fn: 'look', at: [0, -8, 64, 20] }, look: G.TEXT.streetRubble[0] },
-    { id: 'shores', spr: 'shores', x: 4, y: 160, foot: [0, 38, 28, 4], act: { fn: 'look', at: [0, 20, 28, 24] }, look: G.TEXT.streetShores },
+    // the bomb site behind it
+    { id: 's_heap1', spr: 'rb_heap', x: 40, y: 330, layer: 'sort' },
+    { id: 's_heap2', spr: 'rb_heap', x: 330, y: 340, flip: true, layer: 'sort' },
+    { id: 's_heap3', spr: 'rb_heap', x: 610, y: 324, layer: 'sort' },
+    { id: 's_heap4', spr: 'rb_heap', x: 840, y: 348, flip: true, layer: 'sort' },
+    { id: 's_bed', spr: 'rb_bed', x: 470, y: 352, layer: 'sort' },
+    { id: 's_stack', spr: 'rb_stack', x: 220, y: 356, layer: 'sort' },
+    wh('w7', 20, 322), wh('w8', 92, 344, true), wh('w9', 300, 330), wh('w10', 420, 318, true),
+    wh('w11', 560, 346), wh('w12', 700, 320, true), wh('w13', 900, 326), wh('w14', 470, 316),
   ],
   light: function () { return { ambient: '#e9e4da', lights: [] }; },
   enter: function () {},
@@ -93,11 +180,20 @@ G.defMap({
     // dust and torn paper whirled along the pavement by the wind
     var W = G.world;
     if (!this._t || G.t > this._t) {
-      this._t = G.t + 2.2;
-      var lane = [[0, 120], [0, 150], [0, 98]][Math.floor(G.t / 2.2) % 3];
-      W.particles.push({ x: lane[0], y: lane[1], t: 0, life: 7, k: Math.floor(G.t) % 3,
+      this._t = G.t + 1.6;
+      var cx = W.cam.x, lane = [150, 176, 214, 266, 120][Math.floor(G.t / 1.6) % 5];
+      W.particles.push({ x: cx - 20, y: lane, t: 0, life: 9, k: Math.floor(G.t) % 3,
         update: function (q, dt) { q.x += 70 * dt; q.y += Math.sin(q.t * 3) * 10 * dt; },
         draw: function (ctx, q, cx, cy) { G.draw(ctx, 'eddy_' + (Math.floor(G.t * 8 + q.k) % 3), q.x - cx, q.y - cy); } });
+    }
+    // smoke from the huts' stove-pipes
+    if (!this._s || G.t > this._s) {
+      this._s = G.t + 0.7;
+      [[669, 36], [714, 58]].forEach(function (o, i) {
+        W.particles.push({ x: o[0], y: o[1], t: 0, life: 2.6, k: i,
+          update: function (q, dt) { q.y -= 9 * dt; q.x += 7 * dt; },
+          draw: function (ctx, q, cx, cy) { var a = Math.max(0, 0.5 - q.t / 5.2); ctx.globalAlpha = a; G.rect(ctx, Math.round(q.x - cx), Math.round(q.y - cy), 2 + Math.floor(q.t), 2 + Math.floor(q.t), '#8c8a93'); ctx.globalAlpha = 1; } });
+      });
     }
   },
 });

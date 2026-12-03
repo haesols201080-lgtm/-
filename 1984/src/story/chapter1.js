@@ -36,7 +36,7 @@ G.CHAPTERS.p1c1 = {
     S.clock.min = 13 * 60;
     G.inv.add('latchkey', 1, true); G.inv.add('cigarettes', 4, true); G.inv.add('money', 3, true);
     G.inv.add('ration_book', 1, true); G.inv.add('handkerchief', 1, true);
-    G.enterMap('street', [196, 116, 'up']);
+    G.enterMap('street', 'start');
     G.CH1.obj('street');
     G.world.fade = 1; G.world.fadeTarget = 1;
     G.cut(function* () {
@@ -57,6 +57,9 @@ G.CHAPTERS.p1c1 = {
     if (F.teleProg) G.tele.set(F.teleProg);
   },
 };
+
+// the road runs on past both ends of the street; not today
+G.CH1.denyStreet = function () { G.run(function* () { yield G.narr(G.TEXT.streetEdge); }); };
 
 // ------------------------------------------------------------------ map arrivals
 G.events.on('enter', function (id) {
