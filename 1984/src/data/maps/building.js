@@ -198,118 +198,135 @@ G.defMap({
   },
 });
 
-// ------------------------------------------------------------------ the hallway
-G.defMap({
-  id: 'hall', name: '승리 맨션 현관홀', w: 14, h: 10, amb: 'hall', floor: 'tile', void: '#0d0c12',
-  tiles: {
-    '#': 'wall_cap', 't': 'lb_wall_t', 'm': 'lb_wall_m', 'b': 'lb_wall_b', '|': 'st_rail',
-    'L': 'lift_tl', 'R': 'lift_tr', 'l': 'lift_bl', 'r': 'lift_br', 'c': 'vm_door_bl', 'd': 'vm_door_br',
-    'f': 'lb_floor', 'F': 'lb_floor_worn', 'U': 'st_up',
+// ------------------------------------------------------------------ the hallway and the stairs
+// One continuous stairwell: the hallway at the bottom, then seven landings
+// stacked above it, each reached by a flight that rises through the wall
+// from the landing below.  The flights switch back, so on every floor the
+// climber crosses the landing, past the flat doors, the dead lift and the
+// poster that hangs opposite it.  No fades between floors.
+G.SW = {
+  W: 30, BAND: 7, TOP: 7,              // seven landings of 7 rows each
+  HALL: 49,                             // first row of the hallway band
+  up: { 0: 'E', 1: 'W', 2: 'E', 3: 'W', 4: 'E', 5: 'W', 6: 'E' },
+  doors: [7, 11, 22], HOME: 11,         // flat doors along each landing; Winston's is on 7
+  spawnY: function () { return (G.SW.HALL + 8) * 16 + 6; },
+  bandTop: function (f) { return f === 0 ? G.SW.HALL : (G.SW.TOP - f) * G.SW.BAND; },
+  floorAt: function (y) {
+    var ty = Math.floor(y / G.TILE);
+    if (ty >= G.SW.HALL) return 0;
+    return G.SW.TOP - Math.floor(ty / G.SW.BAND);
   },
-  layers: {
-    walls: [
-      '#' + 'tttttttttt' + '..' + '#',
-      '#' + 'mmmmmLRmm' + '|' + '..' + '#',
-      '#' + 'bbbbblrbb' + '|' + '..' + '#',
-      '#............#',
-      '#............#',
-      '#............#',
-      '#............#',
-      '#............#',
-      '#............#',
-      '#' + 'bbbbb' + 'cd' + 'bbbbb' + '#',
-    ],
-    ground: [
-      '...........UU.', '...........UU.', '...........UU.',
-      '.ffffffffffff.', '.fffffffffFff.', '.ffffFffffFff.', '.fffffFfffFff.', '.ffffffFFffff.', '.fffffFFFffff.',
-      '..............',
-    ],
-  },
-  spawns: { entry: [112, 140, 'up'], stairs: [192, 60, 'down'] },
-  warps: [
-    { x: 6, y: 9, w: 2, h: 1, to: 'street', at: 'door', need: 'down', sfx: ['doorGlass'],
-      when: function () { return G.CH1 ? G.CH1.canGoOut() : true; }, deny: function () { if (G.CH1) G.CH1.denyOut(); } },
-    { x: 11, y: 0, w: 2, h: 1, to: 'landing', at: 'fromBelow', need: 'up', before: function () { G.S.flags.floor = 1; } },
-  ],
-  props: [
-    posterProp('poster', 20, 2, null),
-    { id: 'lift', spr: null, x: 96, y: 16, w: 32, h: 32, act: { fn: 'lift', at: [0, 16, 32, 20] } },
-    { id: 'mat_a', spr: 'rag_rug', x: 92, y: 104, layer: 'floor' },
-    { id: 'mat_b', spr: 'rag_rug', x: 26, y: 66, layer: 'floor' },
-  ],
-  light: function () {
-    return { ambient: '#5a5862', lights: [
-      { x: 112, y: 160, r: 80, color: 'rgba(235,230,215,0.75)' },
-      { x: 192, y: 20, r: 50, color: 'rgba(200,200,205,0.45)' },
-      { x: 60, y: 60, r: 60, color: 'rgba(140,138,140,0.4)' },
-    ] };
-  },
-});
-G.MAPS.hall.props[0].look = null;
-G.MAPS.hall.props[0].act = { fn: 'hallPoster', at: [0, 20, 44, 36] };
-
-// ------------------------------------------------------------------ the stair landings (floors 1–7)
-G.defMap({
-  id: 'landing', name: '승리 맨션 계단참', w: 12, h: 10, amb: 'stairs', floor: 'stone', void: '#0d0c12',
-  tiles: {
-    '#': 'wall_cap', 't': 'lb_wall_t', 'm': 'lb_wall_m', 'b': 'lb_wall_b', '|': 'st_rail',
-    'D': 'apt_door_t', 'E': 'apt_door_b', 'l': 'lift_bl', 'r': 'lift_br',
-    'f': 'lb_floor', 'F': 'lb_floor_worn', 'U': 'st_up', 'V': 'st_down',
-  },
-  layers: {
-    walls: [
-      '#' + '..' + 'tttttttt' + '#',
-      '#' + '..' + '|' + 'mmmm' + 'D' + 'm' + 'D' + '#',
-      '#' + '..' + '|' + 'bbbb' + 'E' + 'b' + 'E' + '#',
-      '#..........#',
-      '#..........#',
-      '#..........#',
-      '#..........#',
-      '#' + '..' + '|' + '.......' + '#',
-      '#' + '..' + '|' + '.......' + '#',
-      '#' + '..' + 'bb' + 'lr' + 'bbbb' + '#',
-    ],
-    ground: [
-      '.UU.........', '.UU.........', '.UU.........',
-      '.ffffffffff.', '.fffFffffff.', '.ffffFfffFf.', '.fffffffFff.',
-      '.VVfffffffff.'.slice(0, 12), '.VVffffffff.', '.VV.........',
-    ],
-  },
-  spawns: { fromBelow: [32, 126, 'up'], fromAbove: [32, 58, 'down'], flatdoor: [168, 62, 'down'] },
-  warps: [
-    { x: 1, y: 0, w: 2, h: 1, need: 'up', go: function () { G.stairs(+1); } },
-    { x: 1, y: 9, w: 2, h: 1, need: 'down', go: function () { G.stairs(-1); } },
-    { x: 10, y: 3, w: 1, h: 1, to: 'flat', at: 'door', need: 'up', sfx: ['creak', { f: 150, dur: 0.5 }],
-      when: function () { return G.S.flags.floor === 7; }, deny: function () {} },
-  ],
-  props: [
-    posterProp('poster', 66, 2, G.TEXT.landingPoster),
-    { id: 'plaque', spr: null, x: 52, y: 18, w: 12, h: 10, layer: 'wall',
-      draw: function (ctx, x, y) { G.rect(ctx, x, y, 14, 11, '#2b2a35'); G.rect(ctx, x + 1, y + 1, 12, 9, '#8c8a93'); G.text(ctx, String(G.S.flags.floor || 1), x + 7, y, '#1b1a23', 'g9', null, 'center'); } },
-    { id: 'door_a', spr: null, x: 128, y: 16, w: 16, h: 32, act: { fn: 'aptDoor', at: [0, 20, 16, 16] } },
-    { id: 'door_b', spr: null, x: 160, y: 16, w: 16, h: 32, act: { fn: 'aptDoor', at: [0, 20, 16, 16] }, when: function () { return G.S.flags.floor !== 7; } },
-    { id: 'lift', spr: null, x: 80, y: 144, w: 32, h: 16, act: { fn: 'lift', at: [0, -6, 32, 14] } },
-    { id: 'mat', spr: 'rag_rug', x: 92, y: 72, layer: 'floor', when: function () { return [2, 3, 5].indexOf(G.S.flags.floor) >= 0; } },
-  ],
-  light: function () {
-    return { ambient: '#55535e', lights: [
-      { x: 32, y: 10, r: 60, color: 'rgba(225,225,230,0.65)' },
-      { x: 110, y: 80, r: 80, color: 'rgba(150,148,150,0.45)' },
-    ] };
-  },
-});
-
-// one flight up or down; floor 1 leads down to the hallway.  Chapters may
-// hook G.onLanding(floor, dir) to stage things on the way.
-G.stairs = function (d) {
-  var F = G.S.flags, f = (F.floor || 1) + d;
-  if (f > 7) { if (!G._stairNote) { G._stairNote = true; G.run(function* () { yield G.narr('그의 집은 이 층이다.'); G._stairNote = false; }); } return; }
-  if (f < 1) { G.warpTo('hall', 'stairs', {}); return; }
-  G.warpTo('landing', d > 0 ? 'fromBelow' : 'fromAbove', {
-    before: function () { F.floor = f; },
-    after: function () { if (G.onLanding) G.onLanding(f, d); },
-  });
 };
+(function () {
+  var SW = G.SW, W = SW.W, walls = [], ground = [];
+  function row(fill) { return ('#' + new Array(W - 1).join(fill) + '#').split(''); }
+  function band(f) {
+    var up = SW.up[f], sx = up === 'W' ? 3 : up === 'E' ? 25 : -1, wx = up === 'W' ? 1 : 28;
+    var w0 = row('t'), w1 = row('m'), w2 = row('b'), g0 = row('.'), g1 = row('.'), g2 = row('.');
+    [g0, g1, g2].forEach(function (g) { g[0] = '.'; g[W - 1] = '.'; });
+    if (sx > 0) {                          // the flight up to the next landing
+      [w0, w1, w2].forEach(function (w) { w[sx] = '.'; w[sx + 1] = '.'; });
+      [g0, g1, g2].forEach(function (g) { g[sx] = 'S'; g[sx + 1] = 's'; });
+    }
+    var wins = f === 7 ? [1, 28] : [wx];
+    wins.forEach(function (x) { w0[x] = 'Q'; w1[x] = 'q'; });
+    w1[14] = 'L'; w1[15] = 'R'; w2[14] = 'l'; w2[15] = 'r';   // the lift gate
+    if (f > 0) SW.doors.forEach(function (x) { w1[x] = 'D'; w2[x] = 'E'; });
+    walls.push(w0.join(''), w1.join(''), w2.join(''));
+    ground.push(g0.join(''), g1.join(''), g2.join(''));
+    var n = f === 0 ? 6 : 4;
+    for (var i = 0; i < n; i++) {
+      var g = row('f');
+      g[0] = '.'; g[W - 1] = '.';
+      // worn paths: where people turn off the stairs and walk to their doors
+      for (var x = 1; x < W - 1; x++) if ((x * 5 + i * 3 + f * 7) % 13 === 0) g[x] = 'F';
+      walls.push('#' + new Array(W - 1).join('.') + '#');
+      ground.push(g.join(''));
+    }
+  }
+  for (var f = 7; f >= 0; f--) band(f);
+  var bot = row('b'); bot[14] = 'c'; bot[15] = 'd';
+  walls.push(bot.join('')); ground.push(row('.').join(''));
+  SW.walls = walls; SW.ground = ground;
+})();
+
+function swProps() {
+  var SW = G.SW, T = G.TILE, P = [];
+  for (var f = 1; f <= 7; f++) {
+    var R = SW.bandTop(f);
+    var pp = posterProp('poster' + f, 17 * T + 2, R * T + 1, G.TEXT.landingPoster);
+    P.push(pp);
+    (function (f) {
+      P.push({ id: 'plaque' + f, spr: null, x: (SW.up[f - 1] === 'E' ? 23 : 6) * T + 2, y: (R + 1) * T + 2, w: 14, h: 11, layer: 'wall',
+        draw: function (ctx, x, y) { G.rect(ctx, x, y, 14, 11, '#2b2a35'); G.rect(ctx, x + 1, y + 1, 12, 9, '#8c8a93'); G.text(ctx, String(f), x + 7, y, '#1b1a23', 'g9', null, 'center'); } });
+    })(f);
+    SW.doors.forEach(function (x) {
+      if (f === 7 && x === SW.HOME) return;
+      P.push({ id: 'door' + f + '_' + x, spr: null, x: x * T, y: (R + 1) * T, w: 16, h: 32, act: { fn: 'aptDoor', at: [0, 20, 16, 16] } });
+    });
+    P.push({ id: 'lift' + f, spr: null, x: 14 * T, y: (R + 1) * T, w: 32, h: 32, act: { fn: 'lift', at: [0, 20, 32, 16] } });
+    // what the tenants leave outside their doors, different on each floor
+    var CL = { 1: [['bucket', 7, 0], ['damp', 25, -1]], 2: [['pram', 22, 1], ['damp', 4, -1]], 3: [['badchair', 11, 1]],
+      4: [['bucket', 22, 0], ['damp', 9, -1]], 5: [['pram', 7, 1]], 6: [['badchair', 22, 1], ['bucket', 8, 0], ['damp', 19, -1]], 7: [['damp', 26, -1]] }[f] || [];
+    CL.forEach(function (c, i) {
+      var x = c[1] * T + (c[2] < 0 ? 0 : 18), y;
+      if (c[2] < 0) P.push({ id: 'cl' + f + '_' + i, spr: c[0], x: x, y: R * T + 6, layer: 'wall' });
+      else P.push({ id: 'cl' + f + '_' + i, spr: c[0], x: x, y: (R + 3) * T + 2 - (c[0] === 'bucket' ? 0 : 6), foot: { bucket: [1, 7, 8, 3], pram: [1, 14, 17, 5], badchair: [1, 14, 10, 5] }[c[0]] });
+    });
+    if ([2, 3, 5, 7].indexOf(f) >= 0) P.push({ id: 'mat' + f, spr: 'rag_rug', x: [0, 0, 92, 164, 0, 340, 0, 172][f], y: (R + 4) * T + 4, layer: 'floor' });
+  }
+  var H = SW.HALL;
+  var hp = posterProp('hallposter', 2 * T + 6, H * T + 1, null); hp.act = { fn: 'hallPoster', at: [0, 20, 44, 36] };
+  P.push(hp);
+  P.push({ id: 'lift0', spr: null, x: 14 * T, y: (H + 1) * T, w: 32, h: 32, act: { fn: 'lift', at: [0, 20, 32, 16] } });
+  P.push({ id: 'notice', spr: 'notice', x: 16 * T + 4, y: (H + 1) * T + 2, layer: 'wall' });
+  P.push({ id: 'mat_a', spr: 'rag_rug', x: 14 * T - 4, y: (H + 7) * T + 2, layer: 'floor' });
+  P.push({ id: 'mat_b', spr: 'rag_rug', x: 5 * T, y: (H + 4) * T, layer: 'floor' });
+  return P;
+}
+
+G.defMap({
+  id: 'hall', name: '승리 맨션', w: G.SW.W, h: G.SW.walls.length, amb: 'hall', floor: 'tile', void: '#0d0c12',
+  tiles: {
+    '#': 'wall_cap', 't': 'lb_wall_t', 'm': 'lb_wall_m', 'b': 'lb_wall_b', 'Q': 'lb_win_t', 'q': 'lb_win_m',
+    'L': 'lift_tl', 'R': 'lift_tr', 'l': 'lift_bl', 'r': 'lift_br', 'c': 'vm_door_bl', 'd': 'vm_door_br',
+    'D': 'apt_door_t', 'E': 'apt_door_b',
+    'f': 'lb_floor', 'F': 'lb_floor_worn', 'S': 'st_l', 's': 'st_r',
+  },
+  layers: { walls: G.SW.walls, ground: G.SW.ground },
+  surface: G.SW.ground, surfaces: { S: 'stair', s: 'stair' },
+  spawns: {
+    entry: [15 * 16, (G.SW.HALL + 8) * 16 + 10, 'up'],
+    flatdoor: [G.SW.HOME * 16 + 8, 3 * 16 + 14, 'down'],
+  },
+  warps: [
+    { x: 14, y: G.SW.walls.length - 1, w: 2, h: 1, to: 'street', at: 'door', need: 'down', sfx: ['doorGlass'],
+      when: function () { return G.CH1 ? G.CH1.canGoOut() : true; }, deny: function () { if (G.CH1) G.CH1.denyOut(); } },
+    { x: G.SW.HOME, y: 3, w: 1, h: 1, to: 'flat', at: 'door', need: 'up', sfx: ['creak', { f: 150, dur: 0.5 }] },
+  ],
+  props: swProps(),
+  light: function () {
+    var SW = G.SW, T = G.TILE, L = [];
+    for (var f = 0; f <= 7; f++) {
+      var R = SW.bandTop(f), wins = f === 7 ? [1, 28] : [SW.up[f] === 'W' ? 1 : 28];
+      wins.forEach(function (x) {
+        L.push({ x: x * T + 8, y: R * T + 26, r: 34, color: 'rgba(235,240,240,0.8)' });
+        L.push({ x: x * T + 8 + (x < 15 ? 30 : -30), y: (R + 4) * T, r: 70, color: 'rgba(200,205,210,0.45)' });
+      });
+    }
+    L.push({ x: 15 * T, y: (SW.HALL + 9) * T, r: 90, color: 'rgba(235,230,215,0.75)' });
+    return { ambient: '#4a4954', lights: L };
+  },
+  update: function () {
+    // which landing are we on?  (the climb gets slower; the ulcer)
+    var F = G.S.flags, f = G.SW.floorAt(G.player.y);
+    if (f !== F.floor) {
+      var was = F.floor || 0; F.floor = f;
+      G.events.emit('floor', f, f > was ? 1 : -1);
+      if (G.onLanding) G.onLanding(f, f > was ? 1 : -1);
+    }
+  },
+});
 
 G.INTERACT.lift = function () {
   G.run(function* () {

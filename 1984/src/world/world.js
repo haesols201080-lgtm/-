@@ -195,7 +195,10 @@ G.Actor.prototype.surface = function () {
 };
 G.Actor.prototype.step = function (dt, mx, my) {
   // mx,my: desired direction (-1..1)
-  var sp = this.speed * (this.speedMul || 1) * dt;
+  // on a flight of stairs: shorter, heavier steps, the body rising tread by tread
+  var onStair = this.surface() === 'stair';
+  var sp = this.speed * (this.speedMul || 1) * (onStair ? 0.6 : 1) * dt;
+  if (!onStair && this._stair) { this._stair = false; this.bob = 0; }
   if (mx || my) {
     if (Math.abs(mx) > Math.abs(my) + 0.05) this.dir = mx > 0 ? 'right' : 'left';
     else if (Math.abs(my) > 0.05) this.dir = my > 0 ? 'down' : 'up';
@@ -204,12 +207,13 @@ G.Actor.prototype.step = function (dt, mx, my) {
     var d = Math.abs(this.x - ox) + Math.abs(this.y - oy);
     this.moving = d > 0.01 || true;
     this.dist += d > 0.01 ? d : sp * 0.35;
-    var nf = Math.floor(this.dist / 7);
+    var nf = Math.floor(this.dist / (onStair ? 5 : 7));
     if (nf !== this.frame) {
       this.frame = nf;
+      if (onStair) { this._stair = true; this.bob = (this.dir === 'up' || this.dir === 'down') ? -(nf % 2) : 0; }
       if (this.stepSfx && (nf % 2 === 1) && this.onScreen()) G.audio.play('step', { surface: this.surface(), alt: nf % 4 === 1, v: this === G.player ? 1 : 0.5 });
     }
-  } else { this.moving = false; this.frame = 0; this.dist = 0; }
+  } else { this.moving = false; this.frame = 0; this.dist = 0; if (this._stair) this.bob = 0; }
 };
 G.Actor.prototype.onScreen = function () {
   var c = G.world.cam;

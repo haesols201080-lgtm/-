@@ -68,18 +68,10 @@ G.events.on('enter', function (id) {
   if (id === 'hall' && !F.hallSeen) {
     F.hallSeen = true; G.CH1.obj('hall');
     // a swirl of gritty dust comes in with him
-    for (var i = 0; i < 3; i++) G.world.particles.push({ x: 104 + i * 6, y: 150 - i * 4, t: 0, life: 1.6, k: i,
+    for (var i = 0; i < 3; i++) G.world.particles.push({ x: 232 + i * 6, y: G.SW.spawnY() - i * 4, t: 0, life: 1.6, k: i,
       update: function (q, dt) { q.y -= 26 * dt; q.x += Math.sin(q.t * 6 + q.k) * 18 * dt; },
       draw: function (ctx, q, cx, cy) { G.draw(ctx, 'eddy_' + (Math.floor(G.t * 8 + q.k) % 3), q.x - cx, q.y - cy, false, Math.max(0, 1 - q.t / 1.6)); } });
     G.run(function* () { yield 0.5; yield G.narr(G.TEXT.open[1]); yield G.narr(G.TEXT.hall[0]); });
-  }
-  if (id === 'landing') {
-    G.player.speedMulBase = 1 - 0.06 * ((F.floor || 1) - 1);
-    if ((F.floor || 1) === 1 && !F.stairsSeen) {
-      F.stairsSeen = true; G.CH1.obj('stairs');
-      G.run(function* () { yield 0.3; yield G.narr(G.TEXT.stairsStart); });
-    }
-    if (F.floor === 7 && F.obj === 'stairs') G.CH1.obj('home');
   }
   if (id === 'flat') {
     G.player.speedMulBase = F.toDoor ? 0.55 : 1;
@@ -90,6 +82,18 @@ G.events.on('enter', function (id) {
       G.run(function* () { yield 0.6; for (var i = 0; i < G.TEXT.flatIn.length; i++) yield G.narr(G.TEXT.flatIn[i]); });
     } else if (F.teleProg) G.tele.set(F.teleProg);
   }
+});
+
+// climbing: each landing a little slower; the first flight starts the climb
+G.events.on('floor', function (f, dir) {
+  if (!G.S || G.S.chapter !== 'p1c1') return;
+  var F = G.S.flags;
+  G.player.speedMulBase = f > 0 ? 1 - 0.06 * (f - 1) : 1;
+  if (f === 1 && !F.stairsSeen) {
+    F.stairsSeen = true; G.CH1.obj('stairs');
+    G.run(function* () { yield 0.2; yield G.narr(G.TEXT.stairsStart); });
+  }
+  if (f === 7 && F.obj === 'stairs') G.CH1.obj('home');
 });
 
 // resting on the way up: the ulcer above the right ankle
