@@ -242,9 +242,10 @@ G.drawTouch = function (ctx) {
   ctx.save(); ctx.globalAlpha = 0.85;
   G.draw(ctx, I.held.a ? 'touch_a_dn' : 'touch_a', L.a.x - 17, L.a.y - 17);
   G.draw(ctx, I.held.b ? 'touch_b_dn' : 'touch_b', L.b.x - 13, L.b.y - 13);
-  if (G.state === 'world') {
+  if (G.state === 'world' && !G.ui.blocking()) {
     G.draw(ctx, 'touch_small', L.inv.x - 11, L.inv.y - 11); G.draw(ctx, 'ico_bag', L.inv.x - 6, L.inv.y - 6);
     G.draw(ctx, 'touch_small', L.menu.x - 11, L.menu.y - 11); G.draw(ctx, 'ico_menu', L.menu.x - 6, L.menu.y - 6);
+    G.draw(ctx, 'touch_small', L.map.x - 11, L.map.y - 11); G.draw(ctx, 'ico_map', L.map.x - 6, L.map.y - 6);
   }
   ctx.restore();
 };

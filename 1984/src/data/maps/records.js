@@ -57,7 +57,7 @@ G.REC.look = function (g, byPlayer) {
   if (changed && byPlayer) G.audio.play('chair', { dur: 0.12, v: 0.15 });
 };
 G.REC.gazeButtons = function () {
-  var S = G.screen, w = 84, h = 14, x = S.W - w - 6, y = 30, out = {};
+  var S = G.screen, w = 84, h = 14, x = S.W - w - 6, y = G.showTouch() ? 42 : 30, out = {};
   ['screen', 'obrien', 'julia'].forEach(function (k, i) { out[k] = { x: x, y: y + i * (h + 2), w: w, h: h }; });
   return out;
 };

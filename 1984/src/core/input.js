@@ -4,7 +4,7 @@ G.input = {
   keys: {}, hits: {}, move: { x: 0, y: 0 },
   pointers: {}, taps: [], downs: [], touchMode: false,
   stick: { id: null, ox: 0, oy: 0, x: 0, y: 0, active: false },
-  btn: { a: null, b: null, inv: null, menu: null },
+  btn: { a: null, b: null, inv: null, menu: null, map: null },
   held: { a: false, b: false },
   mouse: { x: -1, y: -1 },
   repeatT: 0,
@@ -14,7 +14,7 @@ G.input = {
   var MAP = {
     ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left',
     ArrowRight: 'right', KeyD: 'right', KeyE: 'a', Space: 'a', Enter: 'a', KeyZ: 'a', NumpadEnter: 'a',
-    Escape: 'b', KeyX: 'b', Backspace: 'b', KeyI: 'inv', Tab: 'inv', KeyM: 'menu', KeyP: 'menu',
+    Escape: 'b', KeyX: 'b', Backspace: 'b', KeyI: 'inv', Tab: 'inv', KeyM: 'map', KeyP: 'menu',
     ShiftLeft: 'slow', ShiftRight: 'slow', F2: 'debug',
   };
   function press(act) { if (!I.keys[act]) I.hits[act] = true; I.keys[act] = true; }
@@ -38,13 +38,16 @@ G.input = {
       b: { x: W - 70, y: H - 24, r: 13 },
       inv: { x: W - 20, y: 20, r: 11 },
       menu: { x: W - 46, y: 20, r: 11 },
+      map: { x: W - 72, y: 20, r: 11 },
     };
   }
   G.input.layout = layout;
   function hitBtn(p) {
     if (!I.touchMode || !G.showTouch()) return null;
     var L = layout();
+    var modal = G.state === 'world' && G.ui && G.ui.blocking();
     for (var k in L) {
+      if (modal && (k === 'inv' || k === 'menu' || k === 'map')) continue;
       var b = L[k], dx = p.x - b.x, dy = p.y - b.y;
       if (dx * dx + dy * dy <= (b.r + 6) * (b.r + 6)) return k;
     }

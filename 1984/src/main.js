@@ -82,6 +82,7 @@ G.frame = function (now) {
     if (free) {
       if (G.hit('a')) G.tryInteract();
       if (G.hit('inv')) { G.audio.play('ui', { k: 'open' }); G.ui.push(new G.InvScreen()); }
+      else if (G.hit('map')) G.ui.push(new G.MapScreen());
       else if (G.hit('menu') || G.hit('b')) { G.audio.play('ui', { k: 'open' }); G.ui.push(G.pauseMenu()); }
       G.hud.handleTaps();
       if (G.input.wheel) { G.S.sel = (G.S.sel + G.input.wheel + G.HOTBAR) % G.HOTBAR; }
