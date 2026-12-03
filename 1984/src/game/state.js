@@ -69,8 +69,22 @@ G.inv = {
 };
 
 // ------------------------------------------------------------------ save / load
-// Three slots in localStorage.  Each save records its schema version; older
-// saves are migrated forward so progress carries across game updates.
+// Browser storage can be missing or refuse (private windows, sandboxed
+// frames): every read and write goes through here, and if storage is not
+// usable the game keeps saves in memory for this session instead of failing.
+G.store = (function () {
+  var mem = {}, ok = false;
+  try { var k = 'n1984.probe'; localStorage.setItem(k, '1'); localStorage.removeItem(k); ok = true; } catch (e) { ok = false; }
+  return {
+    persistent: ok,
+    get: function (k) { if (ok) { try { return localStorage.getItem(k); } catch (e) {} } return mem.hasOwnProperty(k) ? mem[k] : null; },
+    set: function (k, v) { mem[k] = String(v); if (ok) { try { localStorage.setItem(k, v); } catch (e) { return false; } } return true; },
+    remove: function (k) { delete mem[k]; if (ok) { try { localStorage.removeItem(k); } catch (e) {} } },
+  };
+})();
+
+// Three save slots.  Each save records its schema version; older saves are
+// migrated forward so progress carries across game updates.
 G.save = {
   KEY: 'n1984.slot',
   migrations: {
@@ -79,7 +93,7 @@ G.save = {
   list: function () {
     var out = [];
     for (var i = 1; i <= 3; i++) {
-      var raw = localStorage.getItem(this.KEY + i);
+      var raw = G.store.get(this.KEY + i);
       if (!raw) { out.push(null); continue; }
       try { var d = JSON.parse(raw); out.push(d.meta || {}); } catch (e) { out.push({ broken: true }); }
     }
@@ -92,15 +106,16 @@ G.save = {
     var meta = { chapter: S.chapter, chapterName: ch.title || '', place: (G.MAPS[S.map] || {}).name || '', clock: G.clock.hm(), day: S.clock.month + '월 ' + S.clock.day + '일',
       playTime: Math.floor(S.playTime), saved: S.saved, v: S.v };
     try {
-      localStorage.setItem(this.KEY + slot, JSON.stringify({ meta: meta, state: S }));
-      localStorage.setItem('n1984.last', String(slot));
+      if (!G.store.set(this.KEY + slot, JSON.stringify({ meta: meta, state: S }))) return false;
+      G.store.set('n1984.last', String(slot));
       return true;
     } catch (e) { console.error(e); return false; }
   },
   read: function (slot) {
-    var raw = localStorage.getItem(this.KEY + slot);
+    var raw = G.store.get(this.KEY + slot);
     if (!raw) return null;
-    var d = JSON.parse(raw), st = d.state;
+    var d; try { d = JSON.parse(raw); } catch (e) { return null; }
+    var st = d && d.state; if (!st) return null;
     while (st.v < G.SAVE_VERSION) {
       var m = this.migrations[st.v];
       if (m) m(st);
@@ -111,12 +126,12 @@ G.save = {
     for (var k in fresh) if (st[k] === undefined) st[k] = fresh[k];
     return st;
   },
-  last: function () { return parseInt(localStorage.getItem('n1984.last') || '0', 10); },
-  remove: function (slot) { localStorage.removeItem(this.KEY + slot); },
+  last: function () { return parseInt(G.store.get('n1984.last') || '0', 10) || 0; },
+  remove: function (slot) { G.store.remove(this.KEY + slot); },
 };
 G.settings = { vol: { master: 0.9, sfx: 0.9, amb: 0.8, music: 0.6, voice: 0.85 }, textSpeed: 1, zoom: 'auto', touch: 'auto' };
 G.loadSettings = function () {
-  try { var s = JSON.parse(localStorage.getItem('n1984.settings') || 'null'); if (s) for (var k in s) G.settings[k] = s[k]; } catch (e) {}
+  try { var s = JSON.parse(G.store.get('n1984.settings') || 'null'); if (s) for (var k in s) G.settings[k] = s[k]; } catch (e) {}
   for (var k2 in G.settings.vol) G.audio.vol[k2] = G.settings.vol[k2];
 };
-G.saveSettings = function () { localStorage.setItem('n1984.settings', JSON.stringify(G.settings)); G.audio.vol = Object.assign(G.audio.vol, G.settings.vol); G.audio.applyVolumes(); };
+G.saveSettings = function () { G.store.set('n1984.settings', JSON.stringify(G.settings)); G.audio.vol = Object.assign(G.audio.vol, G.settings.vol); G.audio.applyVolumes(); };

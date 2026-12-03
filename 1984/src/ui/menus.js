@@ -133,7 +133,7 @@ G.slotScreen = function (mode) {
         var label = m ? (m.broken ? '손상된 기록' : (m.chapterName || '') + ' · ' + (m.place || '')) : '— 빈 칸 —';
         return { t: slot + '. ' + label, meta: m, disabled: mode === 'load' && (!m || m.broken), fn: function (menu) {
           if (mode === 'save') {
-            var doSave = function () { var ok = G.save.write(slot); G.hud.note(ok ? '기록했다.' : '저장하지 못했다.'); G.ui.stack.slice().forEach(function (s) { if (s instanceof G.Menu) G.ui.pop(s); }); };
+            var doSave = function () { var ok = G.save.write(slot); G.hud.note(!ok ? '저장하지 못했다.' : G.store.persistent ? '기록했다.' : '기록했다. 이 창을 닫으면 사라진다.'); G.ui.stack.slice().forEach(function (s) { if (s instanceof G.Menu) G.ui.pop(s); }); };
             if (m) G.ui.push(new G.Menu({ title: '덮어쓸까?', w: 140, items: [{ t: '덮어쓴다', fn: doSave }, { t: '취소', fn: function (x) { G.ui.pop(x); } }] }));
             else doSave();
           } else G.loadGame(slot);
