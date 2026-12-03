@@ -55,7 +55,7 @@ G.Prop = function (map, d) {
   if (d.dx) this.x += d.dx; if (d.dy) this.y += d.dy;
   this.spr = d.spr; this.flip = !!d.flip;
   this.key = map + ':' + d.id;
-  var s = G.spr(this.spr) || { w: 16, h: 16 };
+  var s = (this.spr && G.spr(this.spr)) || { w: 16, h: 16 };
   this.w = d.w || s.w; this.h = d.h || s.h;
   this.layer = d.layer || 'sort';    // 'floor' | 'wall' | 'sort' | 'top'
   this.hidden = !!d.hidden;
@@ -307,16 +307,23 @@ G.camTarget = function () {
 G.checkWarps = function () {
   var def = G.world.map.def, p = G.player, T = G.TILE;
   if (!def.warps || G.world.transit) return;
+  var inAny = false;
   for (var i = 0; i < def.warps.length; i++) {
     var w = def.warps[i];
     var r = { x: w.x * T, y: w.y * T, w: (w.w || 1) * T, h: (w.h || 1) * T };
     if (G.pointIn(p.x, p.y - 2, r)) {
-      if (w.when && !w.when()) { if (w.deny) { w.deny(); } continue; }
+      if (w === G._denied) inAny = true;
+      if (w.when && !w.when()) {
+        if (w.deny && G._denied !== w && (!w.need || p.dir === w.need)) { G._denied = w; w.deny(); }
+        continue;
+      }
       if (w.need && p.dir !== w.need) continue;
+      if (w.go) { w.go(w); return; }
       G.warpTo(w.to, w.at, w);
       return;
     }
   }
+  if (!inAny) G._denied = null;
 };
 G.warpTo = function (map, at, w) {
   var W = G.world;
@@ -324,6 +331,7 @@ G.warpTo = function (map, at, w) {
   G.player.moving = false;
   if (w && w.sfx) G.audio.play(w.sfx[0], w.sfx[1] || {});
   G.fadeOut(0.35, function () {
+    if (w && w.before) w.before();
     var spawn = at && Array.isArray(at) ? [at[0] * G.TILE + 8, at[1] * G.TILE + 12, w && w.dir] : at;
     G.enterMap(map, spawn);
     if (w && w.after) w.after();

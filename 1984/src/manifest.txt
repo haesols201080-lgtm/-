@@ -8,7 +8,9 @@ world/world.js
 ui/ui.js
 ui/menus.js
 data/items.js
+data/text_p1c1.js
 data/maps/flat.js
+data/maps/building.js
 story/objects.js
 story/chapters.js
 main.js

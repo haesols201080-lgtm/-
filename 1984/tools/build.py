@@ -114,6 +114,9 @@ def parse_art(path):
                 ERRORS.append(f"{fname}:{ln}: {cur['name']} row needs {n} frames separated by single spaces, got {len(parts)}")
                 parts = (parts + ['.' * w] * n)[:n]
             for fi, p in enumerate(parts):
+                # pad=1: trailing transparent pixels may be left off a row
+                if cur['meta'].get('pad') == '1' and len(p) < w:
+                    p = p + '.' * (w - len(p))
                 if len(p) != w:
                     ERRORS.append(f"{fname}:{ln}: {cur['name']} frame {fi} row width {len(p)} != {w}: '{p}'")
                     p = (p + '.' * w)[:w]
@@ -171,10 +174,8 @@ def parse_art(path):
                 raise ArtError(f"{fname}:{ln}: pixel row outside a sprite: '{s[:30]}'")
             if s == '' :
                 continue
-            if s.startswith('//'):
-                continue
-            # «X:N» is typing shorthand for N pixels of colour X
-            s = re.sub(r'«(.):(\d+)»', lambda m: m.group(1) * int(m.group(2)), s)
+            # «X:N» is typing shorthand for N pixels of colour X («XY:N» repeats XY)
+            s = re.sub(r'«([^«»:]+|.):(\d+)»', lambda m: m.group(1) * int(m.group(2)), s)
             rows.append((ln, s))
     finish()
     return sprites, composes

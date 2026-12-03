@@ -34,7 +34,7 @@ def fix(path):
         ln, frame, got, want = int(m.group(1)), int(m.group(3)), int(m.group(4)), int(m.group(5))
         line = lines[ln - 1]
         indent = line[:len(line) - len(line.lstrip())]
-        expanded = re.sub(r'«(.):(\d+)»', lambda mm: mm.group(1) * int(mm.group(2)), line.strip())
+        expanded = re.sub(r'«([^«»:]+|.):(\d+)»', lambda mm: mm.group(1) * int(mm.group(2)), line.strip())
         parts = expanded.split(' ')
         if frame >= len(parts):
             print('skip (frames):', e); continue

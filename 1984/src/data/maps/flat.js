@@ -63,8 +63,10 @@ G.defMap({
     alcove: [102, 90, 'up'],
   },
   warps: [
-    { x: 17, y: 11, w: 2, h: 1, to: 'landing7', at: 'flatdoor', need: 'down', sfx: ['creak', { f: 150, dur: 0.5 }],
-      when: function () { return G.canLeaveFlat ? G.canLeaveFlat() : true; } },
+    { x: 17, y: 11, w: 2, h: 1, to: 'landing', at: 'flatdoor', need: 'down', sfx: ['creak', { f: 150, dur: 0.5 }],
+      before: function () { G.S.flags.floor = 7; },
+      when: function () { return G.canLeaveFlat ? G.canLeaveFlat() : true; },
+      deny: function () { if (G.CH1) G.CH1.denyLeaveFlat(); } },
   ],
   props: [
     // ---- living room

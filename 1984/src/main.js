@@ -95,6 +95,7 @@ G.frame = function (now) {
     var hide = G.ui.stack.some(function (s) { return s.hideHud; });
     if (!hide) G.hud.draw(ctx);
     G.ui.draw(ctx);
+    if (G.postFx) G.postFx(ctx);
     if (G.world.fade > 0) { ctx.save(); ctx.globalAlpha = G.world.fade; G.rect(ctx, 0, 0, G.screen.W, G.screen.H, '#0d0c12'); ctx.restore(); }
     if (G.world.overlay) G.world.overlay(ctx);
     G.drawTouch(ctx);
