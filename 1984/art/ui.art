@@ -391,11 +391,11 @@ UVVU
 .0000000000.
 
 @sprite shadow_actor 14x5
-...00000000...
-.000000000000.
-00000000000000
-.000000000000.
-...00000000...
+...oooooooo...
+.oooooooooooo.
+oooooOOooooooo
+.oooooooooooo.
+...oooooooo...
 
 @sprite emote_exclaim 9x10
 .0000000.
@@ -638,3 +638,28 @@ UVVU
 ...0033333300...
 .....000000.....
 
+
+# soft contact shadows laid on the floor under furniture
+@sprite sh_prop_s 16x5
+...oooooooooo...
+.oooooooooooooo.
+oooooooooooooooo
+.oooooooooooooo.
+...oooooooooo...
+
+@sprite sh_prop_m 26x6
+....oooooooooooooooooo....
+.oooooooooooooooooooooooo.
+oooooooooooooooooooooooooo
+oooooooooooooooooooooooooo
+.oooooooooooooooooooooooo.
+....oooooooooooooooooo....
+
+@sprite sh_prop_l 34x7
+.....oooooooooooooooooooooooo.....
+..oooooooooooooooooooooooooooooo..
+.oooooooooooooooooooooooooooooooo.
+oooooooooooooooooooooooooooooooooo
+.oooooooooooooooooooooooooooooooo.
+..oooooooooooooooooooooooooooooo..
+.....oooooooooooooooooooooooo.....

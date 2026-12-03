@@ -90,6 +90,8 @@ G.Prop.prototype.visible = function () {
   return true;
 };
 G.Prop.prototype.draw = function (ctx, cx, cy) {
+  var sh = this.d.shadow;   // [sprite, dx, dy]: a soft shadow on the floor
+  if (sh) G.draw(ctx, sh[0], this.x - cx + sh[1], this.y - cy + sh[2]);
   if (this.d.draw) return this.d.draw.call(this, ctx, this.x - cx, this.y - cy, this.state());
   if (this.spr || this.d.frame || this.d.anim) G.draw(ctx, this.frameName(), this.x - cx, this.y - cy, this.flip);
   if (this.d.overlay) this.d.overlay.call(this, ctx, this.x - cx, this.y - cy, this.state());

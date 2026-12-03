@@ -203,7 +203,11 @@ def build_composes(composes, images, sprites_by_name):
             li = images[nm]
             if flip:
                 li = li.transpose(Image.FLIP_LEFT_RIGHT)
-            img.alpha_composite(li, (dx, dy))
+            # layers may hang over the frame edge (a raised hand, a bob):
+            # only the part inside the frame is kept
+            box = (max(0, -dx), max(0, -dy), min(li.width, c['w'] - dx), min(li.height, c['h'] - dy))
+            if box[2] > box[0] and box[3] > box[1]:
+                img.alpha_composite(li.crop(box), (max(0, dx), max(0, dy)))
         out.append((c, img))
     return out
 

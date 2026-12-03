@@ -73,13 +73,13 @@ G.defMap({
     { id: 'telescreen', spr: 'telescreen', x: 176, y: 52, layer: 'wall',
       act: { fn: 'telescreen', at: [0, 0, 40, 30], my: -10 },
       overlay: function (ctx, x, y) { G.drawBroadcast(ctx, x + 3, y + 3, 'main'); } },
-    { id: 'alcove_table', spr: 'alcove_table', x: 86, y: 54, foot: [1, 14, 28, 9],
+    { id: 'alcove_table', spr: 'alcove_table', x: 86, y: 54, shadow: ['sh_prop_l', -2, 21], foot: [1, 14, 28, 9],
       frame: function (st) { return st.open ? 'alcove_table_open' : 'alcove_table'; },
       overlay: function (ctx, x, y, st) { G.drawTableTop(ctx, x, y, st); },
       act: { fn: 'alcove_table', at: [0, 10, 30, 16] }, state: { open: false, items: ['penholder', 'nib', 'ink', 'diary'] } },
-    { id: 'chair', spr: 'chair_back', x: 94, y: 68, foot: [3, 19, 10, 5], sort: 24,
+    { id: 'chair', spr: 'chair_back', x: 94, y: 68, shadow: ['sh_prop_s', 0, 21], foot: [3, 19, 10, 5], sort: 24,
       act: { fn: 'alcove_chair', at: [0, 10, 16, 16] } },
-    { id: 'armchair', spr: 'armchair', x: 206, y: 112, foot: [1, 17, 22, 9], act: { fn: 'look', at: [0, 4, 24, 22] },
+    { id: 'armchair', spr: 'armchair', x: 206, y: 112, shadow: ['sh_prop_m', -1, 20], foot: [1, 17, 22, 9], act: { fn: 'look', at: [0, 4, 24, 22] },
       look: '푹 꺼진 안락의자. 덧댄 자리를 다시 덧댔다. 앉아 본 지도 오래다.' },
     { id: 'rug', spr: 'rag_rug', x: 132, y: 118, layer: 'floor' },
     { id: 'bulb', spr: 'bulb', x: 164, y: 88, layer: 'top' },
@@ -118,25 +118,22 @@ G.defMap({
     { prop: 'telescreen', see: function (x, y) { return x >= 80 && x < 272 && y >= 97 && y < 176; } },
     { prop: 'telescreen2', see: function (x, y) { return x >= 320 && x < 416 && y >= 60 && y < 176; } },
   ],
+  // Daylight indoors: the room keeps its own colours (a light grey-warm
+  // ambient), the sun falls through the south windows in crisp shapes and
+  // the telescreens throw a faint cold glow.  No broad fog of gradients.
   light: function (min) {
     var d = G.daylight(min);
-    var amb = d > 0.5 ? '#8e8a86' : '#3c3a46';
+    var amb = d > 0.5 ? '#c3bdb4' : '#4a4856';
     return {
       ambient: amb,
       lights: [
-        // sun through the south windows
-        { poly: [[160, 176], [208, 176], [222, 122], [176, 122]], color: 'rgba(255,236,190,0.55)', x: 190, y: 150, r: 60 },
-        { x: 184, y: 160, r: 70, color: 'rgba(255,230,190,0.45)' },
-        { poly: [[352, 176], [384, 176], [396, 132], [364, 132]], color: 'rgba(255,236,190,0.5)', x: 370, y: 150, r: 50 },
-        { x: 372, y: 150, r: 56, color: 'rgba(255,230,190,0.35)' },
-        { x: 120, y: 150, r: 90, color: 'rgba(120,118,112,0.6)' },
-        { x: 40, y: 120, r: 50, color: 'rgba(100,100,96,0.4)' },
-        { x: 288, y: 120, r: 40, color: 'rgba(100,100,96,0.4)' },
-        // cold glow of the telescreens
-        { x: 196, y: 92, r: 64, color: 'rgba(150,190,175,0.45)' },
-        { x: 375, y: 56, r: 40, color: 'rgba(150,190,175,0.35)' },
+        { poly: [[160, 176], [208, 176], [220, 128], [172, 128]], color: 'rgba(255,226,170,0.42)', x: 190, y: 150, r: 60 },
+        { poly: [[164, 176], [204, 176], [214, 138], [174, 138]], color: 'rgba(255,226,170,0.25)', x: 190, y: 160, r: 50 },
+        { poly: [[352, 176], [384, 176], [394, 136], [362, 136]], color: 'rgba(255,226,170,0.38)', x: 370, y: 150, r: 50 },
+        { x: 196, y: 96, r: 40, color: 'rgba(140,180,170,0.30)' },
+        { x: 375, y: 54, r: 28, color: 'rgba(140,180,170,0.22)' },
       ],
-      glows: [{ x: 196, y: 70, r: 26, color: 'rgba(160,210,190,0.18)' }, { x: 375, y: 36, r: 18, color: 'rgba(160,210,190,0.14)' }],
+      glows: [{ x: 196, y: 70, r: 22, color: 'rgba(160,210,190,0.14)' }],
     };
   },
   enter: function () {},
