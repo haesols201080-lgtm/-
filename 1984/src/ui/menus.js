@@ -267,14 +267,15 @@ G.ChapterCard.prototype.draw = function (ctx) {
 // ------------------------------------------------------------------ map
 // Winston's own sketch of his London: where he lives, where he works, and the
 // three other Ministries he can see from the roof of Victory Mansions.  The
-// places and the one distance (a kilometre to the Ministry of Truth) are the
-// novel's; where the other three Ministries stand is not given, so they sit
-// at the edges of the sheet, smaller and fainter.
+// places are the novel's, and the Ministry of Truth sits about a kilometre
+// off at the sheet's scale (the distance is in its description, not inked on
+// the map); where the other three Ministries stand is not given, so they sit
+// at the edges of the sheet, fainter.
 G.MAP_PLACES = [
   { id: 'vm', spr: 'mp_vm', fx: 0.24, fy: 0.62, name: '승리 맨션', maps: ['street', 'hall', 'flat'],
     desc: '윈스턴의 집은 7층에 있다. 낮에는 전기가 끊겨 승강기가 서 있다. 현관홀에서는 삶은 양배추와 헌 깔개 냄새가 난다.' },
   { id: 'minitrue', spr: 'mp_pyr', fx: 0.62, fy: 0.40, name: '진리부', maps: ['records'],
-    desc: '일하는 곳. 반짝이는 흰 콘크리트 피라미드가 테라스 위에 테라스를 겹쳐 3백 미터 높이로 솟아 있다. 윈스턴의 자리는 기록국에 있다.' },
+    desc: '일하는 곳. 1킬로미터 떨어진 곳에서 지저분한 풍경 위로 하얗게 솟은, 3백 미터 높이의 피라미드. 윈스턴의 자리는 기록국에 있다.' },
   { id: 'ruin', spr: 'mp_ruin', fx: 0.32, fy: 0.88, name: '폭격 터',
     desc: '회반죽 먼지가 공중에 소용돌이치고, 잔해 더미 위로 분홍바늘꽃이 어지러이 자란다. 더 넓게 쓸린 자리에는 닭장 같은 판잣집이 들어섰다.' },
   { id: 'miniplenty', spr: 'mp_pyr', fx: 0.10, fy: 0.20, name: '풍요부', far: true,
@@ -394,11 +395,6 @@ G.MapScreen.prototype.draw = function (ctx) {
     G.draw(ctx, d[0], Math.round(M.x + d[1] * M.w - s.w / 2), Math.round(M.y + d[2] * M.h - s.h));
     ctx.restore();
   });
-  // a kilometre, home to work
-  var a = this.at(P[0]), b = this.at(P[1]);
-  var l0 = [a.x + 9, a.y - 10], l1 = [b.x - 12, b.y - 6];
-  G.inkLine(ctx, l0[0], l0[1], l1[0], l1[1], '#8a2a22', 1, [4, 2]);
-  G.text(ctx, '1킬로미터', Math.round((l0[0] + l1[0]) / 2), Math.round((l0[1] + l1[1]) / 2) - 16, '#8a2a22', 'g9', null, 'center');
   // landmarks
   P.forEach(function (p, k) {
     var c = self.at(p), s = G.spr(p.spr), sel = k === self.sel;
@@ -424,6 +420,6 @@ G.MapScreen.prototype.draw = function (ctx) {
   ctx.restore();
   // the selected place, written out underneath
   var p = P[this.sel], ty = M.y + M.h + 6;
-  G.text(ctx, p.name + (here === p ? ' — 지금 있는 곳' : ''), B.x + 12, ty, '#66161b', 'g9');
+  G.text(ctx, p.name + (here === p ? (mem ? ' — 기억 속의 자리' : ' — 지금 있는 곳') : ''), B.x + 12, ty, '#66161b', 'g9');
   G.wrap(p.desc, B.w - 24, 'g9').slice(0, 2).forEach(function (l, i) { G.text(ctx, l, B.x + 12, ty + 12 + i * 11, '#2b2a35', 'g9'); });
 };
