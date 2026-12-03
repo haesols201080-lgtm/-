@@ -1311,3 +1311,9 @@ mrqmqqqqqqpmpm
 @compose julia_throw_1 24x32 anchor=12,31
   bd_throw_ju 0 3
   ju_head_bk 4 2
+
+# Winston seated, his head turned to the right (to O'Brien); flipped, he looks
+# back over his left shoulder (to the girl in the row behind)
+@compose winston_hsit_r 24x32 anchor=12,31
+  w_head_right 4 0
+  bd_sit_bl 4 13

@@ -32,7 +32,12 @@ G.tapIn = function (r) {
   for (var i = 0; i < T.length; i++) if (!T[i].moved && G.pointIn(T[i].x, T[i].y, r)) { T.splice(i, 1); return true; }
   return false;
 };
-G.anyTap = function () { var T = G.input.taps; if (T.length) { G.input.taps = []; return true; } return false; };
+G.anyTap = function () {
+  // taps on things that stay live under a dialogue (G.tapGuard) are left alone
+  var T = G.input.taps, keep = G.tapGuard ? T.filter(function (t) { return G.tapGuard(t); }) : [];
+  if (T.length > keep.length) { G.input.taps = keep; return true; }
+  return false;
+};
 G.hover = function (r) { var m = G.input.mouse; return !G.input.touchMode && G.pointIn(m.x, m.y, r); };
 
 // ------------------------------------------------------------------ dialogue

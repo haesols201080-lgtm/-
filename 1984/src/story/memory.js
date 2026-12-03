@@ -66,8 +66,12 @@ G.CH1.hate = function* () {
   cam(300, 40);
   yield G.narr(T.recTwo);
   G.audio.play('creak', { f: 170, dur: 0.5 });
+  G.doorAnim['records:door_e'] = { t: G.t, open: true };
+  yield 0.25;
   julia.visible = true; follow(julia);
   var jw = G.run(function* () {
+    yield G.walkTo(julia, 448, 96, 'down', true);
+    G.doorAnim['records:door_e'] = { t: G.t + 0.2, open: false, shut: ['thud', { f: 120, v: 0.35 }] };
     yield G.walkTo(julia, 400, 92, 'left', true);
     yield G.walkTo(julia, 260, 236, 'left');
     yield G.walkTo(julia, 260, 214, 'up', true);
@@ -82,7 +86,10 @@ G.CH1.hate = function* () {
   // O'Brien: the black overalls of the Inner Party; a momentary hush
   follow(obrien);
   G.audio.play('creak', { f: 150, dur: 0.6 });
+  G.doorAnim['records:door_e'] = { t: G.t, open: true };
+  yield 0.3;
   obrien.visible = true;
+  G.run(function* () { yield 0.9; G.doorAnim['records:door_e'] = { t: G.t, open: false, shut: ['thud', { f: 110, v: 0.4 }] }; });
   var ow = G.walkTo(obrien, 392, 116, 'down');
   yield G.narr(T.obrien[0]);
   G.audio.ambience('silence');
@@ -107,6 +114,9 @@ G.CH1.hate = function* () {
   yield ow2;
   follow(p); cam(284, 90);
   yield G.narr(T.seats);
+  // from here the player can turn his head
+  R.lookOK = true; R.look('screen');
+  G.hud.note(G.input.touchMode ? '오른쪽 위 단추로 시선을 옮길 수 있다' : '방향키로 시선을 옮길 수 있다');
 
   // ---- eleven hundred: the Hate
   G.S.clock.min = 11 * 60;
@@ -153,8 +163,9 @@ G.CH1.hate = function* () {
   R.shout(julia, 4);
   yield G.narr(T.swine);
   // in a lucid moment, he is shouting with the others
-  var c = G.ask('방 안의 모두가 고함을 지르고 있다.', [{ t: '같이 소리 지른다', v: 's' }, { t: '입을 다물고 버틴다', v: 'h' }]);
-  yield c;
+  // he tries to keep still; it is impossible to avoid joining in
+  R.lookOK = false; R.look('screen');
+  yield G.ui.push(new G.ResistUI());
   p.setPose(['winston_shout_0', 'winston_shout_1'], 4, true);
   R.kick = 0.01;
   yield G.narr(T.joining);
@@ -193,6 +204,7 @@ G.CH1.hate = function* () {
   crowd.forEach(function (a) { R.idle(a, 0.3); });
   if (sandy) R.idle(sandy, 0.3);
   R.idle(julia, 0.3); obrien.setPose(['obrien_hsit_0'], 1, true); p.setPose(['winston_hsit_0'], 1, true);
+  R.lookOK = true; R.gaze = 'screen';
   G.audio.play('roar', { dur: 1.6, v: 0.3, a: 0.05 });
   yield G.narr(T.bb);
   yield G.narr(T.bbWords);
@@ -214,11 +226,18 @@ G.CH1.hate = function* () {
   p.setPose(['winston_hsit_1', 'winston_hsit_0'], 1 / 1.1, true);
   yield G.narr(T.chantJoin);
   yield G.narr(T.moment);
-  // O'Brien had stood up; he was resettling his spectacles
-  cam(290, 96);
+  // O'Brien had stood up; he was resettling his spectacles.  The player
+  // has to turn and look for the eyes to meet (the moment waits a while)
   obrien.y = 180;
   obrien.setPose(['obrien_spec_0'], 1, true, true);
   R.occ['1,4'] = false;
+  G.audio.play('chair', { dur: 0.3, v: 0.35 });
+  if (R.gaze !== 'obrien') {
+    G.hud.note(G.input.touchMode ? '오른쪽에서 의자 소리가 난다' : '오른쪽에서 의자 소리가 난다  (→)');
+    var t0 = G.t;
+    yield G.until(function () { return R.gaze === 'obrien' || G.t > t0 + 9; });
+  }
+  R.look('obrien'); cam(290, 96);
   yield G.narr(T.eyes[0]);
   obrien.setPose(['obrien_spec_1'], 1, true, true);
   yield 0.4;
@@ -228,6 +247,7 @@ G.CH1.hate = function* () {
   obrien.setPose(['obrien_down_0'], 1, true);
   yield G.narr(T.gone);
   // the Hate is over
+  R.lookOK = false;
   R.chant = 0; R.chantV = 1;
   R.show('idle', 2.5);
   crowd.forEach(function (a) { R.idle(a); });
@@ -285,6 +305,29 @@ G.WrenchUI.prototype.draw = function (ctx) {
   var how = G.input.touchMode ? '화면을 꾹 누르고 있는다' : 'E·스페이스를 꾹 누르고 있는다';
   G.text(ctx, '증오를 화면의 얼굴에서 떼어 낸다', S.W / 2, y + 6, '#e4ddd0', 'g9', null, 'center');
   G.text(ctx, how, S.W / 2, y + 17, '#a9a39a', 'g9', null, 'center');
+  var bw = w - 28;
+  G.rect(ctx, x + 14, y + 29, bw, 4, '#2b2a35');
+  G.rect(ctx, x + 14, y + 29, Math.round(bw * this.p), 4, '#b3412e');
+};
+
+// keep still while everyone shouts: any movement at all and he is shouting
+// with them; keep perfectly still and the roar takes him anyway
+G.ResistUI = function () { this.modal = true; this.allowStick = false; this.p = 0; this.result = null; };
+G.ResistUI.prototype.update = function (dt) {
+  var I = G.input, moved = I.move.x || I.move.y || G.hit('a') || G.hit('b') || I.taps.length;
+  I.taps = [];
+  this.p = Math.min(1, this.p + dt / 5);
+  var p = G.player;
+  if (p.pose) p.bob = Math.random() < this.p * 0.25 ? -1 : 0;   // the body twitching to join
+  if (Math.floor(G.t * (2 + this.p * 4)) !== this.beat) { this.beat = Math.floor(G.t * (2 + this.p * 4)); G.audio.play('heart', { v: 0.3 + this.p * 0.4 }); }
+  if (moved) { this.result = 'moved'; p.bob = 0; G.ui.pop(this); }
+  else if (this.p >= 1) { this.result = 'taken'; p.bob = 0; G.ui.pop(this); }
+};
+G.ResistUI.prototype.draw = function (ctx) {
+  var S = G.screen, w = Math.min(S.W - 16, 236), h = 38, x = Math.floor((S.W - w) / 2), y = S.H - h - 8;
+  G.panel(ctx, 'ui_box', x, y, w, h, 6);
+  G.text(ctx, '방 안의 모두가 고함을 지르고 있다', S.W / 2, y + 6, '#e4ddd0', 'g9', null, 'center');
+  G.text(ctx, '가만히 있으려면 아무것도 건드리지 않는다', S.W / 2, y + 17, '#a9a39a', 'g9', null, 'center');
   var bw = w - 28;
   G.rect(ctx, x + 14, y + 29, bw, 4, '#2b2a35');
   G.rect(ctx, x + 14, y + 29, Math.round(bw * this.p), 4, '#b3412e');

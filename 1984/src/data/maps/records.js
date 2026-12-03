@@ -36,6 +36,59 @@ G.REC.reset = function () {
   T.mode = 'idle'; T.prev = null; T.k = 1; T.t = 0; T.talk = false; T.hit = -9; T.ghost = 0;
   G.REC.drag = null; G.REC.boots = 0; G.REC.voiceT = 0;
   G.REC.roarV = 0; G.REC.frenzy = false; G.REC.kick = 0; G.REC.chant = 0; G.REC.chantV = 1;
+  G.REC.lookOK = false; G.REC.gaze = 'screen';
+};
+
+// ---- where Winston looks while he sits through the Hate.  The player turns
+// his head: up to the screen, right to O'Brien, down (over his shoulder) to
+// the girl in the row behind.  The camera goes where he looks.
+G.REC.GAZE = {
+  screen: { cam: [272, 0], pose: ['winston_hsit_0'], flip: false, label: '화면' },
+  obrien: { cam: [300, 96], pose: ['winston_hsit_r'], flip: false, label: '오브라이언' },
+  julia: { cam: [264, 112], pose: ['winston_hsit_r'], flip: true, label: '뒷줄의 아가씨' },
+};
+G.REC.look = function (g, byPlayer) {
+  var R = G.REC, d = R.GAZE[g], p = G.player;
+  if (!d) return;
+  var changed = R.gaze !== g;
+  R.gaze = g; R.lookT = G.t;
+  if (byPlayer) G.world.camOverride = { x: d.cam[0], y: d.cam[1] + G.screen.H / 2 };
+  if (p.pose && /winston_hsit/.test(p.pose.frames[0])) p.setPose(d.pose, 1, true, d.flip);
+  if (changed && byPlayer) G.audio.play('chair', { dur: 0.12, v: 0.15 });
+};
+G.REC.gazeButtons = function () {
+  var S = G.screen, w = 84, h = 14, x = S.W - w - 6, y = 30, out = {};
+  ['screen', 'obrien', 'julia'].forEach(function (k, i) { out[k] = { x: x, y: y + i * (h + 2), w: w, h: h }; });
+  return out;
+};
+G.tapGuard = function (t) {
+  if (!G.REC.lookOK || !G.world.map || G.world.map.id !== 'records') return false;
+  var B = G.REC.gazeButtons();
+  for (var k in B) if (G.pointIn(t.x, t.y, B[k])) return true;
+  return false;
+};
+G.REC.updateGaze = function () {
+  var R = G.REC;
+  if (!R.lookOK) return;
+  var g = null;
+  if (G.hit('up')) g = 'screen';
+  else if (G.hit('right')) g = 'obrien';
+  else if (G.hit('down')) g = 'julia';
+  else if (G.hit('left')) g = R.gaze === 'obrien' ? 'screen' : 'julia';
+  var B = R.gazeButtons();
+  for (var k in B) if (G.tapIn(B[k])) g = k;
+  if (g) R.look(g, true);
+};
+G.REC.drawGaze = function (ctx) {
+  var R = G.REC;
+  if (!R.lookOK) return;
+  var B = R.gazeButtons(), keys = { screen: '↑', obrien: '→', julia: '↓' };
+  G.text(ctx, '시선', B.screen.x + B.screen.w / 2, B.screen.y - 11, '#c9c4be', 'g9', '#0d0c12', 'center');
+  for (var k in B) {
+    var r = B[k], on = R.gaze === k;
+    G.panel(ctx, on ? 'ui_plate' : 'ui_box', r.x, r.y, r.w, r.h, 5);
+    G.text(ctx, (G.input.touchMode ? '' : keys[k] + ' ') + R.GAZE[k].label, r.x + 5, r.y + 2, on ? '#ffd98a' : '#a9a39a', 'g9');
+  }
 };
 // change the programme; the old picture melts into the new one
 G.REC.show = function (mode, dur) {
@@ -131,7 +184,8 @@ G.drawHate = function (ctx, x, y) {
       act: { fn: 'look', at: [0, 0, 112, 66], my: -6 },
       look: '홀 끝 벽의 큰 텔레스크린. 기록국 사람들은 이 앞에 모여 2분 증오를 치른다.' },
     { id: 'door_w', spr: 'rc_doors', x: 64, y: 16, layer: 'wall' },
-    { id: 'door_e', spr: 'rc_doors', x: 432, y: 16, layer: 'wall' },
+    { id: 'door_e', spr: 'rc_doors', x: 432, y: 16, layer: 'wall',
+      draw: function (ctx, x, y) { var f = G.doorFrame('records:door_e'); G.draw(ctx, f ? 'rcd_' + f : 'rc_doors', x, y); } },
     { id: 'clock', spr: 'rc_clock', x: 152, y: 26, layer: 'wall', act: { fn: 'look', at: [0, 0, 16, 40] },
       look: '벽시계. 열한 시가 다 되어 간다.' },
   ];
@@ -221,6 +275,7 @@ G.drawHate = function (ctx, x, y) {
       };
     },
     update: function (dt) { G.REC.update(dt); },
+    drawFront: function (ctx) { G.REC.drawGaze(ctx); },
   });
 })();
 
@@ -264,6 +319,7 @@ G.REC.sitDown = function (a) {
 G.REC.update = function (dt) {
   var T = G.REC.tv;
   T.t += dt;
+  G.REC.updateGaze();
   if (T.k < 1) T.k = Math.min(1, T.k + dt / (T.melt || 0.7));
   if (T.mode === 'slogans' && T.ghost > 0) T.ghost = Math.max(0, T.ghost - dt / 5);
   // Goldstein's bleating voice under everything while he is on the screen
