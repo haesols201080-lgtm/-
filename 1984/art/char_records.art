@@ -1096,12 +1096,45 @@ abbcbbbbbbbbcbba
 @compose winston_pray 24x32 anchor=12,31
   w_head_bk 4 6
   bd_pray_bl 0 3
+
+# O'Brien seated, from behind: a large, burly man, the thick neck going
+# straight down into heavy shoulders that overhang the chair on both sides
+@sprite bd_sit_ob2 20x13
+....0011222222110...
+..0013433333333210..
+.013443333333333210.
+01344333333233333210
+01343333333233333210
+01343333333233332210
+01433333333233332210
+01433333333233332210
+01433333333233322210
+.013333333323333210.
+..0133333332333310..
+..0122222222222210..
+..0000000000000000..
+
+# Julia seated, from behind: narrow, sitting very upright, the scarlet sash
+# of the Junior Anti-Sex League wound round the waist of her overalls
+@sprite bd_sit_ju2 14x12
+...mmnnnnmm...
+.mmqrqqqqpnmm.
+mqrqqqqqqqpnpm
+mrqmqqqqqqpmpm
+.mqmVXVVVVUmm.
+.mmUVVVVVVTm..
+.mmVXVVVVVUm..
+.mqmqqqpqqpmm.
+..mqqqqpqqpm..
+..mqqqqpqqpm..
+..mqqqqpqqpm..
+..mnnnnnnnnm..
 @compose obrien_hsit_0 24x32 anchor=12,31
-  bd_sit_ob 4 13
-  ob_head_bk 4 1
+  bd_sit_ob2 2 12
+  ob_head_bk 4 0
 @compose obrien_hsit_1 24x32 anchor=12,31
-  bd_sit_ob 4 13
-  ob_head_bk 4 2
+  bd_sit_ob2 2 12
+  ob_head_bk 4 1
 @compose obrien_shout_0 24x32 anchor=12,31
   bd_up1_ob 0 3
   ob_head_bk 4 1
@@ -1115,10 +1148,10 @@ abbcbbbbbbbbcbba
   ob_head_bk 4 6
   bd_pray_ob 0 3
 @compose julia_hsit_0 24x32 anchor=12,31
-  bd_sit_ju 4 13
+  bd_sit_ju2 5 13
   ju_head_bk 4 1
 @compose julia_hsit_1 24x32 anchor=12,31
-  bd_sit_ju 4 13
+  bd_sit_ju2 5 13
   ju_head_bk 4 2
 @compose julia_shout_0 24x32 anchor=12,31
   bd_up1_ju 0 3
