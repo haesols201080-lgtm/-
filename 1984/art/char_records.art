@@ -1,0 +1,1280 @@
+# The Records Department at the Two Minutes Hate: O'Brien, the girl from the
+# Fiction Department, the little sandy-haired woman from the next cubicle,
+# and the other workers of the hall.  Drawn to the same standard as Winston.
+@group chars
+@sprite ob_head_down 16x15
+....11111111....
+..112333333211..
+.12334444433321.
+.123|ssssss|321.
+.12|sssssssst21.
+.x|ssssssssstux.
+.x|s22ssss22sux.
+xu|s55ssss55stux
+xt|5~"5555"~5tux
+xu|s55ssss55stux
+.xt|sssttsssstx.
+.xt|ssuvvusstux.
+.xut|ssssssstux.
+..xutsssssstux..
+...xuttttttux...
+
+@sprite ob_head_right 16x15
+....11111111....
+..112333333211..
+.12334444443321.
+.1233333333333x.
+.123333333|sssx.
+.12333333|ssssx.
+.1233333|ss222x.
+.12333xtu|ss55sx
+.1233xttu55~"5sx
+.123xuut|s55sssx
+...xuutt|ssssux.
+...xuut|sssvsx..
+....xut|sssssx..
+....xuttsssssx..
+....xuttttux....
+
+@sprite ob_head_up 16x15
+....11111111....
+..112333333211..
+.12334444433321.
+.12333333333321.
+.12333443333321.
+.12333333333321.
+.12233333333221.
+xu123333333321ux
+xt122333333221tx
+xu112223322211ux
+.xu1112222111ux.
+..xut111111tux..
+..xuttttttttux..
+...xuttttttux...
+...xuttttttux...
+
+# body 16x18: the whole frame width, a row taller than Winston
+@strip ob_body_down 16x18 2
+.0123tttttt3210. .0123tttttt3210.
+0134333tt3332210 0134333tt3332210
+0431333233221320 0431333233221320
+0431333233221320 0431333233221320
+0431333233221320 0431333233221320
+0431333233221320 0431333233221320
+0431333233221320 0431333233221320
+0431222)22221320 xst1222)22221320
+xst1333233221tux .xu1333233221tux
+.x03333222222x0. ..03333222222x0.
+..033332222221.0 ..033332222221..
+..03334022222210 ..03334022222210
+..03334022222210 ..03334022222210
+..03334022222210 ..03334022222210
+..03334022222210 ..0333400aacdda.
+..01111001111110 ..0111100aaaaaa.
+..0acdda0acdda0. ..0acdda........
+..0aaaaa0aaaaa0. ..0aaaaa........
+
+# facing right: standing, and two strides (the arm hangs heavy)
+@strip ob_body_right 16x18 3
+....0123ttt0.... ....0123ttt0.... ....0123ttt0....
+...01223333440.. ...01223333440.. ...01223333440..
+...012044332330. ...012044332330. ...012044332330.
+...012043332330. ...012043332330. ...012043332330.
+...012043332330. ...012043332330. ...012043332330.
+...012043332330. ...012204333230. ...012043332330.
+...012043332330. ...012204333230. ...010433322330.
+...011043321)10. ...011104332)10. ...01043321)110.
+...0120xstux330. ...01220xstux30. ...010xstux2330.
+...01220xxx3330. ...012220xxx330. ...0120xxx23330.
+....0122333330.. ....0122333330.. ....0122333330..
+....0122333330.. ...01220.033330. ...03320..01220.
+....0122233330.. ..01220...03330. ..03330...01220.
+....0122233330.. ..01220...03230. ..03330...01220.
+....0122233330.. .01220....03230. .03330....01220.
+....0111111110.. .01110....01110. .01110....01110.
+....0acdddddda.. .0acd0....0cddda .0cddd....0acdda
+....0aaaaaaaaa.. .0aa0.....0aaaaa .0aaa0....0aaaaa
+
+@sprite ob_head_bare 16x15
+....11111111....
+..112333333211..
+.12334444443321.
+.1233333333333x.
+.123333333|sssx.
+.12333333|ssssx.
+.1233333|ss222x.
+.12333xtu|sssssx
+.1233xttu|s~"ssx
+.123xuut|sssssx.
+...xuutt|ssssux.
+...xuut|sssvsx..
+....xut|sssssx..
+....xuttsssssx..
+....xuttttux....
+
+# the spectacles: the arm raised to the face.  0 holding them off,
+# 1 resettling them on the nose with that one characteristic gesture
+@sprite ob_spec_body 16x18
+....0123ttt0.044
+...0122333304430
+...0120333304330
+...0120333303330
+...012033330330.
+...012033330330.
+...01203333230..
+...011033)2110..
+...0120333330...
+...01220333330..
+....0122333330..
+....0122333330..
+....0122233330..
+....0122233330..
+....0122233330..
+....0111111110..
+....0acdddddda..
+....0aaaaaaaaa..
+
+@strip ob_spec_hand 8x8 2
+.55.55.. ........
+5~55~5x. ...xsx..
+.55.5xsx ..xsstx.
+.....xtx ..xttux.
+.....xux ...xux..
+......x. ....x...
+........ ........
+........ ........
+
+@sprite ob_spec_arm 5x8
+..04.
+.0430
+.0430
+04330
+04330
+04320
+0330.
+.00..
+
+@sprite ob_stand_up 16x18
+.0123333333210..
+0134333333322210
+0143333333322210
+0143323332232210
+0143323332232210
+0143323332232210
+0143323332232210
+0431222)22221320
+xst1333233221tux
+.x03333222222x0.
+..03333222222110
+..03334022222210
+..03334022222210
+..03334022222210
+..03334022222210
+..01111001111110
+..0acdda0acdda0.
+..0aaaaa0aaaaa0.
+
+@compose obrien_down_0 16x33 anchor=8,32
+  ob_body_down_0 0 15
+  ob_head_down 0 0
+@compose obrien_down_1 16x33 anchor=8,32
+  ob_body_down_1 0 15
+  ob_head_down 0 0
+@compose obrien_down_2 16x33 anchor=8,32
+  ob_body_down_1 0 15 flip
+  ob_head_down 0 0
+@compose obrien_up_0 16x33 anchor=8,32
+  ob_stand_up 0 15
+  ob_head_up 0 0
+
+# O'Brien from behind, stepping (the left leg forward; flipped for the right)
+@sprite ob_body_up_1 16x18
+.0123333333210..
+0134333333322210
+0143333333322210
+0143323332232210
+0143323332232210
+0143323332232210
+0143323332232210
+xst1222)22221320
+.xu1333233221tux
+..03333222222x0.
+..03333222222110
+..03334022222210
+..03334022222210
+..03334022222210
+..0333400aacdda.
+..0111100aaaaaa.
+..0acdda........
+..0aaaaa........
+@compose obrien_up_1 16x33 anchor=8,32
+  ob_body_up_1 0 15
+  ob_head_up 0 0
+@compose obrien_up_2 16x33 anchor=8,32
+  ob_body_up_1 0 15 flip
+  ob_head_up 0 0
+
+@compose obrien_right_0 16x33 anchor=8,32
+  ob_body_right_0 0 15
+  ob_head_right 0 0
+@compose obrien_right_1 16x33 anchor=8,32
+  ob_body_right_1 0 15
+  ob_head_right 0 0
+@compose obrien_right_2 16x33 anchor=8,32
+  ob_body_right_2 0 15
+  ob_head_right 0 0
+@compose obrien_spec_0 20x33 anchor=8,32
+  ob_spec_body 0 15
+  ob_spec_arm 12 10
+  ob_head_bare 0 0
+  ob_spec_hand_0 12 6
+@compose obrien_spec_1 20x33 anchor=8,32
+  ob_spec_body 0 15
+  ob_spec_arm 11 9
+  ob_head_right 0 0
+  ob_spec_hand_1 10 4
+
+# The girl from the Fiction Department: about twenty-seven, bold-looking,
+# thick dark hair, a freckled face, swift athletic movements; a narrow
+# scarlet sash (Junior Anti-Sex League) wound several times round the
+# waist of her overalls.
+@sprite ju_head_down 16x15
+....aaaaaaaa....
+..aabbccccbbaa..
+.abccddddccbbba.
+.abcddccccbbbba.
+abcdb|ssss|cbbba
+abc|sssssssstbba
+abc|sbbssbbstbba
+abc|s~"ss"~stbba
+abc|ss"ss"sstbba
+abc|yvssssvytbba
+abc|svsttsvstbba
+.abxsss``sstxba.
+.abaxtsssstxaba.
+..aa.xttttx.aa..
+.....xuttux.....
+
+@sprite ju_head_up 16x15
+....aaaaaaaa....
+..aabbccccbbaa..
+.abccddddccbbba.
+.abcddccccbbbba.
+abcdccbbbbbbbbba
+abccbbbbbbbbbbba
+abcbbcbbbbbbbbba
+abcbbcbbbbbbbbba
+abbbbcbbbbbcbbba
+abbcbbbbbbbcbbba
+abbcbbbbbbbbcbba
+.abbcbbbbbbbbba.
+.abaabbbbbbaaba.
+..aa.xttttx.aa..
+.....xuttux.....
+
+@sprite ju_head_right 16x15
+....aaaaaaa.....
+..aabbccccba....
+.abccddddcbba...
+.abcddccccccba..
+abcdccbbbbbccba.
+abccbbbbbbbbbba.
+abcbbbbbb|ssssx.
+abcbbbbb|ssbbsx.
+abbbbbbxt|s~"sx.
+abbcbbxtu|ss"stx
+abbcbbxut|yvvssx
+.abbbbxutsssssx.
+.abaabxutss``sx.
+..aa..xuttssx...
+......xuttux....
+
+@strip ju_body_down 16x17 2
+....mnpttpnm.... ....mnpttpnm....
+...mqrqqqqpnm... ...mqrqqqqpnm...
+..mqrqpqqqpnpm.. ..mqrqpqqqpnpm..
+..mrqmpqqqpmpm.. ..mrqmpqqqpmpm..
+..mrqmpqqqpmpm.. ..mrqmpqqqpmpm..
+..mrqmqqqpnmpm.. ..mrqmqqqpnmpm..
+..mrqmVXVVUmpm.. ..xstmVXVVUmpm..
+..mrqmUVVVTmpm.. ...xmUVVVTmpm...
+..xstmVXVVUmtux. ...mmVXVVUmtux..
+...xmqqqpnpmx... ...mqqqqpnpmx...
+...mqqqpnppnm... ...mqqqpnppnm...
+...mqqpmmppnm... ...mqqpmmppnm...
+...mqqpmmppnm... ...mqqpmmppnm...
+....mqpmmpnm.... ....mqpm0230....
+....mnnmmnnm.... ....mnnm0000....
+....02300320.... ....0230........
+....00000000.... ....0000........
+
+@strip ju_body_right 16x17 3
+.....mnptum..... .....mnptum..... .....mnptum.....
+....mnppqqrm.... ....mnppqqrm.... ....mnppqqrm....
+....mnpmqrqqm... ....mnpmqrqqm... ...mqnpppqqrm...
+....mnpmqrqqm... ....mnppmqrqm... ..mqqmnppqqqm...
+....mnpmqrqqm... ....mnppmqqrm... ..mqpmnppqqqm...
+....mnpmqqqqm... ....mnppqmqqqm.. .mqpmnppqqqm....
+....mVVmqqqXm... ....mUVVXmmqqm.. .xstxVVVVXm.....
+....mTUxstxVm... ....mTUVVUqxstx. ..xxmTUVVUm.....
+....mnpqxxqqm... ....mnppqqqmxx.. ....mnppqqqm....
+.....mnpqqqm.... .....mnpqqqm.... .....mnpqqqm....
+.....mnpqqqm.... ....mnpm.mqqm... ....mpqm.mnnm...
+.....mnpqqm..... ...mnpm...mqqm.. ...mpqm...mnnm..
+.....mnppqm..... ..mnpm.....mqm.. ..mpqm.....mnm..
+.....mnppqm..... ..mnm......mqm.. ..mqm......mnm..
+.....mnnnnm..... .0120......mnm.. .0230......mnm..
+.....0123330.... .000.......01230 .000.......01220
+.....0000000.... ...........00000 ...........00000
+
+# the heavy Newspeak dictionary, raised to throw
+@sprite ju_arm_book 9x15
+.(((((...
+(\)))))(.
+()))))((.
+.((((xx..
+....xsstx
+....xttux
+.....mqm.
+.....mqm.
+.....mqm.
+.....mqm.
+....mqqm.
+...mqqm..
+..mqqm...
+..mqm....
+..mm.....
+
+@strip dictionary 7x6 2
+.(((((. ..((...
+(\))))( .()((..
+())))(( (\)))(.
+.(((((. ())))((
+....... .()))(.
+....... ..(((..
+
+@compose julia_down_0 16x32 anchor=8,31
+  ju_body_down_0 0 15
+  ju_head_down 0 0
+@compose julia_down_1 16x32 anchor=8,31
+  ju_body_down_1 0 15
+  ju_head_down 0 0
+@compose julia_down_2 16x32 anchor=8,31
+  ju_body_down_1 0 15 flip
+  ju_head_down 0 0
+# Julia from behind: the scarlet sash goes right round the waist
+@strip ju_body_up 16x17 2
+....mnpttpnm.... ....mnpttpnm....
+...mqrqqqqpnm... ...mqrqqqqpnm...
+..mqrqqqqqpnpm.. ..mqrqqqqqpnpm..
+..mrqmqqqqpmpm.. ..mrqmqqqqpmpm..
+..mrqmqqqqpmpm.. ..mrqmqqqqpmpm..
+..mrqmqqqqnmpm.. ..mrqmqqqqnmpm..
+..mrqmVVXVUmpm.. ..xstmVVXVUmpm..
+..mrqmUVVVTmpm.. ...xmUVVVTmpm...
+..xstmVVVVUmtux. ...mmVVVVUmtux..
+...xmqqqpnpmx... ...mqqqqpnpmx...
+...mqqqpnppnm... ...mqqqpnppnm...
+...mqqpmmppnm... ...mqqpmmppnm...
+...mqqpmmppnm... ...mqqpmmppnm...
+....mqpmmpnm.... ....mqpm0230....
+....mnnmmnnm.... ....mnnm0000....
+....02300320.... ....0230........
+....00000000.... ....0000........
+@compose julia_up_0 16x32 anchor=8,31
+  ju_body_up_0 0 15
+  ju_head_up 0 0
+@compose julia_up_1 16x32 anchor=8,31
+  ju_body_up_1 0 15
+  ju_head_up 0 0
+@compose julia_up_2 16x32 anchor=8,31
+  ju_body_up_1 0 15 flip
+  ju_head_up 0 0
+@compose julia_right_0 16x32 anchor=8,31
+  ju_body_right_0 0 15
+  ju_head_right 0 0
+@compose julia_right_1 16x32 anchor=8,31
+  ju_body_right_1 0 15
+  ju_head_right 0 0
+@compose julia_right_2 16x32 anchor=8,31
+  ju_body_right_2 0 15
+  ju_head_right 0 0
+
+# ======================================================================
+# The crowd at the Hate, seen from behind: ONE body drawing for everybody,
+# in every pose (sitting, one fist up, both fists up, reaching to the
+# screen, face in the hands).  The hair meets the collar with no neck;
+# the shoulders are as wide as the head; the arms hang from them, or go
+# up from them, always outside the head.  O'Brien wears the same body in
+# the Inner Party's black, the girl with the scarlet sash.  Only the heads
+# differ.  Sitting bodies are 16x12 at (4,13); posed bodies 24x22 at (0,3).
+# ======================================================================
+
+@sprite bd_sit_bl 16x12
+..m..........m..
+.mrrqmuttumqpnm.
+mrrqqqnnnnqqqpnm
+mrqqpqqqqqqpqpnm
+mrqmqqqqpqqqmpnm
+mrqmqqqqpqqqmpnm
+mqqmqqqqpqqqmpnm
+mqqmqqqqpqqpmnnm
+.mqmpqqqpqqpmnm.
+..mmqqqqpqqqmm..
+..mqqqqqpqqqpm..
+..mnnnnnnnnnnm..
+
+@sprite bd_up1_bl 24x22
+....................xx..
+...................xstx.
+...................xtux.
+...................mrpm.
+...................mqpm.
+...................mqpm.
+...................mqpm.
+...................mqpm.
+...................mqpm.
+..................mqqpm.
+......m..........mqqpm..
+.....mrrqmut....mqqpm...
+....mrrqmuttumqqpnm.....
+....mrrqqqnnnnqqqpnm....
+....mrqmqqqqqqqqqpnm....
+....mrqmqqqqpqqqqpm.....
+....mrqmqqqqpqqqqpm.....
+....mqqmqqqqpqqqpm......
+....mqpmqqqqpqqqpm......
+.....mmmqqqqpqqqm.......
+......mqqqqqpqqqqm......
+......mnnnnnnnnnnm......
+
+@sprite bd_up2_bl 24x22
+..xx................xx..
+.xstx..............xstx.
+.xtux..............xtux.
+.mrpm..............mrpm.
+.mqpm..............mqpm.
+.mqpm..............mqpm.
+.mqpm..............mqpm.
+.mqpm..............mqpm.
+.mqpm..............mqpm.
+.mqqpm............mqqpm.
+..mqqpm..........mqqpm..
+...mrqqm........mqqpm...
+....mrrqqmuttumqqpnm....
+....mrrqqqnnnnqqqpnm....
+....mrqqqqqqqqqqqpnm....
+.....mrqqqqqpqqqqpm.....
+.....mrqqqqqpqqqqpm.....
+......mqqqqqpqqqpm......
+......mqqqqqpqqqpm......
+.......mqqqqpqqqm.......
+......mqqqqqpqqqqm......
+......mnnnnnnnnnnm......
+
+@sprite bd_reach_bl 24x22
+........................
+........................
+..x.x..............x.x..
+.xsxsx............xsxsx.
+.xtsux............xstux.
+..xtx..............xtx..
+..mrm..............mrm..
+.mrqpm............mqqpm.
+.mrqpm............mqqpm.
+.mqqpm............mqqpm.
+..mqqpm..........mqqpm..
+...mqqpm........mqqpm...
+....mrrqqmuttumqqpnm....
+....mrrqqqnnnnqqqpnm....
+....mrqqqqqqqqqqqpnm....
+.....mrqqqqqpqqqqpm.....
+.....mrqqqqqpqqqqpm.....
+......mqqqqqpqqqpm......
+......mqqqqqpqqqpm......
+.......mqqqqpqqqm.......
+......mqqqqqpqqqqm......
+......mnnnnnnnnnnm......
+
+@sprite bd_pray_bl 24x22
+........................
+........................
+........................
+........................
+........................
+........................
+........................
+........................
+........................
+...mm..............mm...
+..mrqm............mqpm..
+.mrrqqm..........mqqpnm.
+.mrqqqqmmmnnnnmmmqqqpnm.
+.mrqmqqqqqnnnnqqqqmqpnm.
+.mrqmmqqqqqpqqqqqmmqpnm.
+.mqpm.mqqqqpqqqqqm.mpnm.
+..mm..mqqqqpqqqqpm..mm..
+......mqqqqqpqqqpm......
+......mqqqqqpqqqpm......
+.......mqqqqpqqqm.......
+......mqqqqqpqqqqm......
+......mnnnnnnnnnnm......
+
+@sprite bd_sit_ob 16x12
+..0..........0..
+.04430uttu03210.
+0443331111333210
+0433233333323210
+0430333323330210
+0430333323330210
+0330333323330210
+0330333323320110
+.03023332332010.
+..003333233300..
+..033333233320..
+..011111111110..
+
+@sprite bd_up1_ob 24x22
+....................xx..
+...................xstx.
+...................xtux.
+...................0420.
+...................0320.
+...................0320.
+...................0320.
+...................0320.
+...................0320.
+..................03320.
+......0..........03320..
+.....04430ut....03320...
+....04430uttu033210.....
+....0443331111333210....
+....0430333333333210....
+....043033332333320.....
+....043033332333320.....
+....03303333233320......
+....03203333233320......
+.....000333323330.......
+......033333233330......
+......011111111110......
+
+@sprite bd_up2_ob 24x22
+..xx................xx..
+.xstx..............xstx.
+.xtux..............xtux.
+.0420..............0420.
+.0320..............0320.
+.0320..............0320.
+.0320..............0320.
+.0320..............0320.
+.0320..............0320.
+.03320............03320.
+..03320..........03320..
+...04330........03320...
+....044330uttu033210....
+....0443331111333210....
+....0433333333333210....
+.....04333332333320.....
+.....04333332333320.....
+......033333233320......
+......033333233320......
+.......0333323330.......
+......033333233330......
+......011111111110......
+
+@sprite bd_reach_ob 24x22
+........................
+........................
+..x.x..............x.x..
+.xsxsx............xsxsx.
+.xtsux............xstux.
+..xtx..............xtx..
+..040..............040..
+.04320............03320.
+.04320............03320.
+.03320............03320.
+..03320..........03320..
+...03320........03320...
+....044330uttu033210....
+....0443331111333210....
+....0433333333333210....
+.....04333332333320.....
+.....04333332333320.....
+......033333233320......
+......033333233320......
+.......0333323330.......
+......033333233330......
+......011111111110......
+
+@sprite bd_pray_ob 24x22
+........................
+........................
+........................
+........................
+........................
+........................
+........................
+........................
+........................
+...00..............00...
+..0430............0320..
+.044330..........033210.
+.0433330001111000333210.
+.0430333331111333303210.
+.0430033333233333003210.
+.0320.033332333330.0210.
+..00..033332333320..00..
+......033333233320......
+......033333233320......
+.......0333323330.......
+......033333233330......
+......011111111110......
+
+# the girl: the sash goes round the waist, under the arms
+
+@sprite bd_sit_ju 16x12
+..m..........m..
+.mrrqmuttumqpnm.
+mrrqqqnnnnqqqpnm
+mrqqpqqqqqqpqpnm
+mrqmqqqqpqqqmpnm
+mrqmVXVVVVVUmpnm
+mqqmUVVVVVVTmpnm
+mqqmqqqqpqqpmnnm
+.mqmpqqqpqqpmnm.
+..mmqqqqpqqqmm..
+..mqqqqqpqqqpm..
+..mnnnnnnnnnnm..
+
+@sprite bd_up1_ju 24x22
+....................xx..
+...................xstx.
+...................xtux.
+...................mrpm.
+...................mqpm.
+...................mqpm.
+...................mqpm.
+...................mqpm.
+...................mqpm.
+..................mqqpm.
+......m..........mqqpm..
+.....mrrqmut....mqqpm...
+....mrrqmuttumqqpnm.....
+....mrrqqqnnnnqqqpnm....
+....mrqmqqqqqqqqqpnm....
+....mrqmVVVVVVVVVUm.....
+....mrqmVVVVVVVVVTm.....
+....mqqmqqqqpqqqpm......
+....mqpmqqqqpqqqpm......
+.....mmmqqqqpqqqm.......
+......mqqqqqpqqqqm......
+......mnnnnnnnnnnm......
+
+@sprite bd_up2_ju 24x22
+..xx................xx..
+.xstx..............xstx.
+.xtux..............xtux.
+.mrpm..............mrpm.
+.mqpm..............mqpm.
+.mqpm..............mqpm.
+.mqpm..............mqpm.
+.mqpm..............mqpm.
+.mqpm..............mqpm.
+.mqqpm............mqqpm.
+..mqqpm..........mqqpm..
+...mrqqm........mqqpm...
+....mrrqqmuttumqqpnm....
+....mrrqqqnnnnqqqpnm....
+....mrqqqqqqqqqqqpnm....
+.....mVXVVVVVVVVVUm.....
+.....mUVVVVVVVVVVTm.....
+......mqqqqqpqqqpm......
+......mqqqqqpqqqpm......
+.......mqqqqpqqqm.......
+......mqqqqqpqqqqm......
+......mnnnnnnnnnnm......
+
+@sprite bd_throw_ju 24x22
+........................
+........................
+...................x.x..
+..................xsxsx.
+..................xstux.
+...................xtx..
+...................mrm..
+..................mqqpm.
+..................mqqpm.
+..................mqqpm.
+.................mqqpm..
+................mqqpm...
+....mrrqmuttumqqpnm.....
+....mrrqqqnnnnqqqpnm....
+....mrqmqqqqqqqqqpnm....
+....mrqmVVVVVVVVVUm.....
+....mrqmVVVVVVVVVTm.....
+....mqqmqqqqpqqqpm......
+....mqpmqqqqpqqqpm......
+.....mmmqqqqpqqqm.......
+......mqqqqqpqqqqm......
+......mnnnnnnnnnnm......
+
+# ======================================================================
+# heads from behind
+# ======================================================================
+# the sandy-haired woman: short waves, a roll of hair at the nape
+@sprite sa_head_up 16x15
+................
+.....dddddd.....
+...ddPGGGffdd...
+..dPGGffffffed..
+..dGGffffffeed..
+.dGffffffffeeed.
+.dfffffffffeeed.
+.dffffffffeeeed.
+.xdfffffffeeedx.
+.xudfffffeeedux.
+.xudeeeeeeeedux.
+..xdffeeeffedx..
+...xdddddddx....
+....xuttttux....
+.....xuttux.....
+
+# an older man, bald on top, the grey fringe kept short
+@sprite k1_head_up 16x15
+................
+.....xxxxxx.....
+...xx~|ssssxx...
+..x~|ssssssstx..
+..x|ssssssssstx.
+.x|sssssssssstux
+.x|ssssssssstux.
+.x5sssssssstu5x.
+.x56tssssstu65x.
+.x566uttttu665x.
+.x56666666666x..
+..x5666666665x..
+...xx55555xx....
+....xuttttux....
+.....xuttux.....
+
+# a young man, dark hair cut short
+@sprite k2_head_up 16x15
+................
+.....,,,,,,.....
+...,,ccbbbaa,,..
+..,cccbbbbbaaa,.
+..,ccbbbbbbbaa,.
+.,cbbbbbbbbbbaa,
+.,bbbbbbbbbbbaa,
+.,bbbbbbbbbbaaa,
+.xt,bbbbbbbbaatx
+.xu,abbbbbbaa,ux
+.xu,,aaaaaaa,,ux
+..x,,aaaaaa,,,x.
+...x,,,,,,,,,x..
+....xuttttux....
+.....xuttux.....
+
+# a woman, dark hair pinned up in a bun
+@sprite k3_head_up 16x15
+......,,,,......
+.....,cbba,.....
+.....,bbaa,.....
+....,,,aa,,,....
+...,ccbbbbba,...
+..,ccbbbbbbbaa,.
+..,cbbbbbbbbaa,.
+.,cbbbbbbbbbbaa,
+.,bbbbbbbbbbbaa,
+.,bbbbbbbbbbaaa,
+..,bbbbbbbbbaa,.
+..,abbbbbbbaa,..
+...x,aaaaaa,x...
+....xuttttux....
+.....xuttux.....
+
+# a woman with mousy hair rolled at the nape
+@sprite k4_head_up 16x15
+................
+.....bbbbbb.....
+...bbffeeedbb...
+..bffeeeeeeddb..
+..beeeeeeeeddb..
+.beeeeeeeeedddb.
+.beeeeeeeeedddb.
+.bdeeeeeeeeddcb.
+.xbdeeeeeeddcbx.
+.xubddddddddbux.
+.xubeeddeeddbux.
+..xbdeeddeedbx..
+...xbbbbbbbbx...
+....xuttttux....
+.....xuttux.....
+
+# a grey-haired man, the hair thick and brushed straight back
+@sprite k5_head_up 16x15
+................
+.....444444.....
+...4489988744...
+..489988877764..
+..488877777764..
+.48877777777664.
+.47777777777664.
+.47777777776664.
+.xt47777777664tx
+.xu46777776654ux
+.xu45666666654ux
+..x4455555544x..
+...x44444444x...
+....xuttttux....
+.....xuttux.....
+
+# a man with reddish hair and very hairy ears
+@sprite k6_head_up 16x15
+................
+.....hhhhhh.....
+...hhkkkjjjhh...
+..hkkkjjjjjjih..
+..hkjjjjjjjjih..
+.hkjjjjjjjjjiih.
+.hjjjjjjjjjjiih.
+.hjjjjjjjjjiiih.
+kxthjjjjjjiihtxk
+kxuhijjjjiihhuxk
+.xuhhiiiiihhhux.
+..xhhiiiiiihhhx.
+...xhhhhhhhhhx..
+....xuttttux....
+.....xuttux.....
+
+# a thin man, brown hair parted at the side
+@sprite k7_head_up 16x15
+................
+.....bbbbbb.....
+...bbeffeeddbb..
+..bffeeeeeddccb.
+..beeeeeedddccb.
+.beeeeeeddddccb.
+.bdeeeeddddcccb.
+.bddeedddddcccb.
+.xbdddddddcccbx.
+.xubdddddcccbux.
+.xubbcccccccbux.
+..xbbbcccccbbbx.
+...xbbbbbbbbbx..
+....xuttttux....
+.....xuttux.....
+
+
+@sprite sa_head_right 16x15
+................
+.....dddddd.....
+...ddfGGGGfdd...
+..dfGGPPPGGGd...
+..dfGPPGGGGG|d..
+.dfGGGGffff|ssx.
+.dfGGfffff|sssx.
+.dffGffffdd|s"x.
+.ddffffxtu|ss"sx
+.dGffGxtu|sssssx
+..dPGGxut|yyssx.
+..ddGfxuts``sx..
+...dddxutsssx...
+......xuttx.....
+......xuttx.....
+
+
+# standing up from the chair, seen from behind (the same overalls)
+@compose k1_stand 16x32 anchor=8,31
+  w_body_up_0 0 15
+  k1_head_up 0 0
+@compose k2_stand 16x32 anchor=8,31
+  w_body_up_0 0 15
+  k2_head_up 0 0
+@compose k3_stand 16x32 anchor=8,31
+  w_body_up_0 0 15
+  k3_head_up 0 0
+@compose k4_stand 16x32 anchor=8,31
+  w_body_up_0 0 15
+  k4_head_up 0 0
+@compose k5_stand 16x32 anchor=8,31
+  w_body_up_0 0 15
+  k5_head_up 0 0
+@compose k6_stand 16x32 anchor=8,31
+  w_body_up_0 0 15
+  k6_head_up 0 0
+@compose k7_stand 16x32 anchor=8,31
+  w_body_up_0 0 15
+  k7_head_up 0 0
+@compose sandy_stand 16x32 anchor=8,31
+  w_body_up_0 0 15
+  sa_head_up 0 0
+
+# ---- the same heads cut at the hairline: the collar takes over from here
+@sprite sa_head_bk 16x13
+................
+.....dddddd.....
+...ddPGGGffdd...
+..dPGGffffffed..
+..dGGffffffeed..
+.dGffffffffeeed.
+.dfffffffffeeed.
+.dffffffffeeeed.
+.xdfffffffeeedx.
+.xudfffffeeedux.
+.xudeeeeeeeedux.
+..xdffeeeffedx..
+...xdddddddx....
+
+@sprite k1_head_bk 16x13
+................
+.....xxxxxx.....
+...xx~|ssssxx...
+..x~|ssssssstx..
+..x|ssssssssstx.
+.x|sssssssssstux
+.x|ssssssssstux.
+.x5sssssssstu5x.
+.x56tssssstu65x.
+.x566uttttu665x.
+.x56666666666x..
+..x5666666665x..
+...xx55555xx....
+
+@sprite k2_head_bk 16x13
+................
+.....,,,,,,.....
+...,,ccbbbaa,,..
+..,cccbbbbbaaa,.
+..,ccbbbbbbbaa,.
+.,cbbbbbbbbbbaa,
+.,bbbbbbbbbbbaa,
+.,bbbbbbbbbbaaa,
+.xt,bbbbbbbbaatx
+.xu,abbbbbbaa,ux
+.xu,,aaaaaaa,,ux
+..x,,aaaaaa,,,x.
+...x,,,,,,,,,x..
+
+@sprite k3_head_bk 16x13
+......,,,,......
+.....,cbba,.....
+.....,bbaa,.....
+....,,,aa,,,....
+...,ccbbbbba,...
+..,ccbbbbbbbaa,.
+..,cbbbbbbbbaa,.
+.,cbbbbbbbbbbaa,
+.,bbbbbbbbbbbaa,
+.,bbbbbbbbbbaaa,
+..,bbbbbbbbbaa,.
+..,abbbbbbbaa,..
+...x,aaaaaa,x...
+
+@sprite k4_head_bk 16x13
+................
+.....bbbbbb.....
+...bbffeeedbb...
+..bffeeeeeeddb..
+..beeeeeeeeddb..
+.beeeeeeeeedddb.
+.beeeeeeeeedddb.
+.bdeeeeeeeeddcb.
+.xbdeeeeeeddcbx.
+.xubddddddddbux.
+.xubeeddeeddbux.
+..xbdeeddeedbx..
+...xbbbbbbbbx...
+
+@sprite k5_head_bk 16x13
+................
+.....444444.....
+...4489988744...
+..489988877764..
+..488877777764..
+.48877777777664.
+.47777777777664.
+.47777777776664.
+.xt47777777664tx
+.xu46777776654ux
+.xu45666666654ux
+..x4455555544x..
+...x44444444x...
+
+@sprite k6_head_bk 16x13
+................
+.....hhhhhh.....
+...hhkkkjjjhh...
+..hkkkjjjjjjih..
+..hkjjjjjjjjih..
+.hkjjjjjjjjjiih.
+.hjjjjjjjjjjiih.
+.hjjjjjjjjjiiih.
+kxthjjjjjjiihtxk
+kxuhijjjjiihhuxk
+.xuhhiiiiihhhux.
+..xhhiiiiiihhhx.
+...xhhhhhhhhhx..
+
+@sprite k7_head_bk 16x13
+................
+.....bbbbbb.....
+...bbeffeeddbb..
+..bffeeeeeddccb.
+..beeeeeedddccb.
+.beeeeeeddddccb.
+.bdeeeeddddcccb.
+.bddeedddddcccb.
+.xbdddddddcccbx.
+.xubdddddcccbux.
+.xubbcccccccbux.
+..xbbbcccccbbbx.
+...xbbbbbbbbbx..
+
+@sprite ob_head_bk 16x13
+....11111111....
+..112333333211..
+.12334444433321.
+.12333333333321.
+.12333443333321.
+.12333333333321.
+.12233333333221.
+xu123333333321ux
+xt122333333221tx
+xu112223322211ux
+.xu1112222111ux.
+..xut111111tux..
+..xuttttttttux..
+
+@sprite ju_head_bk 16x14
+....aaaaaaaa....
+..aabbccccbbaa..
+.abccddddccbbba.
+.abcddccccbbbba.
+abcdccbbbbbbbbba
+abccbbbbbbbbbbba
+abcbbcbbbbbbbbba
+abcbbcbbbbbbbbba
+abbbbcbbbbbcbbba
+abbcbbbbbbbcbbba
+abbcbbbbbbbbcbba
+.abbcbbbbbbbbba.
+.abaabbbbbbaaba.
+..aa........aa..
+
+@sprite w_head_bk 16x13
+.....,,,,,,.....
+...,,'PP''^^,,..
+..,'PP''''^^^,..
+..,'P''''^^^^#,.
+.,^'P''^^^^##^,.
+.,^^''^^^^^#^^,.
+.,^^^'^^^^##^^,.
+.,#^^^^^^^#^##,.
+.xt#^^^^^^^^#tx.
+.xu##^^^^^^##ux.
+.xu,##^^^^##,ux.
+..x,#^^##^^#,x..
+...x,,####,,x...
+
+# ---- poses (24x32, feet at 12,31).  The chair is a separate prop.
+@compose winston_hsit_0 24x32 anchor=12,31
+  bd_sit_bl 4 13
+  w_head_bk 4 1
+@compose winston_hsit_1 24x32 anchor=12,31
+  bd_sit_bl 4 13
+  w_head_bk 4 2
+@compose winston_shout_0 24x32 anchor=12,31
+  bd_up1_bl 0 3
+  w_head_bk 4 1
+@compose winston_shout_1 24x32 anchor=12,31
+  bd_up2_bl 0 2
+  w_head_bk 4 0
+@compose winston_reach 24x32 anchor=12,31
+  bd_reach_bl 0 3
+  w_head_bk 4 3
+@compose winston_pray 24x32 anchor=12,31
+  w_head_bk 4 6
+  bd_pray_bl 0 3
+@compose obrien_hsit_0 24x32 anchor=12,31
+  bd_sit_ob 4 13
+  ob_head_bk 4 1
+@compose obrien_hsit_1 24x32 anchor=12,31
+  bd_sit_ob 4 13
+  ob_head_bk 4 2
+@compose obrien_shout_0 24x32 anchor=12,31
+  bd_up1_ob 0 3
+  ob_head_bk 4 1
+@compose obrien_shout_1 24x32 anchor=12,31
+  bd_up2_ob 0 2
+  ob_head_bk 4 0
+@compose obrien_reach 24x32 anchor=12,31
+  bd_reach_ob 0 3
+  ob_head_bk 4 3
+@compose obrien_pray 24x32 anchor=12,31
+  ob_head_bk 4 6
+  bd_pray_ob 0 3
+@compose julia_hsit_0 24x32 anchor=12,31
+  bd_sit_ju 4 13
+  ju_head_bk 4 1
+@compose julia_hsit_1 24x32 anchor=12,31
+  bd_sit_ju 4 13
+  ju_head_bk 4 2
+@compose julia_shout_0 24x32 anchor=12,31
+  bd_up1_ju 0 3
+  ju_head_bk 4 1
+@compose julia_shout_1 24x32 anchor=12,31
+  bd_up2_ju 0 2
+  ju_head_bk 4 0
+@compose sandy_hsit_0 24x32 anchor=12,31
+  bd_sit_bl 4 13
+  sa_head_bk 4 1
+@compose sandy_hsit_1 24x32 anchor=12,31
+  bd_sit_bl 4 13
+  sa_head_bk 4 2
+@compose sandy_shout_0 24x32 anchor=12,31
+  bd_up1_bl 0 3
+  sa_head_bk 4 1
+@compose sandy_shout_1 24x32 anchor=12,31
+  bd_up2_bl 0 2
+  sa_head_bk 4 0
+@compose sandy_reach 24x32 anchor=12,31
+  bd_reach_bl 0 3
+  sa_head_bk 4 3
+@compose sandy_pray 24x32 anchor=12,31
+  sa_head_bk 4 6
+  bd_pray_bl 0 3
+@compose k1_hsit_0 24x32 anchor=12,31
+  bd_sit_bl 4 13
+  k1_head_bk 4 1
+@compose k1_hsit_1 24x32 anchor=12,31
+  bd_sit_bl 4 13
+  k1_head_bk 4 2
+@compose k1_shout_0 24x32 anchor=12,31
+  bd_up1_bl 0 3
+  k1_head_bk 4 1
+@compose k1_shout_1 24x32 anchor=12,31
+  bd_up2_bl 0 2
+  k1_head_bk 4 0
+@compose k1_reach 24x32 anchor=12,31
+  bd_reach_bl 0 3
+  k1_head_bk 4 3
+@compose k1_pray 24x32 anchor=12,31
+  k1_head_bk 4 6
+  bd_pray_bl 0 3
+@compose k2_hsit_0 24x32 anchor=12,31
+  bd_sit_bl 4 13
+  k2_head_bk 4 1
+@compose k2_hsit_1 24x32 anchor=12,31
+  bd_sit_bl 4 13
+  k2_head_bk 4 2
+@compose k2_shout_0 24x32 anchor=12,31
+  bd_up1_bl 0 3
+  k2_head_bk 4 1
+@compose k2_shout_1 24x32 anchor=12,31
+  bd_up2_bl 0 2
+  k2_head_bk 4 0
+@compose k2_reach 24x32 anchor=12,31
+  bd_reach_bl 0 3
+  k2_head_bk 4 3
+@compose k2_pray 24x32 anchor=12,31
+  k2_head_bk 4 6
+  bd_pray_bl 0 3
+@compose k3_hsit_0 24x32 anchor=12,31
+  bd_sit_bl 4 13
+  k3_head_bk 4 1
+@compose k3_hsit_1 24x32 anchor=12,31
+  bd_sit_bl 4 13
+  k3_head_bk 4 2
+@compose k3_shout_0 24x32 anchor=12,31
+  bd_up1_bl 0 3
+  k3_head_bk 4 1
+@compose k3_shout_1 24x32 anchor=12,31
+  bd_up2_bl 0 2
+  k3_head_bk 4 0
+@compose k3_reach 24x32 anchor=12,31
+  bd_reach_bl 0 3
+  k3_head_bk 4 3
+@compose k3_pray 24x32 anchor=12,31
+  k3_head_bk 4 6
+  bd_pray_bl 0 3
+@compose k4_hsit_0 24x32 anchor=12,31
+  bd_sit_bl 4 13
+  k4_head_bk 4 1
+@compose k4_hsit_1 24x32 anchor=12,31
+  bd_sit_bl 4 13
+  k4_head_bk 4 2
+@compose k4_shout_0 24x32 anchor=12,31
+  bd_up1_bl 0 3
+  k4_head_bk 4 1
+@compose k4_shout_1 24x32 anchor=12,31
+  bd_up2_bl 0 2
+  k4_head_bk 4 0
+@compose k4_reach 24x32 anchor=12,31
+  bd_reach_bl 0 3
+  k4_head_bk 4 3
+@compose k4_pray 24x32 anchor=12,31
+  k4_head_bk 4 6
+  bd_pray_bl 0 3
+@compose k5_hsit_0 24x32 anchor=12,31
+  bd_sit_bl 4 13
+  k5_head_bk 4 1
+@compose k5_hsit_1 24x32 anchor=12,31
+  bd_sit_bl 4 13
+  k5_head_bk 4 2
+@compose k5_shout_0 24x32 anchor=12,31
+  bd_up1_bl 0 3
+  k5_head_bk 4 1
+@compose k5_shout_1 24x32 anchor=12,31
+  bd_up2_bl 0 2
+  k5_head_bk 4 0
+@compose k5_reach 24x32 anchor=12,31
+  bd_reach_bl 0 3
+  k5_head_bk 4 3
+@compose k5_pray 24x32 anchor=12,31
+  k5_head_bk 4 6
+  bd_pray_bl 0 3
+@compose k6_hsit_0 24x32 anchor=12,31
+  bd_sit_bl 4 13
+  k6_head_bk 4 1
+@compose k6_hsit_1 24x32 anchor=12,31
+  bd_sit_bl 4 13
+  k6_head_bk 4 2
+@compose k6_shout_0 24x32 anchor=12,31
+  bd_up1_bl 0 3
+  k6_head_bk 4 1
+@compose k6_shout_1 24x32 anchor=12,31
+  bd_up2_bl 0 2
+  k6_head_bk 4 0
+@compose k6_reach 24x32 anchor=12,31
+  bd_reach_bl 0 3
+  k6_head_bk 4 3
+@compose k6_pray 24x32 anchor=12,31
+  k6_head_bk 4 6
+  bd_pray_bl 0 3
+@compose k7_hsit_0 24x32 anchor=12,31
+  bd_sit_bl 4 13
+  k7_head_bk 4 1
+@compose k7_hsit_1 24x32 anchor=12,31
+  bd_sit_bl 4 13
+  k7_head_bk 4 2
+@compose k7_shout_0 24x32 anchor=12,31
+  bd_up1_bl 0 3
+  k7_head_bk 4 1
+@compose k7_shout_1 24x32 anchor=12,31
+  bd_up2_bl 0 2
+  k7_head_bk 4 0
+@compose k7_reach 24x32 anchor=12,31
+  bd_reach_bl 0 3
+  k7_head_bk 4 3
+@compose k7_pray 24x32 anchor=12,31
+  k7_head_bk 4 6
+  bd_pray_bl 0 3
+# the girl throws the dictionary: the book cocked back in her fist, then flung
+@compose julia_throw_0 24x32 anchor=12,31
+  bd_up1_ju 0 3
+  ju_head_bk 4 1
+  dictionary_0 17 0
+@compose julia_throw_1 24x32 anchor=12,31
+  bd_throw_ju 0 3
+  ju_head_bk 4 2

@@ -66,7 +66,7 @@ G.Prop.prototype.state = function () {
   return S[this.key];
 };
 G.Prop.prototype.footRect = function () {
-  var f = this.d.foot; if (!f) return null;
+  var f = this.d.foot; if (!f || (this.d.ghost && this.d.ghost.call(this))) return null;
   return { x: this.x + f[0], y: this.y + f[1], w: f[2], h: f[3] };
 };
 G.Prop.prototype.actRect = function () {
@@ -288,7 +288,7 @@ G.enterMap = function (id, spawn) {
   if (sp) { G.player.x = sp[0]; G.player.y = sp[1]; if (sp[2]) G.player.dir = sp[2]; }
   G.player.path = null; G.player.pose = null;
   G.S.map = id;
-  G.hud.eye = null;
+  G.hud.eye = null; G.hud.captions = [];
   W.focus = G.player; W.camOverride = null;
   G.snapCamera();
   G.audio.ambience(def.amb || 'silence');
@@ -340,8 +340,13 @@ G.warpTo = function (map, at, w) {
     G.fadeIn(0.35, function () { W.transit = false; });
   });
 };
-G.fadeOut = function (dur, cb) { G.world.fadeSpeed = 1 / (dur || 0.4); G.world.fadeTarget = 1; G.world.fadeCb = cb; };
-G.fadeIn = function (dur, cb) { G.world.fadeSpeed = 1 / (dur || 0.4); G.world.fadeTarget = 0; G.world.fadeCb = cb; };
+// (if the screen is already there, the callback runs at once)
+G.fadeTo = function (target, dur, cb) {
+  var W = G.world; W.fadeSpeed = 1 / (dur || 0.4); W.fadeTarget = target;
+  if (W.fade === target) { W.fadeCb = null; if (cb) cb(); } else W.fadeCb = cb;
+};
+G.fadeOut = function (dur, cb) { G.fadeTo(1, dur, cb); };
+G.fadeIn = function (dur, cb) { G.fadeTo(0, dur, cb); };
 
 // ------------------------------------------------------------------ update
 G.updateWorld = function (dt, controllable) {

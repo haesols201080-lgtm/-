@@ -138,7 +138,6 @@ G.defMap({
   props: [
     posterProp('poster', 20, 2, null),
     { id: 'lift', spr: null, x: 96, y: 16, w: 32, h: 32, act: { fn: 'lift', at: [0, 16, 32, 20] } },
-    { id: 'notice', spr: 'notice', x: 134, y: 20, layer: 'wall', act: { fn: 'look', at: [0, 0, 14, 30] }, look: G.TEXT.liftNotice },
     { id: 'mat_a', spr: 'rag_rug', x: 92, y: 104, layer: 'floor' },
     { id: 'mat_b', spr: 'rag_rug', x: 26, y: 66, layer: 'floor' },
   ],

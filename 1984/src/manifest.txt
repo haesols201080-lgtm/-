@@ -11,7 +11,9 @@ data/items.js
 data/text_p1c1.js
 data/maps/flat.js
 data/maps/building.js
+data/maps/records.js
 story/objects.js
 story/chapters.js
 story/chapter1.js
+story/memory.js
 main.js

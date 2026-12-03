@@ -153,42 +153,6 @@
 ................ ................ ................
 ................ ................ ................
 
-# the Hate, seen from behind: a narrower seated back (no elbows on a
-# table), and one bent arm with the fist shaken up beside the head;
-# the left arm is the same drawing mirrored
-@sprite w_shout_body 16x13
-...mnpqqqqpnm...
-..mqrqqqqqppnm..
-..mqrqpqqqpnpm..
-..mqqqpqqqpnpm..
-...mqqpqqpqpm...
-...mqqpqqpqpm...
-...mnnnnnnnnm...
-...mqqpqqpqpm...
-..mmqqpqqpqpmm..
-..mpqqpqqpqppm..
-..mnnnnnnnnnnm..
-................
-................
-
-# upper arm out from the shoulder, forearm straight up, the fist above
-# shoulder height and clear of the head (the shouting frames are 24 wide)
-@sprite w_shout_arm 8x14
-...xxxx.
-..xsstux
-..xtttux
-...mqqm.
-....mqm.
-....mqm.
-....mqm.
-....mqm.
-....mqm.
-...mqqm.
-..mqqm..
-.mqpm...
-mqpm....
-mpm.....
-
 # side poses.  0 drinking and 1 smoking (arm bent up to the mouth; the hand
 # is a separate layer laid over the face), 2 resting on the stairs
 @sprite w_act_arm 16x17
@@ -284,15 +248,6 @@ mpm.....
 @compose winston_write_2 16x32 anchor=8,31
   w_write_up_2 0 19
   w_head_up 0 5
-@compose winston_shout_0 24x32 anchor=12,31
-  w_shout_body 4 19
-  w_head_up 4 4
-  w_shout_arm 16 6
-@compose winston_shout_1 24x32 anchor=12,31
-  w_shout_body 4 18
-  w_head_up 4 3
-  w_shout_arm 16 5
-  w_shout_arm 0 6 flip
 @compose winston_act_0 16x32 anchor=8,31
   w_act_arm 0 15
   w_head_right 0 0

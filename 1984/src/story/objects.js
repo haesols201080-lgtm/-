@@ -86,6 +86,8 @@ G.tele = {
   frame: function () { var P = this.PROGS[this.prog]; return P ? P.img : 'tele_static'; },
   // how loud the set sounds where Winston is (only in the flat)
   gain: function () {
+    // the Records Department's own big screen speaks on the same bus
+    if (G.world.map && G.world.map.id === 'records') return 1;
     if (!G.world.map || G.world.map.id !== 'flat') return 0;
     var dial = [1, 0.62, 0.38][G.S.flags.teleVol || 0];
     var x = G.player.x, room = x < 72 ? 0.55 : x > 272 && x < 320 ? 0.7 : 1;
@@ -100,7 +102,7 @@ G.tele = {
       if (this.PROGS[this.prog].music) G.audio.musicVolume(g, 0.25);
     }
     var P = this.PROGS[this.prog];
-    if (P.lines && g > 0 && G.t >= this.next) {
+    if (P.lines && g > 0 && G.world.map.id === 'flat' && G.t >= this.next) {
       var line = P.lines[this.i % P.lines.length]; this.i++;
       var dur = G.audio.speak(line, { pitch: 112, rate: 0.1 }) || line.length * 0.1;
       if (G.state === 'world' && !G.ui.stack.some(function (s) { return s.hideHud; })) G.hud.caption(line, Math.max(3, dur + 0.6), 'tele');
