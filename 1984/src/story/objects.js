@@ -468,7 +468,7 @@ G.drawerView = function (prop, onDone) {
   var POS = { diary: [10, 14], penholder: [76, 16], nib: [92, 34], ink: [130, 32], pencil: [76, 82] };
   return G.ui.push(new G.Hot({
     layout: function (S) { var w = 216, h = 116; return { x: Math.floor((S.W - w) / 2), y: Math.floor((S.H - h) / 2) - 8, w: w, h: h }; },
-    canClose: function () { return true; },
+    canClose: function () { return !onDone; },   // in the story, everything comes out first
     draw: function (ctx, L) {
       G.tile(ctx, 'desk_wood', 0, 0, G.screen.W, G.screen.H); G.dim(ctx, 0.55);
       G.panel(ctx, 'drawer_in', L.x, L.y, L.w, L.h, 8);
@@ -699,6 +699,7 @@ G.INTERACT.window = function () {
   G.run(function* () {
     if (!G.S.flags.winIntro) {
       G.S.flags.winIntro = true;
+      for (var i = 0; i < G.TEXT.mirror.length; i++) yield G.narr(G.TEXT.mirror[i]);
       yield G.narr('윈스턴은 텔레스크린에 등을 돌린 채로 있었다. 그편이 더 안전했다. 물론 그도 잘 알고 있었다. 등조차 많은 것을 드러낼 수 있다는 것을.');
       yield G.narr('바깥은 닫힌 유리창 너머로 보아도 추워 보였다. 해가 비치고 하늘은 매섭도록 파랬지만, 포스터 말고는 어디에도 색이라고는 없는 듯했다.');
     }

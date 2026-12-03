@@ -386,7 +386,7 @@ G.findInteract = function () {
     if (pr.d.act.when && !pr.d.act.when.call(pr, pr.state())) return;
     var r = pr.actRect();
     if (G.pointIn(fx, fy, r) || G.pointIn(p.x, p.y - 3, r)) {
-      var cx = r.x + r.w / 2, cy = r.y + r.h / 2, d = Math.abs(cx - fx) + Math.abs(cy - fy);
+      var cx = r.x + r.w / 2, cy = r.y + r.h / 2, d = Math.abs(cx - fx) + Math.abs(cy - fy) - (pr.d.act.pri || 0);
       if (d < bd) { bd = d; best = pr; }
     }
   });

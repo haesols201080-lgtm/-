@@ -13,4 +13,5 @@ data/maps/flat.js
 data/maps/building.js
 story/objects.js
 story/chapters.js
+story/chapter1.js
 main.js

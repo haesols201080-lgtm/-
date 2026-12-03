@@ -1,9 +1,5 @@
 'use strict';
-G.CHAPTERS = {
-  p1c1: {
-    title: '제1부 제1장',
-    start: function () { G.enterMap('flat', 'door'); },
-    resume: function () { G.enterMap(G.S.map, [G.S.px, G.S.py, G.S.dir]); },
-  },
-};
+// Chapters register themselves here (story/chapter1.js, ...).  Each has
+// a title, start() for a new game and resume() for a loaded save.
+G.CHAPTERS = {};
 G.drawTitleScene = G.drawTitleScene || function (ctx) { G.rect(ctx, 0, 0, G.screen.W, G.screen.H, '#1b1a23'); };

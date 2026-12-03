@@ -671,3 +671,52 @@ o564«3:32»465o
 ......................
 ......................
 ......................
+
+# a little side table by the armchair, a tin ashtray on it
+@sprite side_table 14x18
+..aaaaaaaaaa..
+.affffffffffa.
+afee555eeeeeda
+afe57965eeeeda
+afe5~9~5eeeeda
+afee5555eeeeda
+afeeeeeeeeeeda
+addddddddddda.
+acccccccccccca
+aaaaaaaaaaaaaa
+.aea......ada.
+.aea......ada.
+.aea......ada.
+.ada......aca.
+.ada......aca.
+.aca......aca.
+.aaa......aaa.
+..............
+
+# a pile of old newspapers on the floor
+@sprite papers 16x10
+....RRRRRRRRR...
+..RRPPPPPPPPPR..
+.RPP5555P555PQR.
+RPPPPPPPPPPPPQR.
+RPP555P5555PPQRR
+RQPPPPPPPPPPQQRQ
+.RQQ55Q555QQQRQR
+.RRQQQQQQQQQRRR.
+..RRRRRRRRRRR...
+................
+
+# a tin wastepaper basket
+@sprite wastebasket 10x12
+.<<<<<<<<.
+<\9~P9~\\<
+<\~9P~9/\<
+<>\\\///><
+<>//\\//><
+<>/\\//\><
+<>//\\//><
+<>/\\//\><
+<>//\\//><
+.<>>>>>><.
+..<<<<<<..
+..........

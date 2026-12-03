@@ -184,7 +184,7 @@ G.defMap({
   warps: [
     { x: 1, y: 0, w: 2, h: 1, need: 'up', go: function () { G.stairs(+1); } },
     { x: 1, y: 9, w: 2, h: 1, need: 'down', go: function () { G.stairs(-1); } },
-    { x: 10, y: 2, w: 1, h: 1, to: 'flat', at: 'door', need: 'up', sfx: ['creak', { f: 150, dur: 0.5 }],
+    { x: 10, y: 3, w: 1, h: 1, to: 'flat', at: 'door', need: 'up', sfx: ['creak', { f: 150, dur: 0.5 }],
       when: function () { return G.S.flags.floor === 7; }, deny: function () {} },
   ],
   props: [
