@@ -12,6 +12,7 @@ G.world = {
 };
 
 // ------------------------------------------------------------------ map building
+G.RIM = { wall_cap: 1, wall_cap_s: 1 };
 G.buildMap = function (def) {
   var W = def.w, H = def.h, T = G.TILE;
   var m = { def: def, id: def.id, w: W, h: H, pw: W * T, ph: H * T, layers: {}, solid: new Uint8Array(W * H), surface: null };
@@ -483,6 +484,17 @@ G.drawWorld = function (ctx) {
   layer('ground');
   W.props.forEach(function (p) { if (p.layer === 'floor' && p.visible()) p.draw(ctx, cx, cy); });
   layer('walls');
+  // the top of a wall gets a lit rim and a dark edge wherever it meets open floor
+  var Lw = M.layers.walls, Lg = M.layers.ground;
+  for (var y = y0; y <= y1; y++) for (var x = x0; x <= x1; x++) {
+    var t = Lw[y * M.w + x]; if (!t || !G.RIM[t[0]]) continue;
+    var open = function (xx, yy) { return xx >= 0 && yy >= 0 && xx < M.w && yy < M.h && !Lw[yy * M.w + xx] && Lg[yy * M.w + xx]; };
+    var px = x * T - cx, py = y * T - cy;
+    if (open(x - 1, y)) { G.rect(ctx, px, py, 1, T, '#1b1a23'); G.rect(ctx, px + 1, py, 1, T, '#6f6e7a'); }
+    if (open(x + 1, y)) { G.rect(ctx, px + T - 1, py, 1, T, '#1b1a23'); G.rect(ctx, px + T - 2, py, 1, T, '#555462'); }
+    if (open(x, y - 1)) { G.rect(ctx, px, py, T, 1, '#1b1a23'); G.rect(ctx, px, py + 1, T, 1, '#6f6e7a'); }
+    if (open(x, y + 1) && t[0] === 'wall_cap') { G.rect(ctx, px, py + T - 1, T, 1, '#1b1a23'); G.rect(ctx, px, py + T - 2, T, 1, '#555462'); }
+  }
   W.props.forEach(function (p) { if (p.layer === 'wall' && p.visible()) p.draw(ctx, cx, cy); });
   var list = [];
   W.props.forEach(function (p) { if (p.layer === 'sort' && p.visible()) list.push(p); });

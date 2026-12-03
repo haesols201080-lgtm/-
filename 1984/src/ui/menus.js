@@ -91,7 +91,7 @@ G.Title.prototype.draw = function (ctx) {
   var a = Math.min(1, this.t / 1.5);
   ctx.save(); ctx.globalAlpha = a;
   G.draw(ctx, 'title_logo', lx, ly);
-  G.text(ctx, '조지 오웰 《1984》', S.W / 2, ly + 44, '#c9c4be', 'g9', '#0d0c12', 'center');
+  G.text(ctx, '조지 오웰 《1984》', S.W / 2, ly + 50, '#c9c4be', 'g9', '#0d0c12', 'center');
   ctx.restore();
   var it = this.options(), R = this.rects(it), self = this;
   if (this.t > 0.8) it.forEach(function (o, i) {
