@@ -24,6 +24,14 @@ G.REC = {
     ['k1', 'k7', 'J', 'k5', 'k3', 'k2'],
     [null, 'k5', 'k6', '', 'k7', null],
   ],
+  // and their builds: bl average, st heavy, nr narrow and bony, hn small and
+  // hunched.  The same hair over a different back is a different person.
+  BUILD: [
+    ['hn', 'st', 'nr', 'bl', 'st', 'bl'],
+    ['nr', 'bl', null, null, null, 'bl'],
+    ['st', 'bl', null, 'nr', 'hn', 'bl'],
+    [null, 'st', 'nr', null, 'hn', null],
+  ],
   // still on their feet round the chairs when Winston arrives
   STANDING: { '0,5': 1, '2,1': 1, '1,5': 1 },
   // Winston's own cubicle (west side, second bay down) and his chair
@@ -292,7 +300,8 @@ G.REC.makeCrowd = function () {
       }
       if (!who || who.length !== 2) return;          // Winston, O'Brien and the girl are placed by the scene
       var a = new G.Actor({ id: 'c' + r + k, x: fx, y: fy, dir: 'up', solid: false });
-      a.kind = who; a.row = r; a.seat = k;
+      var build = G.REC.BUILD[r][k];
+      a.kind = build && build !== 'bl' ? who + '_' + build : who; a.row = r; a.seat = k;
       if (G.REC.STANDING[key] && !F.hateOn) { a.y = fy + 7; a.standing = true; a.setPose([who + '_stand'], 1, true); }
       else { occ[key] = true; G.REC.idle(a); }
       list.push(a);

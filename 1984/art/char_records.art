@@ -1317,3 +1317,333 @@ mrqmqqqqqqpmpm
 @compose winston_hsit_r 24x32 anchor=12,31
   w_head_right 4 0
   bd_sit_bl 4 13
+
+# ======================================================================
+# The crowd is not one body.  Three more builds in the same Party overalls,
+# each with its own sitting pose and its own way of shouting:
+#   st  a heavy, soft-backed man; the thick neck sinks the head low
+#   nr  narrow and bony, shoulders no wider than the head
+#   hn  small and round-backed, the head sunk forward below the hump;
+#       he does not fling both arms up but shakes one fist
+# (bl, the average build, is the one drawn above.)  Which build sits in
+# which chair is G.REC.BUILD in records.js.
+# ======================================================================
+
+@sprite bd_sit_st 20x12
+......mmuttumm......
+..mmrrqnnnnnnqppmm..
+.mrrqqqqqqqqqqqqpnm.
+mrrqmqqqqqqqqqqmppnm
+mrqqmqqqqqpqqqqmppnm
+mrqqmqqqqqpqqqqmppnm
+mrqqmqqqqqpqqqqmppnm
+mqqqmqqqqqpqqqqmpnnm
+mqqmqqqqqqpqqqqqmpnm
+.mmqqqqqqqpqqqqqqmm.
+..mqqqqqqqpqqqqqqm..
+..mnnnnnnnnnnnnnnm..
+
+@sprite bd_up2_st 24x22
+.xxx................xxx.
+xsttx..............xsttx
+xtuux..............xtuux
+mrrpm..............mrqpm
+mrqpm..............mqqpm
+mrqpm..............mqqpm
+mrqpm..............mqqpm
+mrqpm..............mqqpm
+mrqqpm............mqqqpm
+.mrqqpm..........mqqqpm.
+.mrrqqpm........mqqqpnm.
+..mrrqqqmuttumqqqqppnm..
+..mrrqqqqnnnnqqqqqppnm..
+..mrqqqqqqqpqqqqqqqpnm..
+...mrqqqqqqpqqqqqqpnm...
+...mrqqqqqqpqqqqqqpnm...
+...mrqqqqqqpqqqqqqpnm...
+...mqqqqqqqpqqqqqqpnm...
+....mqqqqqqpqqqqqqpm....
+....mqqqqqqpqqqqqqpm....
+....mqqqqqqpqqqqqqqm....
+....mnnnnnnnnnnnnnnm....
+
+@sprite bd_up1_st 24x22
+....................xxx.
+...................xsttx
+...................xtuux
+...................mrqpm
+...................mqqpm
+...................mqqpm
+...................mqqpm
+...................mqqpm
+..................mqqqpm
+.................mqqqpm.
+................mqqqpnm.
+...mmrrqmuttumqqmqqpnm..
+..mrrqqqqnnnnqqqqqppnm..
+.mrrqmqqqqqpqqqqqqpnm...
+.mrqqmqqqqqpqqqqqpnm....
+.mrqqmqqqqqpqqqqqpnm....
+.mrqqmqqqqqpqqqqqpnm....
+.mqqqmqqqqqpqqqqqpnm....
+.mqqmqqqqqqpqqqqqqpm....
+..mmmqqqqqqpqqqqqqpm....
+....mqqqqqqpqqqqqqqm....
+....mnnnnnnnnnnnnnnm....
+
+@sprite bd_sit_nr 12x12
+..mmuttumm..
+.mrqnnnnqpm.
+mrqqqqqqqqpm
+mrmqqqpqqmpm
+mrmqqqpqqmpm
+mqmqqqpqqmpm
+mqmqqqpqqmnm
+mqmqqqpqqmnm
+mqmqqqpqqmnm
+.mmqqqpqqmm.
+..mqqqpqqm..
+..mnnnnnnm..
+
+@sprite bd_up2_nr 24x22
+..xx................xx..
+.xstx..............xstx.
+.xtux..............xtux.
+.mrpm..............mrpm.
+.mrpm..............mqpm.
+.mrqm..............mqpm.
+.mrqm..............mqpm.
+.mrqm..............mqpm.
+.mrqm..............mqpm.
+..mrqm............mqpm..
+...mrqm..........mqpm...
+....mrqm........mqpm....
+.....mrqm......mqpm.....
+......mrqmuttumqpm......
+......mrqqnnnnqqpm......
+......mrqqqqpqqqpm......
+......mrqqqqpqqqpm......
+......mqqqqqpqqqpm......
+.......mqqqqpqqqm.......
+.......mqqqqpqqqm.......
+.......mqqqqpqqqm.......
+.......mnnnnnnnnm.......
+
+@sprite bd_up1_nr 24x22
+....................xx..
+...................xstx.
+...................xtux.
+...................mrpm.
+...................mqpm.
+...................mqpm.
+...................mqpm.
+...................mqpm.
+...................mqpm.
+..................mqpm..
+.................mqpm...
+................mqpm....
+...............mqpm.....
+......mmrmuttumqpm......
+.....mrmqqnnnnqqpm......
+.....mrmqqqqpqqqpm......
+.....mqmqqqqpqqqpm......
+.....mqmqqqqpqqqpm......
+.....mqmmqqqpqqqm.......
+......mmmqqqpqqqm.......
+.......mqqqqpqqqm.......
+.......mnnnnnnnnm.......
+
+@sprite bd_sit_hn 14x12
+...mmmmmmmm...
+..mrrqqqqqpm..
+.mrrqqqqqqqpm.
+mrrqqqqqqqqqpm
+mrqmqqqqqqmpnm
+mrqmqqqpqqmpnm
+mqqmqqqpqqmpnm
+mqqmqqqpqqmnnm
+.mmqqqqpqqqmm.
+..mqqqqpqqqm..
+..mqqqqpqqqm..
+..mnnnnnnnnm..
+
+@sprite bd_up1_hn 24x22
+........................
+........................
+........................
+.................xx.....
+................xstx....
+................xtux....
+................mrpm....
+................mqpm....
+................mqpm....
+...............mqpm.....
+........mmmmmmmqqpm.....
+......mmrrqqqqmqpm......
+......mrrqqqqqqqpm......
+.....mrrqqqqqqqqqpm.....
+.....mrqmqqqqqqpm.......
+.....mrqmqqqpqqpm.......
+.....mqqmqqqpqqpm.......
+.....mqqmqqqpqqpm.......
+......mmqqqqpqqpm.......
+.......mqqqqpqqqm.......
+.......mqqqqpqqqm.......
+.......mnnnnnnnnm.......
+
+@sprite bd_up2_hn 24x22
+........................
+.................xx.....
+................xstx....
+................xtux....
+................mrpm....
+................mqpm....
+................mqpm....
+................mqpm....
+................mqpm....
+...............mqpm.....
+........mmmmmmmqqpm.....
+......mmrrqqqqmqpm......
+......mrrqqqqqqqpm......
+.....mrrqqqqqqqqqpm.....
+.....mrqmqqqqqqpm.......
+.....mrqmqqqpqqpm.......
+.....mqqmqqqpqqpm.......
+.....mqqmqqqpqqpm.......
+......mmqqqqpqqpm.......
+.......mqqqqpqqqm.......
+.......mqqqqpqqqm.......
+.......mnnnnnnnnm.......
+
+@compose k5_hn_hsit_0 24x32 anchor=12,31
+  k5_head_bk 4 3
+  bd_sit_hn 5 13
+@compose k5_hn_hsit_1 24x32 anchor=12,31
+  k5_head_bk 4 4
+  bd_sit_hn 5 13
+@compose k5_hn_shout_0 24x32 anchor=12,31
+  k5_head_bk 4 3
+  bd_up1_hn 0 3
+@compose k5_hn_shout_1 24x32 anchor=12,31
+  k5_head_bk 4 3
+  bd_up2_hn 0 3
+@compose k6_st_hsit_0 24x32 anchor=12,31
+  bd_sit_st 2 13
+  k6_head_bk 4 2
+@compose k6_st_hsit_1 24x32 anchor=12,31
+  bd_sit_st 2 13
+  k6_head_bk 4 3
+@compose k6_st_shout_0 24x32 anchor=12,31
+  bd_up1_st 0 3
+  k6_head_bk 4 2
+@compose k6_st_shout_1 24x32 anchor=12,31
+  bd_up2_st 0 2
+  k6_head_bk 4 1
+@compose k3_nr_hsit_0 24x32 anchor=12,31
+  bd_sit_nr 6 13
+  k3_head_bk 4 1
+@compose k3_nr_hsit_1 24x32 anchor=12,31
+  bd_sit_nr 6 13
+  k3_head_bk 4 2
+@compose k3_nr_shout_0 24x32 anchor=12,31
+  bd_up1_nr 0 3
+  k3_head_bk 4 1
+@compose k3_nr_shout_1 24x32 anchor=12,31
+  bd_up2_nr 0 2
+  k3_head_bk 4 0
+@compose k2_st_hsit_0 24x32 anchor=12,31
+  bd_sit_st 2 13
+  k2_head_bk 4 2
+@compose k2_st_hsit_1 24x32 anchor=12,31
+  bd_sit_st 2 13
+  k2_head_bk 4 3
+@compose k2_st_shout_0 24x32 anchor=12,31
+  bd_up1_st 0 3
+  k2_head_bk 4 2
+@compose k2_st_shout_1 24x32 anchor=12,31
+  bd_up2_st 0 2
+  k2_head_bk 4 1
+@compose k2_nr_hsit_0 24x32 anchor=12,31
+  bd_sit_nr 6 13
+  k2_head_bk 4 1
+@compose k2_nr_hsit_1 24x32 anchor=12,31
+  bd_sit_nr 6 13
+  k2_head_bk 4 2
+@compose k2_nr_shout_0 24x32 anchor=12,31
+  bd_up1_nr 0 3
+  k2_head_bk 4 1
+@compose k2_nr_shout_1 24x32 anchor=12,31
+  bd_up2_nr 0 2
+  k2_head_bk 4 0
+@compose k1_st_hsit_0 24x32 anchor=12,31
+  bd_sit_st 2 13
+  k1_head_bk 4 2
+@compose k1_st_hsit_1 24x32 anchor=12,31
+  bd_sit_st 2 13
+  k1_head_bk 4 3
+@compose k1_st_shout_0 24x32 anchor=12,31
+  bd_up1_st 0 3
+  k1_head_bk 4 2
+@compose k1_st_shout_1 24x32 anchor=12,31
+  bd_up2_st 0 2
+  k1_head_bk 4 1
+@compose k5_nr_hsit_0 24x32 anchor=12,31
+  bd_sit_nr 6 13
+  k5_head_bk 4 1
+@compose k5_nr_hsit_1 24x32 anchor=12,31
+  bd_sit_nr 6 13
+  k5_head_bk 4 2
+@compose k5_nr_shout_0 24x32 anchor=12,31
+  bd_up1_nr 0 3
+  k5_head_bk 4 1
+@compose k5_nr_shout_1 24x32 anchor=12,31
+  bd_up2_nr 0 2
+  k5_head_bk 4 0
+@compose k3_hn_hsit_0 24x32 anchor=12,31
+  k3_head_bk 4 3
+  bd_sit_hn 5 13
+@compose k3_hn_hsit_1 24x32 anchor=12,31
+  k3_head_bk 4 4
+  bd_sit_hn 5 13
+@compose k3_hn_shout_0 24x32 anchor=12,31
+  k3_head_bk 4 3
+  bd_up1_hn 0 3
+@compose k3_hn_shout_1 24x32 anchor=12,31
+  k3_head_bk 4 3
+  bd_up2_hn 0 3
+@compose k5_st_hsit_0 24x32 anchor=12,31
+  bd_sit_st 2 13
+  k5_head_bk 4 2
+@compose k5_st_hsit_1 24x32 anchor=12,31
+  bd_sit_st 2 13
+  k5_head_bk 4 3
+@compose k5_st_shout_0 24x32 anchor=12,31
+  bd_up1_st 0 3
+  k5_head_bk 4 2
+@compose k5_st_shout_1 24x32 anchor=12,31
+  bd_up2_st 0 2
+  k5_head_bk 4 1
+@compose k6_nr_hsit_0 24x32 anchor=12,31
+  bd_sit_nr 6 13
+  k6_head_bk 4 1
+@compose k6_nr_hsit_1 24x32 anchor=12,31
+  bd_sit_nr 6 13
+  k6_head_bk 4 2
+@compose k6_nr_shout_0 24x32 anchor=12,31
+  bd_up1_nr 0 3
+  k6_head_bk 4 1
+@compose k6_nr_shout_1 24x32 anchor=12,31
+  bd_up2_nr 0 2
+  k6_head_bk 4 0
+@compose k7_hn_hsit_0 24x32 anchor=12,31
+  k7_head_bk 4 3
+  bd_sit_hn 5 13
+@compose k7_hn_hsit_1 24x32 anchor=12,31
+  k7_head_bk 4 4
+  bd_sit_hn 5 13
+@compose k7_hn_shout_0 24x32 anchor=12,31
+  k7_head_bk 4 3
+  bd_up1_hn 0 3
+@compose k7_hn_shout_1 24x32 anchor=12,31
+  k7_head_bk 4 3
+  bd_up2_hn 0 3
