@@ -31,8 +31,17 @@ G.defMap({
     'W': 'vm_wall', 'N': 'vm_win', 'C': 'vm_win_card', 'B': 'vm_base',
     '1': 'vm_door_tl', '2': 'vm_door_tr', '3': 'vm_door_bl', '4': 'vm_door_br',
     'H': 'hd_top', 'h': 'hd_bot', 'j': 'hd_gap_t', 'J': 'hd_gap_b', 'g': 'gw_wall', 'G': 'gw_lean', 'x': 'gw_end',
-    'c': 'bs_dirt_b', 'p': 'pave_a', 'q': 'pave_b', 'S': 'vm_step', 'n': 'kerb_n', 'u': 'kerb_s',
-    'o': 'road_a', 'O': 'road_b', '0': 'road_hole', 'b': 'bs_dirt', 'y': 'rub_a', 'Y': 'rub_b',
+    'c': 'bs_dirt_b', 'S': 'vm_step', 'b': 'bs_dirt', 'y': 'rub_a', 'Y': 'rub_b',
+    // York stone flags in courses: cool grey and buff slabs (start, middle,
+    // end, short), cracked and stained ones, coal-hole covers
+    '[': 'yf_c_s', '=': 'yf_c_m', ']': 'yf_c_e', '#': 'yf_c_se', '%': 'yf_c_k', '~': 'yf_c_st', '*': 'yf_coal',
+    '(': 'yf_w_s', '-': 'yf_w_m', ')': 'yf_w_e', '@': 'yf_w_se', '&': 'yf_w_k',
+    // granite kerbs and setts gutters with drains; worn tarmac, tar patches,
+    // sealed cracks, setts showing through, a manhole, potholes
+    'n': 'kb_n', 'm': 'kb_n_drain', 'u': 'kb_s', 'U': 'kb_s_drain',
+    'o': 'rd_a', 'O': 'rd_seam', 't': 'rd_patch', 'T': 'rd_setts', 'M': 'rd_mh', '0': 'road_hole',
+    // house windows with the war's blast tape still on the glass
+    'Q': 'sb_win_t_tape', 'L': 'sb_win_b_tape',
   },
   layers: {
     //       House A   gap  House B Victory Mansions alley  huts patch  House D
@@ -40,8 +49,8 @@ G.defMap({
       'RRRRrRRRRR' + '.....' + 'IRIII' + 'WNWNWCWNWNWNWCWN' + '...' + '............' + 'IIRRRRRII',
       'RRRRRRRRrR' + '.....' + 'IIIRI' + 'WWWWWWWWWWWWWWWW' + '...' + 'gGggggxgGggg' + 'IIRRrRRII',
       'EEEEEEEEEE' + '.....' + 'eeeee' + 'WNWNWNWNWNWCWNWN' + '...' + '............' + 'eeEEEEEee',
-      'AwAAwAAwA|' + '.....' + 'AkAkA' + 'WWWWWWWWWWWWWWWW' + 'gGx' + '............' + 'AkAAwAAw|',
-      'AvAAvAAvA|' + '.....' + 'AKAKA' + 'WCWNWNWNWNWNWNWN' + '...' + '............' + 'AKAAvAAv|',
+      'AwAAQAAwA|' + '.....' + 'AkAkA' + 'WWWWWWWWWWWWWWWW' + 'gGx' + '............' + 'AkAAwAAQ|',
+      'AvAALAAvA|' + '.....' + 'AKAKA' + 'WCWNWNWNWNWNWNWN' + '...' + '............' + 'AKAAvAAL|',
       'AAaAwAAwA|' + '.....' + 'AAAwA' + 'WWWWWWWWWWWWWWWW' + '...' + '............' + 'AwAAAaAA|',
       'ADAAvAAvA|' + '.....' + 'ADAvA' + 'WNWNWNW12NWNWNWW' + '...' + '............' + 'AvAADAAw|',
       'PdPPPPPPPP' + '.....' + 'PdPPP' + 'BBBBBBB34BBBBBBB' + '...' + '............' + 'PPPPdPPv|',
@@ -73,17 +82,17 @@ G.defMap({
       'cbbbbbbbbb' + 'bbbbb' + 'bbbcb' + 'bbbbbbbbbbcbbbbb' + 'bbb' + 'bbcbbbbbbbbb' + 'bbbbbbbbb',
       'bbbbcbbbbb' + 'bbbbb' + 'bbbbb' + 'bbbcbbbbbbbbbbcb' + 'bbb' + 'bbbbbbcbbbbb' + 'bbcbbbbbb',
       'bbbbbbbbcb' + 'bbbbc' + 'cbbbb' + 'bbbbbbbcbbbbbbbb' + 'bbb' + 'bbbbbbbbbbbb' + 'bbbbbbcbb',
-      'pqppqpppqp' + 'ppqpp' + 'qppqp' + 'pppqpppSSppqpppq' + 'ppq' + 'ppqpppqppqpp' + 'qppqpppqp',
-      'ppqpppqppqpppqppqpppqppqppqpppqppqpppqppqpppqppqpppqppqpppqp',
-      'qpppqppqpppqppqpppqppqpppqpppqppqpppqppqpppqppqpppqppqpppqpp',
-      'nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn',
-      'oooOooooooooOooooooooooo0oooooooOooooooooooooOooooooooooOooo',
-      'oOooooooo0ooooooOoooooooooooooOooooooooooooOoooooo0ooooooooo',
-      'ooooooOoooooooooooooOoooooooooooooooOoooooooooooooooooOooooo',
-      'uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu',
-      'pqpppqppqpppqppqpppqppqpppqppqpppqppqpppqppqpppqppqpppqppqpp',
-      'ppqpppqppqpppqppqpppqppqppqpppqppqpppqppqpppqppqpppqppqpppqp',
-      'pppqppqpppqppqbppqppqpbpqppqpppqppqpppqppqpppqppqpppqppqpppq',
+      '[=]*[]#[=](-)[][]*()[==](-)SS(-)[=]#[%](-)(--)[=]#@[]*[=]*[]',
+      '=]#(-)[==](--)[]@[=]#(&)[==][%]#(-)[][=](-)[~]#(--)[][][=]()',
+      '[=](--)[%]#(-)[=]@[==](-)[][~](--)#[=](&)[][==]@(-)[%]#(-)()',
+      'nnnnnnmnnnnnnnnnnnnnnnnnnmnnnnnnnnnnnnnnnnnnnmnnnnnnnnnnnnnn',
+      'oooOooooooootooooooooooooo0oooooMoooooooooooooOooooooooooToo',
+      'oOoooooooo0ooooooOoooooTTooooooooooooooooooOoooooooo0oootooo',
+      'ooooootooooooooooooooOooooooooooooooOoooooooooooooooooooOooo',
+      'uuuuuuuuuuUuuuuuuuuuuuuuuuuuuuuuuUuuuuuuuuuuuuuuuuuuUuuuuuuu',
+      '(-)[==]#(--)[][%](-)[=]@[==](-)#[][=](&)[==]#(-)[][=](--)[=]',
+      '=](-)[=]#[~](--)[][=](-)#[==][%](-)[]@[=](--)[]#(-)[=][](-)#',
+      '[=](-)[==](--)b[][=]()b#[==](-)[=](--)[][=]#(-)[][=]()(-)[=]',
       'bcbbbbbbbbbbcbbbbbbbbbbcbbbbbbbbbbcbbbbbbbbbbcbbbbbbbbbbcbbb',
       'bbbbbccbbbbbbbbbcbbbbbbbbbbbbbbbbbbbcbcbbbbbbbbbbcbbbbcbbbbb',
       'bbbbbbbbbbbbbbbbbbbbcbbbbbbbbbbbbbbbbbbbbbcbbbbbbbbbbcbbbbbb',
@@ -153,11 +162,30 @@ G.defMap({
     { id: 'wp_a', spr: 'wposter', x: 72, y: 94, layer: 'wall' },
     { id: 'wp_b', spr: 'wposter', x: 288, y: 92, layer: 'wall' },
     { id: 'wp_c', spr: 'wposter', x: 930, y: 96, layer: 'wall' },
-    // street furniture
-    { id: 'lamp_a', spr: 'lamp', x: 108, y: 98, foot: [3, 42, 5, 4] },
-    { id: 'lamp_b', spr: 'lamp', x: 532, y: 98, foot: [3, 42, 5, 4] },
-    { id: 'lamp_c', spr: 'lamp', x: 300, y: 222, foot: [3, 42, 5, 4] },
-    { id: 'lamp_d', spr: 'lamp', x: 760, y: 222, foot: [3, 42, 5, 4] },
+    // street furniture of the time [보충]: cast-iron gas lamps (the white
+    // bands painted round their bases for the blackout never scrubbed off),
+    // a pillar box at the kerb, the air-raid shelter board, litter
+    { id: 'lamp_a', spr: 'gaslamp', x: 105, y: 92, foot: [4, 47, 8, 4], act: { fn: 'look', at: [2, 36, 12, 16] },
+      look: '가스등. 기둥 밑동에 등화관제 때 칠한 흰 띠가 아직 남아 있다.' },
+    { id: 'lamp_b', spr: 'gaslamp', x: 529, y: 92, foot: [4, 47, 8, 4] },
+    { id: 'lamp_c', spr: 'gaslamp', x: 297, y: 216, foot: [4, 47, 8, 4] },
+    { id: 'lamp_d', spr: 'gaslamp', x: 757, y: 216, foot: [4, 47, 8, 4] },
+    { id: 'pillarbox', spr: 'pillarbox', x: 262, y: 148, foot: [1, 20, 10, 4], act: { fn: 'look', at: [0, 4, 12, 20] },
+      look: '빨간 원통형 우체통. 페인트가 바래 벽돌색이 되었다. 수거 시각을 적은 판은 비어 있다.' },
+    { id: 'shelter', spr: 'shelter_sign', x: 538, y: 112, layer: 'top', act: { fn: 'look', at: [-8, 20, 42, 30] },
+      look: '가스등 기둥에 볼트로 박힌 공습 대피소 표지. 화살표는 길 동쪽 끝을 가리킨다.',
+      overlay: function (ctx, x, y) { G.text(ctx, '대피소', x + 17, y, '#1b1a23', 'g9', null, 'center'); } },
+    { id: 'litter1', spr: 'litter_paper', x: 150, y: 168, layer: 'floor' },
+    { id: 'litter2', spr: 'litter_butt', x: 384, y: 172, layer: 'floor' },
+    { id: 'litter3', spr: 'litter_paper', x: 566, y: 252, layer: 'floor', flip: true },
+    { id: 'litter4', spr: 'litter_butt', x: 650, y: 166, layer: 'floor' },
+    { id: 'litter5', spr: 'litter_paper', x: 470, y: 186, layer: 'floor' },
+    // the proles' life by the huts: a costermonger's barrow left in the alley
+    // mouth, washing on a line flapping in the wind
+    { id: 'barrow', spr: 'barrow', x: 582, y: 104, foot: [4, 9, 26, 4], act: { fn: 'look', at: [0, 0, 32, 20] },
+      look: '프롤 행상의 손수레. 양배추 몇 통과 감자 자루 하나가 실려 있다.' },
+    { id: 'washline', spr: 'washline_0', x: 768, y: 26, layer: 'wall',
+      frame: function () { return 'washline_' + (Math.floor(G.t * 2.2 + Math.sin(G.t * 0.7)) % 2 ? 1 : 0); } },
     // the hoarding round the bomb site, a poster torn at one corner
     { id: 'hoarding', spr: 'pan_hoard', x: 132, y: 294, layer: 'wall', act: { fn: 'look', at: [0, -12, 40, 16] }, look: G.TEXT.ingsoc[0],
       overlay: function (ctx, x, y) {
@@ -194,7 +222,7 @@ G.defMap({
     // smoke from the huts' stove-pipes
     if (!this._s || G.t > this._s) {
       this._s = G.t + 0.7;
-      [[669, 36], [714, 58]].forEach(function (o, i) {
+      [[669, 36], [714, 58], [47, -2], [127, 0], [879, -1]].forEach(function (o, i) {
         W.particles.push({ x: o[0], y: o[1], t: 0, life: 2.6, k: i,
           update: function (q, dt) { q.y -= 9 * dt; q.x += 7 * dt; },
           draw: function (ctx, q, cx, cy) { var a = Math.max(0, 0.5 - q.t / 5.2); ctx.globalAlpha = a; G.rect(ctx, Math.round(q.x - cx), Math.round(q.y - cy), 2 + Math.floor(q.t), 2 + Math.floor(q.t), '#8c8a93'); ctx.globalAlpha = 1; } });
