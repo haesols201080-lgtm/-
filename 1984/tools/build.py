@@ -22,50 +22,55 @@ ASSETS = os.path.join(ROOT, 'assets')
 # One master palette shared by every asset so that light, material and
 # colour stay consistent across the whole game.  '.' is transparent.
 PALETTE = {
-    # cool neutral greys: outline -> ash -> discoloured white
-    '0': '#0d0c12', '1': '#1b1a23', '2': '#2b2a35', '3': '#3e3d4a', '4': '#555462',
-    '5': '#6f6e7a', '6': '#8c8a93', '7': '#aaa7aa', '8': '#c9c4be', '9': '#e4ddd0',
-    '~': '#f6f3ea',
+    # Airstrip One in April: cold clear light, soot on everything, colours
+    # gone dull -- "no colour in anything, except the posters" (I.1).  The
+    # ramps still shift in hue (shadows cool, lights a little warm) so the
+    # dullness has depth; strong colour is kept for the Party: its red, the
+    # blue of the overalls, the green-white of the telescreens.
+    # neutral greys, cool in shadow, warm-grey in light
+    '0': '#15131c', '1': '#221f2b', '2': '#312d3b', '3': '#423e4b', '4': '#55515c',
+    '5': '#6a666f', '6': '#817d83', '7': '#9b9697', '8': '#b8b2ae', '9': '#d3ccc3',
+    '~': '#ebe5da',
     # sooty red-brown brick
-    'g': '#2a1517', 'h': '#43201e', 'i': '#5e2f27', 'j': '#7a4033', 'k': '#955a45',
-    # yellow-grey London stock brick / stucco / sandy
-    'C': '#3b3428', 'D': '#5b5140', 'E': '#7f7259', 'F': '#a39476', 'G': '#c4b591',
+    'g': '#2e1a1c', 'h': '#482622', 'i': '#643429', 'j': '#7f4635', 'k': '#9a5d47',
+    # London stock brick / stucco / sand, dulled
+    'C': '#3a332b', 'D': '#564c3e', 'E': '#756751', 'F': '#978669', 'G': '#b8a684',
     # wood
-    'a': '#22160f', 'b': '#3a2618', 'c': '#553822', 'd': '#714d2f', 'e': '#8f683f', 'f': '#b08955',
+    'a': '#241812', 'b': '#3a281c', 'c': '#553a27', 'd': '#714f34', 'e': '#8c6743', 'f': '#a88458',
     # Party blue overalls
-    'm': '#19213a', 'n': '#263457', 'p': '#364b76', 'q': '#4f6a98', 'r': '#7590bd',
+    'm': '#1c2340', 'n': '#2a3660', 'p': '#3a4d83', 'q': '#5268a3', 'r': '#7a8fc2',
     # skin
-    's': '#f0cfae', 't': '#d9a882', 'u': '#b47d5f', 'v': '#83533f', 'x': '#5a3529', 'y': '#cf8670',
-    # murky greens
-    'z': '#18221a', 'A': '#283a27', 'B': '#3f5634', 'H': '#5e7745', 'J': '#869c63',
+    's': '#efcfae', 't': '#d6a582', 'u': '#b07a5e', 'v': '#7d5040', 'x': '#50322a', 'y': '#c98670',
+    # greens, sooty olive and sage
+    'z': '#1c241f', 'A': '#2b3a2e', 'B': '#3f523b', 'H': '#5a6e4b', 'J': '#7d8f63',
     # paper
-    'P': '#e9dcb8', 'Q': '#d2c094', 'R': '#ad9a6e',
-    # reds
-    'S': '#3b0d12', 'T': '#66161b', 'U': '#93231f', 'V': '#c23a2a', 'X': '#e06a4a',
-    # pink / purple (willow-herb, flushed faces)
-    'L': '#5b2448', 'M': '#8e3f6e', 'N': '#c46c98',
-    # sky / glass blues
-    'Y': '#17304d', 'Z': '#24507a', '$': '#3f7aa8', '%': '#7fb1d6', '&': '#c2dff0',
+    'P': '#e6dbbd', 'Q': '#cdbd98', 'R': '#a69572',
+    # Party red
+    'S': '#3d0e14', 'T': '#6a1519', 'U': '#9c1f20', 'V': '#c8322a', 'X': '#e2604a',
+    # pink / purple (willow-herb, flushed faces), muted
+    'L': '#573047', 'M': '#87506f', 'N': '#b77896',
+    # the harsh blue sky, in glass
+    'Y': '#1a2b45', 'Z': '#284870', '$': '#3f6d9c', '%': '#74a0c8', '&': '#b8d4e8',
     # glass grey-green
-    '*': '#5b7478', '+': '#8aa5a6', '=': '#bcd2cf',
+    '*': '#566e72', '+': '#86a0a0', '=': '#b8ccc8',
     # fair hair
     '#': '#7b6439', '^': '#b39b62', "'": '#dcc78e',
     # metal
-    '<': '#2f3a44', '>': '#4c5c68', '/': '#7a8c97', '\\': '#aebcc3',
+    '<': '#2b3540', '>': '#475663', '/': '#74858f', '\\': '#a8b6bc',
     # brass
-    '(': '#6b4f1e', ')': '#a8812f', '[': '#e0c060',
+    '(': '#6b4f1e', ')': '#a8812f', '[': '#dcbc5e',
     # warm light
-    ']': '#f2a84a', '{': '#ffd98a',
+    ']': '#e9a24c', '{': '#f8d58e',
     # telescreen phosphor
-    ':': '#8fa59c', ';': '#c9dcd2', '}': '#e8f2ea',
+    ':': '#7fa79a', ';': '#bfdccf', '}': '#e3f2ea',
     # extra darks for hair / ink
-    ',': '#2c1a14', '-': '#141b2e', '_': '#4a1a2a',
+    ',': '#2a1b16', '-': '#141a2b', '_': '#44192a',
     # flesh in shadow / lips
-    '`': '#9c5a4a', '|': '#e2b48e',
-    # dull olive drab (Eurasian uniform, tarpaulin)
-    '?': '#4c4a2c', '!': '#6d6a40',
+    '`': '#94594a', '|': '#dcb08e',
+    # olive drab (Eurasian uniform, tarpaulin)
+    '?': '#4a482e', '!': '#6a673f',
     # ink blue-black
-    '"': '#1e2a44',
+    '"': '#1d2840',
 }
 
 def hex2rgba(h):
@@ -75,8 +80,8 @@ def hex2rgba(h):
 PAL_RGBA = {k: hex2rgba(v) for k, v in PALETTE.items()}
 PAL_RGBA['.'] = (0, 0, 0, 0)
 # translucent inks for hand-placed shadows and glints
-PAL_RGBA['o'] = (13, 12, 18, 80)     # soft shadow
-PAL_RGBA['O'] = (13, 12, 18, 150)    # deep shadow
+PAL_RGBA['o'] = (20, 16, 34, 85)     # soft shadow, cool
+PAL_RGBA['O'] = (20, 16, 34, 150)    # deep shadow
 PAL_RGBA['W'] = (255, 250, 235, 90)  # glint / light
 
 class ArtError(Exception):

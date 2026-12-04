@@ -99,7 +99,7 @@ G.Title.prototype.draw = function (ctx) {
     G.panel(ctx, sel ? 'ui_sel' : 'ui_btn', r.x, r.y, r.w, r.h, 4);
     G.text(ctx, o.t, r.x + r.w / 2, r.y + 2, o.disabled ? '#555462' : sel ? '#ffd98a' : '#c9c4be', 'g11', '#0d0c12', 'center');
   });
-  G.text(ctx, 'v' + G.VERSION + ' · 원작 1949 · 제1부 제1장', S.W - 4, S.H - 12, '#555462', 'g9', null, 'right');
+  G.text(ctx, 'v' + G.VERSION + ' · 제1부 제1장', S.W - 4, S.H - 12, '#555462', 'g9', null, 'right');
 };
 
 // ------------------------------------------------------------------ pause menu

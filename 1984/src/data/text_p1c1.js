@@ -12,6 +12,11 @@ Object.assign(G.TEXT, {
   ],
   streetPoster: '검은 콧수염의 얼굴이 길목마다 내려다보고 있었다. 빅 브라더가 당신을 지켜보고 있다, 하고 그 아래 글귀가 말했다.',
   streetRubble: ['폭격 터. 회반죽 먼지가 공중에 소용돌이치고, 잔해 더미 위로 분홍바늘꽃이 어지러이 자라 있었다.'],
+  // [보충] the bombed site's remains, looked at
+  bsCellar: '지붕도 마루도 없이 하늘로 열린 지하실. 바닥에 빗물이 고여 있다.',
+  bsRuin: '앞벽 한 조각이 아직 서 있다. 안쪽에는 빛바랜 벽지가 붙어 있고, 창이 있던 구멍으로 길 쪽 판자 울타리가 보인다.',
+  bsBath: '뒤집힌 욕조. 누군가의 집 이층에 있던 것이다.',
+  bsHall: '현관 바닥의 무늬 타일이 아직 깔려 있다. 집은 없고 현관만 남았다.',
   streetShores: '옆면을 통나무 버팀목으로 받쳐 놓은 집. 창문은 마분지로 막혀 있었다.',
   // canon: "places where the bombs had cleared a larger patch and there had sprung up sordid colonies of wooden dwellings like chicken-houses"
   streetHuts: '폭탄이 더 넓게 쓸어 낸 자리에는 닭장 같은 나무 판잣집들이 지저분하게 무리 지어 들어서 있었다.',

@@ -627,7 +627,7 @@ G.drawWorld = function (ctx) {
   layer('ground');
   W.props.forEach(function (p) { if (p.layer === 'floor' && p.visible()) p.draw(ctx, cx, cy); });
   // cast shadows lying on the ground (hand-placed per map, by the sun's place)
-  if (M.def.shade) M.def.shade.forEach(function (r) { ctx.globalAlpha = r[4]; G.rect(ctx, Math.round(r[0] - cx), Math.round(r[1] - cy), r[2], r[3], '#0d0c12'); });
+  if (M.def.shade) M.def.shade.forEach(function (r) { ctx.globalAlpha = r[4]; G.rect(ctx, Math.round(r[0] - cx), Math.round(r[1] - cy), r[2], r[3], '#141026'); });
   ctx.globalAlpha = 1;
   // where a tap sent the feet: a small mark on the floor that fades
   var tm = W.tapMark;
@@ -665,6 +665,7 @@ G.drawWorld = function (ctx) {
   W.particles.forEach(function (q) { if (q.draw) q.draw(ctx, q, cx, cy); });
   G.drawLighting(ctx, cx, cy);
   if (M.def.drawFront) M.def.drawFront(ctx, cx, cy);
+  if (M.def.grade) G.gradeWorld(ctx, M.def.grade, cx, cy);
   // interaction marker
   if (G.state === 'world' && !G.cutscene && !W.transit && G.ui.stack.length === 0) {
     var it = G.findInteract();
@@ -682,6 +683,36 @@ G.drawWorld = function (ctx) {
     var cur = can ? 'pointer' : 'default';
     if (G.screen.canvas.style.cursor !== cur) G.screen.canvas.style.cursor = cur;
   }
+};
+
+// ------------------------------------------------------------------ grade
+// Out of doors "there seemed to be no colour in anything, except the posters
+// that were plastered everywhere" (I.1): the scene is drained of colour and
+// the posters (props marked vivid) are put back over it at full strength.
+G.gradeWorld = function (ctx, g, cx, cy) {
+  if (!('filter' in ctx)) return;
+  var S = G.screen, c = G._gradeCanvas || (G._gradeCanvas = document.createElement('canvas'));
+  if (c.width !== S.W || c.height !== S.H) { c.width = S.W; c.height = S.H; }
+  var x = c.getContext('2d');
+  x.globalCompositeOperation = 'copy'; x.drawImage(ctx.canvas, 0, 0, S.W, S.H, 0, 0, S.W, S.H);
+  ctx.save();
+  ctx.filter = 'saturate(' + (g.sat === undefined ? 0.3 : g.sat) + ') contrast(' + (g.con || 1) + ') brightness(' + (g.bri || 1) + ')';
+  ctx.globalCompositeOperation = 'copy';
+  ctx.drawImage(c, 0, 0);
+  ctx.restore();
+  var V = G.world.props.filter(function (p) { return p.d.vivid && p.visible(); });
+  V.forEach(function (p) { p.draw(ctx, cx, cy); });
+  // whatever stands in front of a poster is put back over it, still grey
+  var box = function (o) { return o instanceof G.Actor ? { x: o.x - 12, y: o.y - 36, w: 24, h: 38 } : { x: o.x, y: o.y, w: o.w, h: o.h }; };
+  var front = [];
+  G.world.props.forEach(function (p) { if (p.layer === 'sort' && !p.d.vivid && p.visible()) front.push(p); });
+  G.world.actors.forEach(function (a) { if (a.visible) front.push(a); });
+  front = front.filter(function (o) { var b = box(o); return V.some(function (p) { return G.rectsOverlap(b, box(p)); }); });
+  if (!front.length) return;
+  front.sort(function (a, b) { return a.sortY() - b.sortY(); });
+  ctx.save(); ctx.filter = 'saturate(' + (g.sat === undefined ? 0.3 : g.sat) + ') contrast(' + (g.con || 1) + ')';
+  front.forEach(function (o) { o.draw(ctx, cx, cy); });
+  ctx.restore();
 };
 
 // ------------------------------------------------------------------ lighting

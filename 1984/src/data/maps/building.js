@@ -6,12 +6,16 @@
 // seen from Winston's window)
 G.drawPosterSmall = function (ctx, x, y, wx) {
   G.panel(ctx, 'poster_frame', x, y, 44, 46, 6);
-  G.drawPart(ctx, 'bb_face', 0, 0, 40, 41, x + 2, y + 3, 40, 41);
+  G.drawPart(ctx, 'bb_face', 0, 2, 40, 34, x + 2, y + 2, 40, 34);
   var d = G.player ? G.player.x - (wx + 22) : 0, k = d < -28 ? 0 : d > 28 ? 2 : 1;
-  G.draw(ctx, 'bb_pupil', x + 2 + 13 + k, y + 3 + 11); G.draw(ctx, 'bb_pupil', x + 2 + 23 + k, y + 3 + 11);
+  G.draw(ctx, 'bb_pupil', x + 2 + 13 + k, y + 2 + 9); G.draw(ctx, 'bb_pupil', x + 2 + 23 + k, y + 2 + 9);
+  // the caption band: BIG BROTHER IS WATCHING YOU, too small to read from here
+  G.rect(ctx, x + 2, y + 36, 40, 8, '#93231f');
+  var M = ['.###.#.####..##.###.#.###.##.#.##.', '.#.##.###.#.###..##.####.#.###.#..'];
+  for (var r = 0; r < 2; r++) for (var i = 0; i < M[r].length; i++) if (M[r][i] === '#') G.rect(ctx, x + 5 + i, y + 38 + r * 3, 1, 1, '#e4ddd0');
 };
 function posterProp(id, x, y, look) {
-  return { id: id, spr: null, x: x, y: y, w: 44, h: 46, layer: 'wall',
+  return { id: id, spr: null, x: x, y: y, w: 44, h: 46, layer: 'wall', vivid: true,
     draw: function (ctx, sx, sy) { G.drawPosterSmall(ctx, sx, sy, this.x); },
     act: { fn: 'look', at: [0, 20, 44, 36] }, look: look };
 }
