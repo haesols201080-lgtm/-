@@ -148,5 +148,33 @@ G.defMap({
     var p = G.player, W = this.watchers, seen = false;
     for (var i = 0; i < W.length; i++) if (W[i].see(p.x, p.y)) seen = true;
     G.hud.eye = seen;
+    G.FLAT_LIFE.update();
   },
 });
+
+// The flat is not sealed off from the building [보충]: through the thin
+// party walls the next flat's telescreen murmurs the same figures (kitchen
+// and bedroom share walls with the neighbours), the old pipes knock now and
+// then, and in the patch of sun under the window the dust turns slowly.
+G.FLAT_LIFE = {
+  next: { wall: 0, pipe: 0, dust: 0 },
+  update: function () {
+    var N = this.next, p = G.player, now = G.t, W = G.world;
+    if (!N.pipe) { N.pipe = now + 25; N.wall = now + 6; }
+    if (now > N.pipe) { G.audio.play('pipe'); N.pipe = now + 38 + (Math.floor(now) % 23); }
+    var byWall = p.x < 72 || p.x > 330;
+    if (byWall && now > N.wall && G.audio.ready) {
+      var L = G.tele.PROGS.pigiron.lines, line = L[Math.floor(now / 7) % L.length];
+      var d = G.audio.speak(line, { pitch: 150, rate: 0.095, v: 0.12, lp: 380, hp: 200 });
+      N.wall = now + (d || 3) + 2.5;
+    }
+    // dust in the sunbeam (daytime only)
+    if (G.daylight(G.S.clock.min) > 0.5 && now > N.dust) {
+      N.dust = now + 0.45;
+      var k = Math.floor(now * 3.7) % 7;
+      W.particles.push({ x: 168 + k * 6, y: 140 + (k * 5) % 30, t: 0, life: 6, k: k,
+        update: function (q, dt) { q.x += Math.sin(q.t * 0.9 + q.k) * 3 * dt; q.y += (Math.cos(q.t * 0.7 + q.k) * 2 - 1.2) * dt; },
+        draw: function (ctx, q, cx, cy) { ctx.globalAlpha = Math.max(0, Math.sin(q.t / 6 * Math.PI)) * 0.8; G.rect(ctx, Math.round(q.x - cx), Math.round(q.y - cy), 1, 1, '#f6f3ea'); ctx.globalAlpha = 1; } });
+    }
+  },
+};

@@ -5,6 +5,7 @@ core/audio.js
 game/state.js
 game/script.js
 world/world.js
+world/life.js
 ui/ui.js
 ui/menus.js
 data/items.js
@@ -12,6 +13,7 @@ data/text_p1c1.js
 data/maps/flat.js
 data/maps/building.js
 data/maps/records.js
+data/people.js
 story/objects.js
 story/chapters.js
 story/chapter1.js

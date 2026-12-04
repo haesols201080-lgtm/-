@@ -249,6 +249,21 @@ G.audio = (function () {
   S.static = function (t, o) { var n = noise(t, o.dur || 0.3), f = filt('highpass', 1500), g = gain(0); env(g, t, 0.005, 0.12 * (o.v || 1), o.dur || 0.3); chain(n, f, g, out('voice')); };
   S.pipe = function (t) { [0, 0.3, 0.42].forEach(function (d) { S.thud(t + d, { f: 230, v: 0.12, lp: 2500 }); S.clink(t + d, { f: 900, v: 0.15 }); }); };
   S.wind = function (t, o) { var dur = o.dur || 2.5, n = noise(t, dur), f = filt('bandpass', 500, 2), g = gain(0); f.frequency.setValueAtTime(300, t); f.frequency.linearRampToValueAtTime(900, t + dur * 0.5); f.frequency.linearRampToValueAtTime(400, t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.25 * (o.v || 1), t + dur * 0.4); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); chain(n, f, g, out('amb')); };
+  // a baby crying behind a door: a wavering wail through the wood
+  S.cry = function (t, o) {
+    var dur = o.dur || 1.1, s = osc('sawtooth', 430, t, dur), g = gain(0), f1 = filt('bandpass', 1100, 3), lp = filt('lowpass', o.lp || 900);
+    s.frequency.setValueAtTime(400, t); s.frequency.linearRampToValueAtTime(520, t + dur * 0.3); s.frequency.linearRampToValueAtTime(380, t + dur);
+    var vib = osc('sine', 7, t, dur), vg = gain(18); vib.connect(vg); vg.connect(s.frequency);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.12 * (o.v || 1), t + 0.08); g.gain.linearRampToValueAtTime(0.09 * (o.v || 1), t + dur * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    chain(s, f1, lp, g, out('amb'));
+  };
+  // a stiff broom drawn across paving stones
+  S.sweep = function (t, o) {
+    var n = noise(t, 0.35), f = filt('bandpass', 2600, 0.8), g = gain(0);
+    f.frequency.setValueAtTime(3200, t); f.frequency.linearRampToValueAtTime(1600, t + 0.3);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.09 * (o.v || 1), t + 0.06); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.34);
+    chain(n, f, g, out('amb'));
+  };
   S.flap = function (t) { for (var i = 0; i < 4; i++) S.paper(t + i * 0.09, { dur: 0.08, v: 0.5 }); };
 
   A.play = function (name, o) {

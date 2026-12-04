@@ -144,7 +144,8 @@ G.defMap({
     wh('w1', 168, 98), wh('w2', 226, 58, true), wh('w3', 186, 84),
     { id: 'shore', spr: 'flyshore', x: 160, y: 8, layer: 'sort', sort: 120, act: { fn: 'look', at: [10, 60, 60, 60] }, look: G.TEXT.streetShores },
     // the cleared patch: huts like chicken-houses
-    { id: 'hut_a', spr: 'hut', x: 632, y: 34, foot: [2, 30, 44, 8], act: { fn: 'look', at: [8, 34, 32, 12] }, look: G.TEXT.streetHuts },
+    { id: 'hut_a', spr: 'hut', x: 632, y: 34, foot: [2, 30, 44, 8], act: { fn: 'look', at: [8, 34, 32, 12] }, look: G.TEXT.streetHuts,
+      overlay: function (ctx, x, y) { if (G.t - G.STREET.hutT < 1.1) { G.rect(ctx, x + 11, y + 20, 7, 16, '#1b1a23'); G.rect(ctx, x + 9, y + 20, 2, 16, '#714d2f'); } } },
     { id: 'hut_b', spr: 'hut', x: 712, y: 56, flip: true, foot: [2, 30, 44, 8] },
     wh('w4', 690, 90), wh('w5', 778, 40, true), wh('w6', 600, 104),
     { id: 'patch_stack', spr: 'rb_stack', x: 760, y: 104, foot: [0, 4, 19, 8] },
@@ -178,6 +179,9 @@ G.defMap({
   light: function () { return { ambient: '#e9e4da', lights: [] }; },
   enter: function () {},
   update: function () {
+    // the patrol, on its minutes
+    var m = G.S.clock.min;
+    G.STREET.HELI.forEach(function (h, i) { if (m >= Math.floor(h) && m < h + 2 && !G.STREET.heliSeen[i] && (G.S.clock.min + (G.clock.acc || 0)) >= h) { G.STREET.heliSeen[i] = true; G.STREET.flyOver(); } });
     // dust and torn paper whirled along the pavement by the wind
     var W = G.world;
     if (!this._t || G.t > this._t) {
@@ -198,6 +202,29 @@ G.defMap({
     }
   },
 });
+
+// ------------------------------------------------------------------ street life [보충]
+// The hut door opening for the woman who lives there, and the police
+// patrol helicopter skimming over the roofs at set minutes of the afternoon
+// (from the window Winston sees it "snooping into people's windows"; down
+// in the street it passes overhead, its shadow running along the road).
+G.STREET = {
+  hutT: -9,
+  hutDoor: function () { G.STREET.hutT = G.t; G.audio.play('creak', { f: 190, dur: 0.4, v: 0.45 }); },
+  HELI: [13 * 60 + 0.7, 13 * 60 + 6, 13 * 60 + 13, 13 * 60 + 21, 13 * 60 + 30, 13 * 60 + 41, 13 * 60 + 52],
+  heliSeen: {},
+  flyOver: function () {
+    var W = G.world, M = W.map, y0 = 214, x0 = M.pw + 60, x1 = -80, dur = 6.5;
+    G.audio.play('helicopter', { dur: dur + 1, v: 0.9 });
+    W.particles.push({ x: x0, y: y0, t: 0, life: dur,
+      update: function (q) { q.x = G.lerp(x0, x1, q.t / dur); q.y = y0 - Math.sin(q.t / dur * Math.PI) * 10; },
+      draw: function (ctx, q, cx, cy) {
+        // the shadow runs along the road; the machine itself is up at roof height
+        ctx.globalAlpha = 0.85; G.draw(ctx, 'heli_sh', Math.round(q.x - cx) - 12, Math.round(q.y - cy) + 8); ctx.globalAlpha = 1;
+        G.draw(ctx, 'heli_s_' + (Math.floor(G.t * 18) % 2), Math.round(q.x - cx) - 16 - 40, Math.round(q.y - cy) - 196);
+      } });
+  },
+};
 
 // ------------------------------------------------------------------ the hallway and the stairs
 // One continuous stairwell: the hallway at the bottom, then seven landings
@@ -328,8 +355,37 @@ G.defMap({
       G.events.emit('floor', f, f > was ? 1 : -1);
       if (G.onLanding) G.onLanding(f, f > was ? 1 : -1);
     }
+    G.SW.doorSounds();
   },
 });
+
+// Behind every other door the same broadcast murmurs on (a telescreen
+// cannot be shut off); behind one a baby cries, behind another an old man
+// coughs.  Heard only close to the door, through the wood.  [보충]
+G.SW.LIVES = { '1_7': 'cry', '2_11': 'cough', '3_22': 'chair', '6_7': 'cough' };
+G.SW.doorSounds = function () {
+  if (!G.audio.ready) return;
+  var SW = G.SW, T = G.TILE, p = G.player, now = G.t;
+  SW._next = SW._next || {};
+  for (var f = 1; f <= 7; f++) {
+    var dy = (SW.bandTop(f) + 3) * T - p.y;
+    if (Math.abs(dy) > 44) continue;
+    SW.doors.forEach(function (x) {
+      if (f === 7 && x === SW.HOME) return;
+      var key = f + '_' + x, dx = x * T + 8 - p.x, d = Math.hypot(dx, dy);
+      if (d > 70 || (SW._next[key] || 0) > now) return;
+      var k = 1 - d / 70, kind = SW.LIVES[key] || 'tele';
+      if (kind === 'cry') { G.audio.play('cry', { v: 0.7 * k, lp: 700 }); G.audio.play('cry', { v: 0.6 * k, lp: 700, delay: 1.3 }); SW._next[key] = now + 4 + (f % 3); }
+      else if (kind === 'cough') { G.audio.play('cough', { v: 0.35 * k }); SW._next[key] = now + 6 + (x % 4); }
+      else if (kind === 'chair') { G.audio.play('chair', { dur: 0.4, v: 0.25 * k }); G.audio.speak('……선철 생산 실적을……', { pitch: 165, rate: 0.09, v: 0.18 * k, lp: 520, hp: 220 }); SW._next[key] = now + 7; }
+      else {
+        var L = G.tele.PROGS.pigiron.lines, line = L[(f + x + Math.floor(now / 9)) % L.length];
+        var dur = G.audio.speak(line, { pitch: 160 + (x % 3) * 6, rate: 0.09, v: 0.2 * k, lp: 480, hp: 220 });
+        SW._next[key] = now + (dur || 3) + 1.5;
+      }
+    });
+  }
+};
 
 G.INTERACT.lift = function () {
   G.run(function* () {

@@ -134,7 +134,8 @@ G.Actor.prototype.draw = function (ctx, cx, cy) {
   var n = this.spriteName(), s = G.spr(n);
   if (!s) return;
   var flip = this.pose ? !!this.pose.flip : this.dir === 'left';
-  var x = Math.round(this.x - cx - (s.ax || 8)), y = Math.round(this.y - cy - (s.ay || 31) + this.bob);
+  var ax = s.ax || 8; if (flip && s.ax) ax = s.w - s.ax;
+  var x = Math.round(this.x - cx - ax), y = Math.round(this.y - cy - (s.ay || 31) + this.bob);
   if (this.shadow && !this.pose) G.draw(ctx, 'shadow_actor', Math.round(this.x - cx) - 7, Math.round(this.y - cy) - 3);
   if (this.carry && this.dir === 'up') G.draw(ctx, this.carry, x + (this.carryDx || 0), y + 12);
   G.draw(ctx, n, x, y, flip, this.alpha);
@@ -422,6 +423,7 @@ G.updateWorld = function (dt, controllable) {
     G.checkWarps();
   } else if (!p.path && !p.pose) { p.moving = false; p.frame = 0; }
   W.actors.forEach(function (a) { a.update(dt); });
+  if (G.LIFE) G.LIFE.update(dt);
   if (W.map.def.update) W.map.def.update(dt);
   // particles (weather, dust) — simple physics, visuals only
   for (var i = W.particles.length - 1; i >= 0; i--) {
