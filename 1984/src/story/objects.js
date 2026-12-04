@@ -261,6 +261,12 @@ G.windowView = function () {
       var ft = (G.t * 1.0) % 4.0, acc = 0, fi = 0;
       for (var i = 0; i < G.FLAP_T.length; i++) { acc += G.FLAP_T[i]; if (ft < acc) { fi = i % 2; break; } }
       G.draw(ctx, 'pan_flap_' + fi, x + 235, y + 153);
+      // the people down there, where their timetables put them [보충]
+      var sw = G.LIFE && G.LIFE.people.find(function (q) { return q.id === 'sweeper'; });
+      var swE = sw && G.LIFE.entryAt(sw, G.LIFE.now());
+      if (swE && swE.map === 'street') G.draw(ctx, 'tiny_sw_' + (Math.floor(G.t * 1.6) % 2), x + 132 + Math.round(Math.sin(G.t * 0.05) * 14), y + 161);
+      var wt = (t + 3) % 16;
+      if (wt < 9) G.draw(ctx, 'tiny_walk_' + (Math.floor(G.t * 4) % 2), x + 318 - Math.round(wt * 24), y + 164);
       G.EDDIES.forEach(function (e) {
         var tt = (t + e.off) % (e.path[e.path.length - 1][0] + 1.5), p = G.pathAt(e.path, tt);
         if (tt <= e.path[e.path.length - 1][0]) G.draw(ctx, 'eddy_' + (Math.floor(G.t * 8) % 3), x + p[1], y + p[2]);

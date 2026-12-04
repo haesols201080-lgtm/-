@@ -356,3 +356,22 @@ gggggggggggggggg
 oooooooooooooooo
 oooooooooooooooo
 o.o.o.o.o.o.o.o.
+
+# the street seven floors down: the old sweeper at his work and a Party
+# member going by, tiny at this height [보충]
+@strip tiny_sw 6x7 2
+.22... .22...
+.st.e. .st..e
+cddce. cddce.
+.dd.e. .dd..e
+.33.e. .33..e
+.a.a.. .a.a..
+....DD .....D
+@strip tiny_walk 3x7 2
+.,. .,.
+.s. .s.
+qrq qrq
+.q. .q.
+.m. .m.
+m.m .m.
+0.0 .0.
