@@ -14,7 +14,7 @@ G.LIFE.add({ id: 'sweeper', base: 'sweeper', speed: 18,
     '노인은 비질을 멈추고 빗자루에 기댄 채, 당원이 지나가기를 기다렸다.',
   ],
   plan: [
-    { t: 11 * 60, map: 'street', sweep: { x0: 40, x1: 320, y: 352 } },
+    { t: 11 * 60, map: 'street', sweep: { x0: 40, x1: 440, y: 572 } },
     { t: 17 * 60, map: null },
   ] });
 
@@ -25,7 +25,7 @@ G.LIFE.add({ id: 'clerk', base: 'clerk', speed: 58,
     '그는 고개를 돌리지 않았다. 거리에서는 서로 아는 체하지 않는 편이 나았다.',
   ],
   plan: [
-    { t: 12 * 60 + 59.8, map: 'street', walk: [[-14, 500], [1166, 500]], then: 'gone' },
+    { t: 12 * 60 + 59.8, map: 'street', walk: [[-14, 778], [1918, 778]], then: 'gone' },
     { t: null, map: null },
   ] });
 
@@ -36,7 +36,7 @@ G.LIFE.add({ id: 'woman', base: 'woman', speed: 30,
     '여자는 그를 쳐다보지도 않았다.',
   ],
   plan: [
-    { t: 12 * 60 + 59.4, map: 'street', walk: [[1166, 494], [790, 494], [780, 440], [770, 398], [758, 340], [752, 300], [744, 240], [726, 198]],
+    { t: 12 * 60 + 59.4, map: 'street', walk: [[1918, 776], [1616, 776], [1616, 840], [1616, 1080], [1590, 1146]],
       then: 'gone', door: function () { G.STREET.hutDoor(); } },
     { t: null, map: null },
   ] });
@@ -68,7 +68,7 @@ G.LIFE.add({ id: 'woman', base: 'woman', speed: 30,
           G.audio.play('doorGlass', { v: 0.5 });
           G.run(function* () { yield 0.9; G.doorAnim['hall:vmdoor_in'] = { t: G.t, open: false, shut: ['doorGlass', { v: 0.4 }] }; });
         } },
-      { t: null, map: 'street', walk: [[496, 334], [506, 358], [1166, 358]], speed: 40, then: 'gone' },
+      { t: null, map: 'street', walk: [[752, 526], [760, 572], [1918, 572]], speed: 40, then: 'gone' },
       { t: null, map: null },
     ] });
   void R5;
