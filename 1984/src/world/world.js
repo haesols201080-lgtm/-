@@ -427,6 +427,7 @@ G.updateWorld = function (dt, controllable) {
   } else if (!p.path && !p.pose) { p.moving = false; p.frame = 0; }
   W.actors.forEach(function (a) { a.update(dt); });
   if (G.LIFE) G.LIFE.update(dt);
+  if (G.FAUNA) G.FAUNA.update(dt);
   if (W.map.def.update) W.map.def.update(dt);
   // particles (weather, dust) — simple physics, visuals only
   for (var i = W.particles.length - 1; i >= 0; i--) {

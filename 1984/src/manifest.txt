@@ -6,6 +6,7 @@ game/state.js
 game/script.js
 world/world.js
 world/life.js
+world/fauna.js
 ui/ui.js
 ui/menus.js
 data/items.js

@@ -249,6 +249,32 @@ G.audio = (function () {
   S.static = function (t, o) { var n = noise(t, o.dur || 0.3), f = filt('highpass', 1500), g = gain(0); env(g, t, 0.005, 0.12 * (o.v || 1), o.dur || 0.3); chain(n, f, g, out('voice')); };
   S.pipe = function (t) { [0, 0.3, 0.42].forEach(function (d) { S.thud(t + d, { f: 230, v: 0.12, lp: 2500 }); S.clink(t + d, { f: 900, v: 0.15 }); }); };
   S.wind = function (t, o) { var dur = o.dur || 2.5, n = noise(t, dur), f = filt('bandpass', 500, 2), g = gain(0); f.frequency.setValueAtTime(300, t); f.frequency.linearRampToValueAtTime(900, t + dur * 0.5); f.frequency.linearRampToValueAtTime(400, t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.25 * (o.v || 1), t + dur * 0.4); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); chain(n, f, g, out('amb')); };
+  // creatures [보충]: a pigeon's coo, wings clattering up, a hen, a duck
+  S.coo = function (t, o) {
+    [0, 0.32].forEach(function (d, i) {
+      var s = osc('sine', 300, t + d, 0.34); s.frequency.setValueAtTime(290, t + d); s.frequency.linearRampToValueAtTime(i ? 250 : 330, t + d + 0.14); s.frequency.linearRampToValueAtTime(270, t + d + 0.3);
+      var trem = osc('sine', 28, t + d, 0.34), tg = gain(0.5), g = gain(0); chain(trem, tg); tg.connect(g.gain);
+      env(g, t + d, 0.04, 0.16 * (o.v || 1), 0.28); var f = filt('lowpass', 900); chain(s, f, g, out('amb'));
+    });
+  };
+  S.flap = function (t, o) {
+    for (var i = 0; i < 9; i++) {
+      var tt = t + i * 0.055 + (i % 3) * 0.01, n = noise(tt, 0.05), f = filt('bandpass', 1100 + (i % 4) * 250, 1.2), g = gain(0);
+      env(g, tt, 0.003, 0.22 * (o.v || 1) * (1 - i / 12), 0.045); chain(n, f, g, out('amb'));
+    }
+  };
+  S.cluck = function (t, o) {
+    [0, 0.13, 0.24].forEach(function (d) {
+      var s = osc('square', 520, t + d, 0.08); s.frequency.exponentialRampToValueAtTime(380, t + d + 0.07);
+      var f = filt('bandpass', 1300, 3), g = gain(0); env(g, t + d, 0.004, 0.08 * (o.v || 1), 0.07); chain(s, f, g, out('amb'));
+    });
+  };
+  S.quack = function (t, o) {
+    [0, 0.2].forEach(function (d) {
+      var s = osc('sawtooth', 420, t + d, 0.15); s.frequency.linearRampToValueAtTime(340, t + d + 0.13);
+      var f = filt('bandpass', 1000, 4), g = gain(0); env(g, t + d, 0.01, 0.1 * (o.v || 1), 0.13); chain(s, f, g, out('amb'));
+    });
+  };
   // a baby crying behind a door: a wavering wail through the wood
   S.cry = function (t, o) {
     var dur = o.dur || 1.1, s = osc('sawtooth', 430, t, dur), g = gain(0), f1 = filt('bandpass', 1100, 3), lp = filt('lowpass', o.lp || 900);
