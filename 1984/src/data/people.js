@@ -25,7 +25,7 @@ G.LIFE.add({ id: 'clerk', base: 'clerk', speed: 58,
     '그는 고개를 돌리지 않았다. 거리에서는 서로 아는 체하지 않는 편이 나았다.',
   ],
   plan: [
-    { t: 12 * 60 + 59.8, map: 'street', walk: [[-14, 778], [1918, 778]], then: 'gone' },
+    { t: 12 * 60 + 59.8, map: 'street', walk: [[-14, 600], [1180, 600], [1180, 1610]], then: 'gone' },
     { t: null, map: null },
   ] });
 
@@ -36,7 +36,7 @@ G.LIFE.add({ id: 'woman', base: 'woman', speed: 30,
     '여자는 그를 쳐다보지도 않았다.',
   ],
   plan: [
-    { t: 12 * 60 + 59.4, map: 'street', walk: [[1918, 776], [1616, 776], [1616, 840], [1616, 1080], [1590, 1146]],
+    { t: 12 * 60 + 59.4, map: 'street', walk: [[1918, 548], [1544, 548], [1544, 700], [1450, 744]],
       then: 'gone', door: function () { G.STREET.hutDoor(); } },
     { t: null, map: null },
   ] });
@@ -68,7 +68,7 @@ G.LIFE.add({ id: 'woman', base: 'woman', speed: 30,
           G.audio.play('doorGlass', { v: 0.5 });
           G.run(function* () { yield 0.9; G.doorAnim['hall:vmdoor_in'] = { t: G.t, open: false, shut: ['doorGlass', { v: 0.4 }] }; });
         } },
-      { t: null, map: 'street', walk: [[752, 526], [760, 572], [1918, 572]], speed: 40, then: 'gone' },
+      { t: null, map: 'street', walk: [[768, 526], [776, 570], [1180, 570], [1380, 570], [1918, 566]], speed: 40, then: 'gone' },
       { t: null, map: null },
     ] });
   void R5;

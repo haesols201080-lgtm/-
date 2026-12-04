@@ -380,7 +380,7 @@ oooooooooooooooo
 oooooooooooooooo
 
 # where boards have been prised off for firewood
-@tile hd_gap_t
+@tile hd_gap_t pass=1
 .00.........0.0.
 0dd0.......0e0c0
 0dc0.......0cdc0
@@ -398,7 +398,7 @@ oooooooooooooooo
 0dcd0......0cdc0
 0dcd0......0cec0
 
-@tile hd_gap_b
+@tile hd_gap_b pass=1
 0dcd0......0cdc0
 0dcd0......0cdc0
 0dcd0......0cdc0
