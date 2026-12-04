@@ -213,8 +213,9 @@ G.defMap({
     // roof, and the face on its front
     { id: 'vm_plant', spr: 'vm_plant', x: 24 * 16 + 8, y: 2, layer: 'wall' },
     { id: 'vm_tank', spr: 'vm_tank', x: 34 * 16, y: 0, layer: 'wall' },
-    posterProp('poster_vm', 35 * 16 + 4, 6 * 16 + 2, G.TEXT.streetPoster),
-    posterProp('poster_t3', 61 * 16 + 18, 8 * 16 + 6, G.TEXT.streetPoster),
+    // (hung high on the fronts: looked at from the pavement or the garden below)
+    Object.assign(posterProp('poster_vm', 35 * 16 + 4, 6 * 16 + 2, G.TEXT.streetPoster), { act: { fn: 'look', at: [0, 212, 44, 30] } }),
+    Object.assign(posterProp('poster_t3', 61 * 16 + 18, 8 * 16 + 6, G.TEXT.streetPoster), { act: { fn: 'look', at: [0, 122, 44, 24] } }),
     // the house-front immediately opposite has its poster too: seen from the
     // flat's window; from here only the garden and the roof
     { id: 'opposite', spr: null, x: 27 * 16, y: 33 * 16, w: 80, h: 48, act: { fn: 'look', at: [0, 0, 80, 40] }, look: G.TEXT.poster[0] },

@@ -23,7 +23,8 @@ G.CH1 = {
   denyOut: function () { G.run(function* () { yield G.narr('집은 일곱 층 위였다.'); }); },
   denyLeaveFlat: function () {
     var F = G.S.flags;
-    if (F.toDoor) return;
+    // at the end, going to the door is the point: whoever is knocking
+    if (F.toDoor) { if (!F.ended && !G.cutscene) G.CH1.ending(false); return; }
     G.run(function* () { yield G.narr('지금은 나갈 일이 없다.'); });
   },
 };
@@ -122,7 +123,7 @@ G.chapterUpdate = function () {
   G.hud.objective = (k && G.CH1.OBJ[k]) || '';
   // the door, at the end
   var F = G.S.flags, p = G.player;
-  if (F.toDoor && !F.ended && G.world.map && G.world.map.id === 'flat' && p.x > 270 && p.x < 310 && p.y > 150 && !G.cutscene) {
+  if (F.toDoor && !F.ended && G.world.map && G.world.map.id === 'flat' && p.x > 266 && p.x < 314 && p.y > 142 && !G.cutscene) {
     F.ended = true; G.CH1.ending(false);
   }
 };

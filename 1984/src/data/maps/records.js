@@ -228,7 +228,7 @@ G.drawHate = function (ctx, x, y) {
     { id: 'door_w', spr: 'rc_doors', x: 64, y: 16, layer: 'wall' },
     { id: 'door_e', spr: 'rc_doors', x: 432, y: 16, layer: 'wall',
       draw: function (ctx, x, y) { var f = G.doorFrame('records:door_e'); G.draw(ctx, f ? 'rcd_' + f : 'rc_doors', x, y); } },
-    { id: 'clock', spr: 'rc_clock', x: 152, y: 26, layer: 'wall', act: { fn: 'look', at: [0, 0, 16, 40] },
+    { id: 'clock', spr: 'rc_clock', x: 152, y: 26, layer: 'wall', act: { fn: 'look', at: [-4, 0, 24, 66] },
       look: '벽시계. 열한 시가 다 되어 간다.' },
   ];
   // the two rows of cubicles, west and east of the hall

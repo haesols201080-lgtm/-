@@ -48,6 +48,56 @@ G.checkpoint = function (beat, logLine) {
   G.save.write(slot);
 };
 
+// a tap (or click) in the world.  On a thing: if it can be used from
+// here, turn and use it; otherwise walk round to a spot it can be used
+// from, then use it.  On the floor: walk there.  The controls take over
+// at once if they are touched on the way.
+G.tapWorld = function () {
+  var T = G.input.taps;
+  if (!T.length || G.world.transit || !G.world.map) return;
+  var t = T[T.length - 1]; if (t.moved) return;
+  if (G.flow.cur && G.pointIn(t.x, t.y, G.flow.layout())) return;     // the narration panel takes its own taps
+  if (G.tapGuard && G.tapGuard(t)) return;                             // so do buttons that stay live in a scene
+  var cam = G.world.cam, wx = t.x + cam.x, wy = t.y + cam.y, target = G.thingAt(wx, wy), p = G.player;
+  // seated or held in a pose, the feet stay put: only what is in reach
+  if (p.pose) {
+    if (target && G.findInteract() === target) { G.input.taps = []; G.tryInteract(); }
+    return;
+  }
+  G.input.taps = [];
+  var go = function (path, then) {
+    G.world.tapMark = { x: path.length ? path[path.length - 1][0] : p.x, y: path.length ? path[path.length - 1][1] : p.y, t: G.t, use: !!target };
+    if (!path.length) { if (then) then(); return; }
+    p.path = path; p.tapWalk = path;
+    p.onArrive = function () { p.tapWalk = null; if (then && !G.ui.blocking() && !G.cutscene && !G.world.transit) then(); };
+  };
+  if (target) {
+    var route = G.routeToUse(target);
+    if (!route) { G.hud.note('거기까지 갈 수 없다'); return; }
+    var dir = route.length ? route[route.length - 1][2] : null;
+    if (!route.length) {
+      // already within reach: find the facing that reaches it
+      ['up', 'down', 'left', 'right'].some(function (d) { var o = p.dir; p.dir = d; var it = G.findInteract(); if (it === target || (target.door && it && it.door === target.door)) { dir = d; return true; } p.dir = o; return false; });
+    }
+    go(route, function () {
+      if (dir) p.dir = dir;
+      var it = G.findInteract();
+      if (it === target || (target.door && it && it.door === target.door)) G.tryInteract();
+    });
+    return;
+  }
+  // the floor: as near the tapped spot as the feet can stand
+  var free = G.walkFree(), best = null;
+  for (var r = 0; r <= 12 && !best; r += 2)
+    for (var a = 0; a < 16 && !best; a++) {
+      var x = Math.round(wx + Math.cos(a / 16 * Math.PI * 2) * r), y = Math.round(wy + 2 + Math.sin(a / 16 * Math.PI * 2) * r);
+      if (free(x, y)) best = [x, y];
+      if (!r) break;
+    }
+  if (!best) return;
+  var way = G.routeToPoint(best[0], best[1]);
+  if (way) go(way, null);
+};
 G.tryInteract = function () {
   var it = G.findInteract();
   if (!it) return false;
@@ -55,7 +105,7 @@ G.tryInteract = function () {
   if (it.door) {
     var w = it.door;
     if (w.need) G.player.dir = w.need;
-    if (w.when && !w.when()) { if (w.deny) w.deny(); return true; }
+    if (w.when && !w.when()) { if (w.deny) w.deny(); G._denied = w; return true; }
     G.useDoor(w);
     return true;
   }
@@ -92,6 +142,7 @@ G.frame = function (now) {
       else if (G.hit('map')) G.ui.push(new G.MapScreen());
       else if (G.hit('menu') || G.hit('b')) { G.audio.play('ui', { k: 'open' }); G.ui.push(G.pauseMenu()); }
       G.hud.handleTaps();
+      G.tapWorld();
       if (G.input.wheel) { G.S.sel = (G.S.sel + G.input.wheel + G.HOTBAR) % G.HOTBAR; }
     }
     G.updateWorld(dt, free && !G.world.transit);

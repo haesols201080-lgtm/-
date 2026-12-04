@@ -416,6 +416,9 @@ G.updateWorld = function (dt, controllable) {
   var W = G.world;
   if (!W.map) return;
   var p = G.player;
+  // a walk started by a tap gives way to the controls
+  if (p.tapWalk && p.path !== p.tapWalk) p.tapWalk = null;            // a script took over the walk
+  if (controllable && p.path && p.tapWalk && (G.input.move.x || G.input.move.y || G.hit('a'))) { p.path = null; p.onArrive = null; p.tapWalk = null; p.moving = false; p.frame = 0; }
   if (controllable && !W.transit && !p.pose && !p.path) {
     var mv = G.input.move;
     p.speedMul = (G.player.speedMulBase || 1) * (G.held('slow') ? 0.5 : 1);
@@ -444,37 +447,159 @@ G.updateWorld = function (dt, controllable) {
   if (W.shake > 0) W.shake = Math.max(0, W.shake - dt * 8);
 };
 
-// the interactable thing in front of the player (Stardew-like reach)
+// the interactable thing in front of the player (Stardew-like reach).
+// Not one point but a small fan of probes in front of the feet: near and
+// far, straight ahead and a little to either side, so that standing roughly
+// before a thing and facing it is enough.  The nearest probe that lands in
+// a thing's reach wins; things hung on a wall are reached from the floor
+// below them.
+G.PROBES = [[4, 0], [9, 0], [14, 0], [9, -6], [9, 6], [19, 0], [14, -6], [14, 6], [24, 0]];
 G.findInteract = function () {
   var p = G.player, W = G.world;
-  var fx = p.x, fy = p.y - 3, reach = 11;
-  if (p.dir === 'up') fy -= reach; else if (p.dir === 'down') fy += reach - 2; else if (p.dir === 'left') fx -= reach; else fx += reach;
+  var ox = p.x, oy = p.y - 3;
+  var ux = p.dir === 'left' ? -1 : p.dir === 'right' ? 1 : 0, uy = p.dir === 'up' ? -1 : p.dir === 'down' ? 1 : 0;
+  var probes = G.PROBES.map(function (q, i) { return { x: ox + ux * q[0] + (uy ? q[1] : 0), y: oy + uy * q[0] + (ux ? q[1] : 0), k: i }; });
   var best = null, bd = 1e9;
+  function consider(obj, r, pri) {
+    for (var i = 0; i < probes.length; i++) {
+      var q = probes[i];
+      if (G.pointIn(q.x, q.y, r)) { var d = q.k * 10 - (pri || 0); if (d < bd) { bd = d; best = obj; } return; }
+    }
+    if (G.pointIn(ox, oy, r)) { var d0 = 5 - (pri || 0); if (d0 < bd) { bd = d0; best = obj; } }
+  }
   W.props.forEach(function (pr) {
     if (!pr.d.act || !pr.visible()) return;
     if (pr.d.act.when && !pr.d.act.when.call(pr, pr.state())) return;
-    var r = pr.actRect();
-    if (G.pointIn(fx, fy, r) || G.pointIn(p.x, p.y - 3, r)) {
-      var cx = r.x + r.w / 2, cy = r.y + r.h / 2, d = Math.abs(cx - fx) + Math.abs(cy - fy) - (pr.d.act.pri || 0);
-      if (d < bd) { bd = d; best = pr; }
-    }
+    consider(pr, pr.actRect(), pr.d.act.pri);
   });
   W.actors.forEach(function (a) {
     if (a === p || !a.visible || !a.talk) return;
-    var d = Math.abs(a.x - fx) + Math.abs(a.y - 4 - fy);
-    if (d < 14 && d < bd) { bd = d; best = a; }
+    consider(a, { x: a.x - 9, y: a.y - 20, w: 18, h: 24 }, 2);
   });
-  // a door: the use button opens it as well as walking into it does
-  (W.map.def.warps || []).forEach(function (w) {
-    if (!w.door) return;
-    var r = G.doorRect(w);
-    if (G.pointIn(fx, fy, r) || G.pointIn(p.x, p.y - 3, r)) {
-      var d = Math.abs(r.x + r.w / 2 - fx) + Math.abs(r.y + r.h / 2 - fy) - 4;
-      if (d < bd) { bd = d; best = { door: w, rect: r }; }
-    }
-  });
+  (W.map.def.warps || []).forEach(function (w) { if (w.door && (!w.need || p.dir === w.need)) consider({ door: w, rect: G.doorRect(w) }, G.doorRect(w), 1); });
   return best;
 };
+// what is under a point of the world (a tap or a click on the screen)
+G.thingAt = function (wx, wy) {
+  var W = G.world, hit = null, area = 1e9;
+  W.props.forEach(function (pr) {
+    if (!pr.d.act || !pr.visible()) return;
+    if (pr.d.act.when && !pr.d.act.when.call(pr, pr.state())) return;
+    var r = pr.actRect(), s = pr.spr && G.spr(pr.frameName ? pr.frameName() : pr.spr);
+    var r2 = s ? { x: pr.x, y: pr.y, w: s.w, h: s.h } : r;
+    if (G.pointIn(wx, wy, r) || G.pointIn(wx, wy, r2)) { var A = r.w * r.h; if (A < area) { area = A; hit = pr; } }
+  });
+  W.actors.forEach(function (a) { if (a !== G.player && a.visible && a.talk && G.pointIn(wx, wy, { x: a.x - 9, y: a.y - 32, w: 18, h: 34 })) { hit = a; area = 0; } });
+  (W.map.def.warps || []).forEach(function (w) {
+    if (!w.door) return;
+    var T = G.TILE, r = { x: w.x * T, y: (w.y - 1) * T, w: (w.w || 1) * T, h: 2 * T };
+    if (G.pointIn(wx, wy, r) && r.w * r.h < area) { hit = { door: w, rect: G.doorRect(w) }; area = r.w * r.h; }
+  });
+  return hit;
+};
+// Walking routes for the player: a breadth-first search on a fine grid
+// (4 px) laid from the player's feet, keeping the feet box clear of walls
+// and furniture exactly as the controls would.  People are left out of it:
+// they move, and a walk set by a tap goes round them as they step aside.
+G.walkFree = function () {
+  var M = G.world.map, T = G.TILE, bucket = {};
+  G.world.props.forEach(function (pr) {
+    if (!pr.visible()) return;
+    var f = pr.footRect(); if (!f) return;
+    for (var ty = Math.floor(f.y / T); ty <= Math.floor((f.y + f.h - 1) / T); ty++)
+      for (var tx = Math.floor(f.x / T); tx <= Math.floor((f.x + f.w - 1) / T); tx++) (bucket[ty * M.w + tx] = bucket[ty * M.w + tx] || []).push(f);
+  });
+  return function (x, y) {
+    var r = { x: x - 5, y: y - 4, w: 10, h: 5 };
+    if (r.x < 0 || r.y < 0 || r.x + r.w > M.pw || r.y + r.h > M.ph) return false;
+    var x0 = Math.floor(r.x / T), x1 = Math.floor((r.x + r.w - 1) / T), y0 = Math.floor(r.y / T), y1 = Math.floor((r.y + r.h - 1) / T);
+    for (var ty = y0; ty <= y1; ty++) for (var tx = x0; tx <= x1; tx++) {
+      if (M.solid[ty * M.w + tx]) return false;
+      var b = bucket[ty * M.w + tx];
+      if (b) for (var i = 0; i < b.length; i++) if (G.rectsOverlap(r, b[i])) return false;
+    }
+    return true;
+  };
+};
+// isGoal(x, y) gives a facing for a spot that will do, or nothing; it is
+// only asked inside the box `near`.  Returns [[x, y], ..., [x, y, dir]]
+// (straightened where the way is clear), [] if the player already stands
+// on a good spot, or null if no such spot can be walked to.
+G.route = function (isGoal, near) {
+  var p = G.player, M = G.world.map, S = 4, free = G.walkFree();
+  var ox = Math.round(p.x), oy = Math.round(p.y);
+  var i0 = -Math.floor(ox / S), i1 = Math.floor((M.pw - ox) / S), j0 = -Math.floor(oy / S), j1 = Math.floor((M.ph - oy) / S);
+  var cw = i1 - i0 + 1, ch = j1 - j0 + 1, N = cw * ch;
+  var st = new Int8Array(N), came = new Int32Array(N).fill(-1), q = new Int32Array(N), qh = 0, qt = 0;
+  var X = function (k) { return ox + (k % cw + i0) * S; }, Y = function (k) { return oy + (Math.floor(k / cw) + j0) * S; };
+  var ok = function (k) { if (!st[k]) st[k] = free(X(k), Y(k)) ? 1 : 2; return st[k] === 1; };
+  var s = (0 - j0) * cw + (0 - i0);
+  st[s] = 1; came[s] = s; q[qt++] = s;
+  var NB = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]];
+  while (qh < qt) {
+    var k = q[qh++], x = X(k), y = Y(k);
+    if (x >= near.x0 && x <= near.x1 && y >= near.y0 && y <= near.y1) {
+      var d = isGoal(x, y);
+      if (d) {
+        var cells = [];
+        for (var c = k; c !== s; c = came[c]) cells.unshift([X(c), Y(c)]);
+        if (!cells.length) return [];
+        cells.unshift([ox, oy]);
+        // straighten: from each corner, go as far as a clear line allows
+        var clear = function (a, b) {
+          var n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2);
+          for (var i = 1; i < n; i++) if (!free(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n)) return false;
+          return true;
+        };
+        var out = [], at = 0;
+        while (at < cells.length - 1) {
+          var nx = cells.length - 1;
+          while (nx > at + 1 && !clear(cells[at], cells[nx])) nx--;
+          out.push([cells[nx][0], cells[nx][1]]); at = nx;
+        }
+        out[out.length - 1][2] = d;
+        return out;
+      }
+    }
+    var ci = k % cw, cj = (k - ci) / cw;
+    for (var n = 0; n < 8; n++) {
+      var ni = ci + NB[n][0], nj = cj + NB[n][1];
+      if (ni < 0 || nj < 0 || ni >= cw || nj >= ch) continue;
+      var nk = nj * cw + ni;
+      if (came[nk] !== -1 || !ok(nk)) continue;
+      if (n >= 4 && (!ok(cj * cw + ni) || !ok(nj * cw + ci))) continue;   // no cutting corners
+      came[nk] = k; q[qt++] = nk;
+    }
+  }
+  return null;
+};
+// the rect a thing is used through
+G.useRect = function (t) {
+  return t.door ? t.rect : (t instanceof G.Actor ? { x: t.x - 9, y: t.y - 20, w: 18, h: 24 } : t.actRect());
+};
+// the way to a spot from which the use button reaches a thing
+G.routeToUse = function (target) {
+  var p = G.player, r = G.useRect(target), sd = p.dir;
+  var same = function (it) { return it === target || (it && target.door && it.door === target.door); };
+  var isGoal = function (x, y) {
+    var sx = p.x, sy = p.y, found = null;
+    // the facing that looks at the thing is tried first
+    var dx = r.x + r.w / 2 - x, dy = r.y + r.h / 2 - (y - 4);
+    var first = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+    var dirs = [first].concat(['up', 'down', 'left', 'right'].filter(function (d) { return d !== first; }));
+    if (target.door && target.door.need) dirs = [target.door.need];
+    for (var i = 0; i < dirs.length && !found; i++) { p.x = x; p.y = y; p.dir = dirs[i]; if (same(G.findInteract())) found = dirs[i]; }
+    p.x = sx; p.y = sy; p.dir = sd;
+    return found;
+  };
+  return G.route(isGoal, { x0: r.x - 30, x1: r.x + r.w + 30, y0: r.y - 30, y1: r.y + r.h + 34 });
+};
+// the way to a point on the floor (or as near to it as the floor allows)
+G.routeToPoint = function (wx, wy) {
+  return G.route(function (x, y) { return Math.abs(x - wx) <= 4 && Math.abs(y - wy) <= 4 ? G.player.dir || 'down' : null; },
+    { x0: wx - 4, x1: wx + 4, y0: wy - 4, y1: wy + 4 });
+};
+
 // where a door can be reached from: its warp tiles and the step in front
 G.doorRect = function (w) {
   var T = G.TILE, r = { x: w.x * T - 2, y: w.y * T - 2, w: (w.w || 1) * T + 4, h: (w.h || 1) * T + 4 };
@@ -504,6 +629,15 @@ G.drawWorld = function (ctx) {
   // cast shadows lying on the ground (hand-placed per map, by the sun's place)
   if (M.def.shade) M.def.shade.forEach(function (r) { ctx.globalAlpha = r[4]; G.rect(ctx, Math.round(r[0] - cx), Math.round(r[1] - cy), r[2], r[3], '#0d0c12'); });
   ctx.globalAlpha = 1;
+  // where a tap sent the feet: a small mark on the floor that fades
+  var tm = W.tapMark;
+  if (tm && G.t - tm.t < 0.7) {
+    var k = (G.t - tm.t) / 0.7, mx = Math.round(tm.x - cx), my = Math.round(tm.y - cy - 1), rr = 2 + Math.round(k * 3);
+    ctx.globalAlpha = 0.7 * (1 - k);
+    G.rect(ctx, mx - rr, my, 2, 1, '#e4ddd0'); G.rect(ctx, mx + rr - 1, my, 2, 1, '#e4ddd0');
+    G.rect(ctx, mx, my - Math.ceil(rr / 2), 1, 1, '#e4ddd0'); G.rect(ctx, mx, my + Math.ceil(rr / 2), 1, 1, '#e4ddd0');
+    ctx.globalAlpha = 1;
+  }
   layer('walls');
   // the top of a wall gets a lit rim and a dark edge wherever it meets open floor
   var Lw = M.layers.walls, Lg = M.layers.ground;
@@ -541,6 +675,12 @@ G.drawWorld = function (ctx) {
       else { var r = it.actRect(); ix = r.x + r.w / 2 - 4; iy = (it.d.act.my !== undefined ? it.y + it.d.act.my : r.y - 10); }
       G.draw(ctx, 'mark_act', ix - cx, iy - cy + Math.round(Math.sin(G.t * 5)));
     }
+  }
+  // with a mouse, the pointer shows what can be clicked
+  if (!G.input.touchMode && G.screen.canvas) {
+    var m = G.input.mouse, can = G.state === 'world' && !G.cutscene && !W.transit && !G.ui.blocking() && !!G.thingAt(m.x + cx, m.y + cy);
+    var cur = can ? 'pointer' : 'default';
+    if (G.screen.canvas.style.cursor !== cur) G.screen.canvas.style.cursor = cur;
   }
 };
 

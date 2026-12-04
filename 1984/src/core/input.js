@@ -68,6 +68,7 @@ G.input = {
     // left part of the screen, while no modal UI wants raw taps: floating stick
     if (isTouch && p.x < G.screen.W * 0.45 && G.wantStick()) {
       I.stick.id = id; I.stick.ox = p.x; I.stick.oy = p.y; I.stick.x = p.x; I.stick.y = p.y; I.stick.active = true;
+      I.pointers[id].stick = true;
       return;
     }
     I.downs.push({ x: p.x, y: p.y, id: id });
@@ -85,7 +86,11 @@ G.input = {
     var P = I.pointers[id];
     if (!P) return;
     if (P.btn) { I.btn[P.btn] = null; if (P.btn === 'a' || P.btn === 'b') I.held[P.btn] = false; }
-    else if (I.stick.id === id) { I.stick.id = null; I.stick.active = false; }
+    else if (I.stick.id === id) {
+      I.stick.id = null; I.stick.active = false;
+      // a quick touch that never became a drag was a tap on the world
+      if (!P.moved && G.t - P.t < 0.3) I.taps.push({ x: P.x, y: P.y, sx: P.sx, sy: P.sy, moved: false, dur: G.t - P.t });
+    }
     else I.taps.push({ x: P.x, y: P.y, sx: P.sx, sy: P.sy, moved: P.moved, dur: G.t - P.t });
     delete I.pointers[id];
   }
