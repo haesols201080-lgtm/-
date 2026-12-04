@@ -57,9 +57,12 @@ G.CH1.sitForHate = function () {
 // The Hate runs as one continuous scene.  The narration flows along the
 // bottom of the screen and does not stop anything: people come in, sit,
 // shout, leap; the programme on the screen changes; and all the while the
-// player decides where Winston looks.  Only what Winston himself must do
-// stops the scene: keeping still, wrenching the hatred away, meeting
-// O'Brien's eyes, and the one sentence O'Brien seems to say.
+// player decides where Winston looks.  What the plot and the book's ideas
+// rest on is read as the scene goes; what describes someone waits until he
+// looks at them (G.REC.aside); what the picture shows is not read at all.
+// Only what Winston himself must do stops the scene: keeping still,
+// wrenching the hatred away, meeting O'Brien's eyes, and the one sentence
+// O'Brien seems to say.
 G.CH1.hate = function* () {
   var T = G.TEXT, R = G.REC, F = G.S.flags, W = G.world, p = G.player, i, last;
   var say = function (text, about) { return G.flow.line(text, { about: about }); };
@@ -70,7 +73,7 @@ G.CH1.hate = function* () {
   // from the moment he sits, he can turn his head
   R.lookOK = true; R.look('screen', true);
   G.hud.note(G.input.touchMode ? '오른쪽 위 단추로 고개를 돌릴 수 있다' : '방향키로 고개를 돌릴 수 있다');
-  yield say(T.recSeat);
+  yield 0.8;
 
   // ---- the two who come in by the far door
   var julia = new G.Actor({ id: 'julia', base: 'julia', x: 448, y: 84, dir: 'down', speed: 44, solid: false });
@@ -94,7 +97,9 @@ G.CH1.hate = function* () {
     R.occ['2,2'] = true; R.idle(julia);
     G.audio.play('chair', { dur: 0.25, v: 0.4 });
   });
-  last = lines(T.girl, 'julia');
+  R.aside('julia', T.girlLook);
+  say(T.girl, 'julia');
+  last = say(T.girlFear, 'julia');
   yield jw; yield last;
 
   // O'Brien: the black overalls of the Inner Party; a momentary hush
@@ -104,19 +109,17 @@ G.CH1.hate = function* () {
   obrien.visible = true;
   G.run(function* () { yield 0.9; G.doorAnim['records:door_e'] = { t: G.t, open: false, shut: ['thud', { f: 110, v: 0.4 }] }; });
   var ow = G.walkTo(obrien, 392, 116, 'down');
-  say(T.obrien[0], 'obrien');
+  R.aside('obrien', T.obrienLook);
+  say(T.obrien, 'obrien');
   G.audio.ambience('silence');
-  yield say(T.obrien[1], 'obrien');
+  yield say(T.hush);
   yield ow;
-  // the trick of resettling his spectacles, while it is being described
+  // the trick of resettling his spectacles
   obrien.setPose(['obrien_spec_0', 'obrien_spec_1', 'obrien_spec_1', 'obrien_right_0'], 1.6, false);
-  say(T.obrien[2], 'obrien');
-  yield say(T.obrien[3], 'obrien');
-  obrien.setPose(null); obrien.dir = 'down';
   G.audio.ambience('records');
-  yield lines(T.obrien.slice(4), 'obrien');
-  obrien.dir = 'right';
-  yield say(T.watch, 'obrien');
+  yield say(T.obrienHope, 'obrien');
+  if (!(R.asides && R.asides.obrien)) R.aside('obrien', T.obrienHopeLook);
+  obrien.setPose(null); obrien.dir = 'down';
   var ow2 = G.run(function* () {
     yield G.walkTo(obrien, 308, 190, 'left');
     yield G.walkTo(obrien, 308, 178, 'up', true);
@@ -130,6 +133,7 @@ G.CH1.hate = function* () {
   // ---- eleven hundred: the Hate.  The grinding noise turns every head.
   G.S.clock.min = 11 * 60;
   F.hateOn = true;
+  R.clearAsides();
   crowd.forEach(function (a) { if (a.standing) R.sitDown(a); });
   R.look('screen', true);
   yield 0.4;
@@ -140,24 +144,24 @@ G.CH1.hate = function* () {
   G.audio.play('static', { dur: 1.2, v: 0.35 });
   G.audio.play('shout', { f: 560, f1: 1500, f2: 2800, v: 0.7, delay: 0.6 });
   if (sandy) { R.shout(sandy, 3); G.run(function* () { yield 1.2; R.idle(sandy); }); }
-  lines(T.gold, 'screen');
-  say(T.goldFace, 'screen');
+  say(T.gold, 'screen');
+  R.aside('screen', T.goldLook);
+  say(T.goldWho, 'screen');
   yield say(T.goldSpeech, 'screen');
   R.show('army', 1.4);
-  yield say(T.army, 'screen');
+  R.aside('screen', T.armyLook);
   // within thirty seconds, half the people in the room
   crowd.forEach(function (a, n) { if (n % 2 === 0) R.shout(a, 3.5); });
   R.roarV = 0.45;
-  say(T.min1);
   yield lines(T.brotherhood, 'screen');
   // the second minute: frenzy
   crowd.forEach(function (a) { R.shout(a, 4.5); });
   R.roarV = 0.85; R.frenzy = true;
-  yield say(T.min2);
   if (sandy) R.shout(sandy, 5);
-  yield say(T.sandyPink, 'obrien');                 // she sits between him and O'Brien
   obrien.setPose(['obrien_hsit_0', 'obrien_hsit_1'], 2.6, true);
-  yield say(T.obrienFlush, 'obrien');
+  R.aside('obrien', T.frenzyLook);
+  yield say(T.min2);
+  yield 2.5;
   // "Swine! Swine! Swine!" behind him — and the dictionary
   R.shout(julia, 4);
   for (i = 0; i < 3; i++) G.audio.play('shout', { f: 330, f1: 900, f2: 2200, v: 1, delay: i * 0.45 });
@@ -171,13 +175,14 @@ G.CH1.hate = function* () {
   yield say(T.swine, 'julia');
 
   // he tries to keep still; it is impossible to avoid joining in
+  R.clearAsides();
   R.lookOK = false; R.look('screen', true);
   yield G.ui.push(new G.ResistUI());
   p.setPose(['winston_shout_0', 'winston_shout_1'], 4, true);
   R.kick = 0.01;
   R.lookOK = true;
-  lines([T.joining, T.horrible, T.ecstasy, T.blowlamp]);
-  lines([T.gazeBB, T.gazeScreen, T.gazeScreen2], 'screen');
+  say(T.joining); say(T.horrible); say(T.ecstasy); say(T.blowlamp);
+  say(T.gazeBB); say(T.gazeScreen, 'screen');
   yield say(T.voluntary);
   // the effort of wrenching one's head away from the pillow in a nightmare
   R.lookOK = false; R.look('screen', true);
@@ -196,11 +201,12 @@ G.CH1.hate = function* () {
   R.show('sheep', 0.9);
   G.audio.play('sheep', { dur: 1.8, v: 1 });
   yield say(T.climax, 'screen');
+  // the soldier seems to leap out of the screen: the front row flinches
   R.show('soldier', 0.7); R.tv.talk = false;
   G.audio.play('gun', { n: 8 }); W.shake = 1.2;
   crowd.forEach(function (a) { if (a.row === 0) { a.flinch = 0.9; G.REC.idle(a, 0.1); } });
   G.run(function* () { yield 0.4; G.audio.play('gun', { n: 6 }); W.shake = 0.8; });
-  yield say(T.soldier, 'screen');
+  yield 3.2;
   // Big Brother: a deep sigh of relief from everybody
   R.show('bb', 1.3);
   R.roarV = 0; R.frenzy = false;
@@ -209,16 +215,15 @@ G.CH1.hate = function* () {
   R.idle(julia, 0.3); obrien.setPose(['obrien_hsit_0'], 1, true); p.setPose(['winston_hsit_0'], 1, true);
   R.look(R.gaze, false);
   G.audio.play('roar', { dur: 1.6, v: 0.3, a: 0.05 });
-  say(T.bb, 'screen');
-  yield say(T.bbWords, 'screen');
+  yield say(T.bb, 'screen');
   R.show('slogans', 1.0); R.tv.ghost = 1;
-  yield say(T.slogansAfter, 'screen');
+  yield 2.0;
   // the little sandy-haired woman
   if (sandy) sandy.setPose(['sandy_reach'], 1, true);
   G.audio.speak('나의 구세주여', { pitch: 230, rate: 0.16, v: 0.35, lp: 1800 });
   yield say(T.saviour, 'obrien');
   if (sandy) sandy.setPose(['sandy_pray'], 1, true);
-  yield say(T.pray, 'obrien');
+  R.aside('obrien', T.prayLook);
   // B-B! ... B-B!
   R.chant = 0.01;
   crowd.forEach(function (a) { a.setPose([a.kind + '_hsit_1', a.kind + '_hsit_0'], 1 / 1.1, true); a.poseT = 0; });
@@ -230,6 +235,7 @@ G.CH1.hate = function* () {
   yield say(T.moment);
   // O'Brien had stood up; he was resettling his spectacles.  The player
   // has to turn and look for the eyes to meet (the moment waits a while)
+  R.clearAsides();
   obrien.y = 180;
   obrien.setPose(['obrien_spec_0'], 1, true, true);
   R.occ['1,4'] = false;
@@ -245,7 +251,7 @@ G.CH1.hate = function* () {
   yield 1.2;
   obrien.setPose(['obrien_spec_1'], 1, true, true);
   R.chantV = 0.4;
-  yield lines(T.eyes.slice(1));
+  yield say(T.eyes[1]);
   yield G.narr(T.withYou, { pos: 'mid' });
   obrien.setPose(['obrien_down_0'], 1, true);
   yield say(T.gone, 'obrien');
@@ -259,18 +265,19 @@ G.CH1.hate = function* () {
   R.idle(julia);
   p.setPose(['winston_hsit_0', 'winston_hsit_1'], 0.45, true);
   yield 1.0;
-  yield lines(T.after.slice(0, 4));
+  yield lines(T.after);
   // back to his cubicle, on his own feet, without looking at O'Brien again
   p.setPose(null); p.y = 192; p.dir = 'down';
   R.occ['1,2'] = false;
   G.audio.play('chair', { dur: 0.3, v: 0.5 });
   W.camOverride = null; W.focus = p; R.steer = false;
   G.CH1.obj('desk');
-  lines(T.after.slice(4));
+  say(T.backToDesk);
   G.run(function* () {
     yield G.until(function () { return Math.abs(p.x - 100) < 34 && Math.abs(p.y - 214) < 34; });
     G.CH1.obj('');
     yield read();
+    yield say(T.afterLast);
     G.cut(function* () { yield G.fade(true, 1.4); G.flow.clear(); G.CH1.afterMemory(false); });
   });
 };

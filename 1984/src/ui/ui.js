@@ -150,6 +150,8 @@ G.ask = function (text, choices, o) { o = o || {}; o.kind = o.kind || 'think'; i
 G.flow = {
   q: [], cur: null, PER: 5,
   line: function (text, o) { var it = { text: text, o: o || {}, done: false }; this.q.push(it); return it; },
+  // a line that goes in next, ahead of whatever is waiting
+  soon: function (text, o) { var it = { text: text, o: o || {}, done: false }; this.q.unshift(it); return it; },
   busy: function () { return !!this.cur || this.q.length > 0; },
   clear: function () { this.q.forEach(function (it) { it.done = true; }); this.q = []; if (this.cur) this.cur.done = true; this.cur = null; },
   about: function () { return this.cur ? this.cur.o.about : null; },

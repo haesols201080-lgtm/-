@@ -211,7 +211,6 @@ G.CH1.diaryFirst = function* () {
   var c = G.ask('발목 위가 견딜 수 없이 가렵다.', [{ t: '발목을 긁는다', v: 's' }, { t: '참는다', v: 'h' }]);
   yield c;
   yield G.narr(c.result === 's' ? T.scratchTry : T.scratchNo);
-  yield G.narr(T.seconds);
   yield G.narr(T.panic);
   yield book.write(T.flicks, 'flicks', 34);
   for (i = 0; i < T.cramp.length; i++) yield G.narr(T.cramp[i]);
@@ -241,7 +240,6 @@ G.CH1.afterMemory = function (resumed) {
     yield G.narr(T.back[0]);
     yield G.narr(T.back[1]);
     for (var i = 0; i < 5; i++) yield book.write(T.down, 'caps', 18, true);
-    yield G.narr(T.back[2]);
     yield G.narr(T.panic2);
     var c = G.ask(T.tear, [{ t: '페이지를 찢어 낸다', v: 't' }, { t: '그대로 둔다', v: 'k' }]);
     yield c;

@@ -107,7 +107,7 @@ G.defMap({
     { id: 'hooks', spr: 'coat_hooks', x: 273, y: 24, layer: 'wall', act: { fn: 'look', at: [0, 0, 28, 40] },
       look: '못에 걸린 목도리와 낡은 모자. 겨울은 막 끝났다.' },
     { id: 'briefcase', spr: 'briefcase', x: 278, y: 66, foot: [1, 6, 16, 6], act: { fn: 'look', at: [0, 0, 18, 14] },
-      look: '서류 가방. 며칠 전, 이 안에 공책을 숨겨 집으로 들고 왔다. 그때는 가방이 유난히 무거웠다.' },
+      look: '서류 가방. 그는 그 공책을 죄지은 사람처럼 이 가방에 넣어 집으로 가져왔다.' },
     { id: 'doormat', spr: 'doormat', x: 273, y: 160, layer: 'floor' },
     // ---- bedroom
     { id: 'telescreen2', spr: 'telescreen_small', x: 362, y: 26, layer: 'wall',

@@ -44,7 +44,7 @@ G.REC.reset = function () {
   T.mode = 'idle'; T.prev = null; T.k = 1; T.t = 0; T.talk = false; T.hit = -9; T.ghost = 0;
   G.REC.drag = null; G.REC.boots = 0; G.REC.voiceT = 0;
   G.REC.roarV = 0; G.REC.frenzy = false; G.REC.kick = 0; G.REC.chant = 0; G.REC.chantV = 1;
-  G.REC.lookOK = false; G.REC.gaze = 'screen'; G.REC.steer = false;
+  G.REC.lookOK = false; G.REC.gaze = 'screen'; G.REC.steer = false; G.REC.asides = {};
 };
 
 // ---- where Winston looks while he sits through the Hate.  The player turns
@@ -70,12 +70,25 @@ G.REC.gazeCam = function (g) {
   if (a && a.visible && !a.kind) return { x: G.clamp(a.x, 200, 340), y: a.y + 24 };
   return { x: d.cam[0], y: d.cam[1] + G.screen.H / 2 };
 };
+// What describes someone (or the screen) is not read out on its own: it
+// waits until the player looks there, and is read at once if he already is.
+// A newer aside for the same place replaces one that was never looked for.
+G.REC.aside = function (g, lines) {
+  var R = G.REC; R.asides = R.asides || {};
+  if (R.gaze === g && R.lookOK) { R.playAside(g, lines); R.asides[g] = null; }
+  else R.asides[g] = lines.slice();
+};
+G.REC.playAside = function (g, lines) {
+  for (var i = lines.length - 1; i >= 0; i--) G.flow.soon(lines[i], { about: g, aside: true });
+};
+G.REC.clearAsides = function () { G.REC.asides = {}; };
 G.REC.look = function (g, byPlayer) {
   var R = G.REC, d = R.GAZE[g], p = G.player;
   if (!d || !R.canSee(g)) return;
   var changed = R.gaze !== g;
   R.gaze = g; R.lookT = G.t;
   if (byPlayer) { R.steer = true; G.world.camOverride = R.gazeCam(g); }
+  if (byPlayer && R.asides && R.asides[g]) { var L = R.asides[g]; R.asides[g] = null; R.playAside(g, L); }
   if (p.pose && /winston_hsit/.test(p.pose.frames[0])) p.setPose(d.pose, 1, true, d.flip);
   if (changed && byPlayer) G.audio.play('chair', { dur: 0.12, v: 0.15 });
 };
@@ -115,7 +128,8 @@ G.REC.drawGaze = function (ctx) {
     G.panel(ctx, on ? 'ui_plate' : 'ui_box', r.x, r.y, r.w, r.h, 5);
     G.text(ctx, (G.input.touchMode ? '' : keys[k] + ' ') + R.GAZE[k].label, r.x + 5, r.y + 2, on ? '#ffd98a' : '#a9a39a', 'g9');
     // the line being read is about what is over there
-    if (about === k && !on && Math.floor(G.t * 2.5) % 2 === 0) G.text(ctx, '●', r.x - 9, r.y + 1, '#e0a040', 'g9', '#0d0c12');
+    var waiting = (about === k || (R.asides && R.asides[k])) && !on;
+    if (waiting && Math.floor(G.t * 2.5) % 2 === 0) G.text(ctx, '●', r.x - 9, r.y + 1, '#e0a040', 'g9', '#0d0c12');
   }
 };
 // change the programme; the old picture melts into the new one
