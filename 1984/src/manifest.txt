@@ -12,6 +12,7 @@ data/items.js
 data/text_p1c1.js
 data/maps/flat.js
 data/maps/building.js
+data/maps/street.js
 data/maps/records.js
 data/people.js
 story/objects.js
