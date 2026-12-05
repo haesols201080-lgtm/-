@@ -10,14 +10,14 @@ G.defMap({
   surfaces: { l: 'lino' },
   tiles: {
     '#': 'wall_cap', '_': 'wall_cap_s',
-    '1': 'lr_wp_t', '2': 'lr_wp_m', '3': 'lr_wp_b', '4': 'lr_wp_m_damp', '5': 'lr_wp_b_scuff',
-    'a': 'kt_wall_t', 'b': 'kt_wall_m', 'c': 'kt_wall_b', 't': 'kt_tiles',
-    'h': 'hl_wall_t', 'i': 'hl_wall_m', 'j': 'hl_wall_b',
-    'p': 'bd_wp_t', 'q': 'bd_wp_m', 'r': 'bd_wp_b',
+    '1': 'lrt@12x1', '2': 'lrm@12x1', '3': 'lrb@12x1', '4': 'lrm@12x1', '5': 'lrb@12x1',
+    'a': 'kwt@12x1', 'b': 'kwm@12x1', 'c': 'kwb@12x1', 't': 'kt_tiles',
+    'h': 'hwt@12x1', 'i': 'hwm@12x1', 'j': 'hwb@12x1',
+    'p': 'bdt@12x1', 'q': 'bdm@12x1', 'r': 'bdb@12x1',
     '[': 'wnb_l', '=': 'wnb_m', ']': 'wnb_r', '(': 'door_bot_l', ')': 'door_bot_r',
-    'f': 'fb_a', 'g': 'fb_b', 'w': 'fb_worn', 'L': 'lino_a', 'M': 'lino_b',
-    'F': ['fb_a', 'sh_n'], 'G': ['fb_b', 'sh_n'], 'K': ['lino_a', 'sh_n'], 'P': ['fb_a', 'sh_w'],
-    'S': ['fb_a', 'sh_nw'], 'V': ['lino_b', 'sh_w'], 'X': ['lino_a', 'sh_nw'],
+    'f': 'fbx@6x4', 'g': 'fbx@6x4', 'w': 'fbx@6x4', 'L': 'lnx@4x4', 'M': 'lnx@4x4',
+    'F': ['fbx@6x4', 'sh_n'], 'G': ['fbx@6x4', 'sh_n'], 'K': ['lnx@4x4', 'sh_n'], 'P': ['fbx@6x4', 'sh_w'],
+    'S': ['fbx@6x4', 'sh_nw'], 'V': ['lnx@4x4', 'sh_w'], 'X': ['lnx@4x4', 'sh_nw'],
   },
   layers: {
     walls: [

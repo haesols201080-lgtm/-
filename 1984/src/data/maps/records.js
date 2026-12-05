@@ -284,7 +284,7 @@ G.drawHate = function (ctx, x, y) {
     id: 'records', name: '진리부 기록국', w: W, h: H, amb: 'records', floor: 'stone', void: '#2a2620',
     tiles: {
       '_': 'rc_cap_s', 't': 'rc_wall_t', 'm': 'rc_wall_m', 'b': 'rc_wall_b',
-      '1': 'rc_fl_tl', '2': 'rc_fl_tr', '3': 'rc_fl_bl', '4': 'rc_fl_br',
+      '1': 'rcf@6x4', '2': 'rcf@6x4', '3': 'rcf@6x4', '4': 'rcf@6x4',
     },
     layers: { walls: walls, ground: ground },
     spawns: {

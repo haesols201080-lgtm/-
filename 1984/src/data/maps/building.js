@@ -114,10 +114,10 @@ function swProps() {
 G.defMap({
   id: 'hall', name: '승리 맨션', w: G.SW.W, h: G.SW.walls.length, amb: 'hall', floor: 'tile', void: '#0d0c12',
   tiles: {
-    '#': 'wall_cap', 't': 'lb_wall_t', 'm': 'lb_wall_m', 'b': 'lb_wall_b', 'Q': 'lb_win_t', 'q': 'lb_win_m',
+    '#': 'wall_cap', 't': 'lbt@12x1', 'm': 'lbm@12x1', 'b': 'lbb@12x1', 'Q': 'lb_win_t', 'q': 'lb_win_m',
     'L': 'lift_tl', 'R': 'lift_tr', 'l': 'lift_bl', 'r': 'lift_br', 'c': 'vm_door_bl', 'd': 'vm_door_br',
     'D': 'apt_door_t', 'E': 'apt_door_b',
-    'f': 'lb_floor', 'F': 'lb_floor_worn', 'S': 'st_l', 's': 'st_r',
+    'f': 'qtl@6x4', 'F': 'qtl@6x4', 'S': 'st_l', 's': 'st_r',
   },
   layers: { walls: G.SW.walls, ground: G.SW.ground },
   surface: G.SW.ground, surfaces: { S: 'stair', s: 'stair' },
