@@ -253,19 +253,19 @@ G.defMap({
     { id: 'gap_b1', spr: 'bill', x: 204, y: 486, layer: 'wall', overlay: function (ctx, x, y) { G.text(ctx, '무지는 힘', x + 26, y + 4, '#1b1a23', 'g9', null, 'center'); } },
     binProp('pbin1', 1060, 60, true), binProp('pbin2', 1076, 64), binProp('pbin3', 1092, 58, true),
     { id: 'barrow', spr: 'barrow', x: 1070, y: 300, foot: [4, 9, 26, 4], act: { fn: 'look', at: [0, 0, 32, 20] }, look: G.TEXT.sqBarrow },
-    { id: 'sqtree0', spr: 'pollard_b', x: 68, y: 514, sort: 160, foot: [48, 158, 14, 6], act: { fn: 'look', at: [40, 120, 30, 44] }, look: G.TEXT.sqPollard },
+    { id: 'sqtree0', spr: 'pollard_b', x: 68, y: 514, sort: 160, sway: { top: 118, amp: 1.6 }, foot: [48, 158, 14, 6], act: { fn: 'look', at: [40, 120, 30, 44] }, look: G.TEXT.sqPollard },
     { id: 'grille0', spr: 'tree_grille', x: 97, y: 667, layer: 'floor' },
-    { id: 'sqtree1', spr: 'pollard_a', x: 278, y: 514, sort: 160, foot: [48, 158, 14, 6], act: { fn: 'look', at: [40, 120, 30, 44] }, look: G.TEXT.sqPollard },
+    { id: 'sqtree1', spr: 'pollard_a', x: 278, y: 514, sort: 160, sway: { top: 118, amp: 1.6 }, foot: [48, 158, 14, 6], act: { fn: 'look', at: [40, 120, 30, 44] }, look: G.TEXT.sqPollard },
     { id: 'grille1', spr: 'tree_grille', x: 307, y: 667, layer: 'floor' },
-    { id: 'sqtree2', spr: 'pollard_b', x: 508, y: 514, sort: 160, foot: [48, 158, 14, 6], act: { fn: 'look', at: [40, 120, 30, 44] }, look: G.TEXT.sqPollard },
+    { id: 'sqtree2', spr: 'pollard_b', x: 508, y: 514, sort: 160, sway: { top: 118, amp: 1.6 }, foot: [48, 158, 14, 6], act: { fn: 'look', at: [40, 120, 30, 44] }, look: G.TEXT.sqPollard },
     { id: 'grille2', spr: 'tree_grille', x: 537, y: 667, layer: 'floor' },
-    { id: 'sqtree3', spr: 'pollard_a', x: 748, y: 514, sort: 160, foot: [48, 158, 14, 6], act: { fn: 'look', at: [40, 120, 30, 44] }, look: G.TEXT.sqPollard },
+    { id: 'sqtree3', spr: 'pollard_a', x: 748, y: 514, sort: 160, sway: { top: 118, amp: 1.6 }, foot: [48, 158, 14, 6], act: { fn: 'look', at: [40, 120, 30, 44] }, look: G.TEXT.sqPollard },
     { id: 'grille3', spr: 'tree_grille', x: 777, y: 667, layer: 'floor' },
-    { id: 'sqtree4', spr: 'pollard_b', x: 948, y: 514, sort: 160, foot: [48, 158, 14, 6], act: { fn: 'look', at: [40, 120, 30, 44] }, look: G.TEXT.sqPollard },
+    { id: 'sqtree4', spr: 'pollard_b', x: 948, y: 514, sort: 160, sway: { top: 118, amp: 1.6 }, foot: [48, 158, 14, 6], act: { fn: 'look', at: [40, 120, 30, 44] }, look: G.TEXT.sqPollard },
     { id: 'grille4', spr: 'tree_grille', x: 977, y: 667, layer: 'floor' },
-    { id: 'sqtree5', spr: 'pollard_a', x: 188, y: 398, sort: 160, foot: [48, 158, 14, 6], act: { fn: 'look', at: [40, 120, 30, 44] }, look: G.TEXT.sqPollard },
+    { id: 'sqtree5', spr: 'pollard_a', x: 188, y: 398, sort: 160, sway: { top: 118, amp: 1.6 }, foot: [48, 158, 14, 6], act: { fn: 'look', at: [40, 120, 30, 44] }, look: G.TEXT.sqPollard },
     { id: 'grille5', spr: 'tree_grille', x: 217, y: 551, layer: 'floor' },
-    { id: 'sqtree6', spr: 'pollard_b', x: 928, y: 398, sort: 160, foot: [48, 158, 14, 6], act: { fn: 'look', at: [40, 120, 30, 44] }, look: G.TEXT.sqPollard },
+    { id: 'sqtree6', spr: 'pollard_b', x: 928, y: 398, sort: 160, sway: { top: 118, amp: 1.6 }, foot: [48, 158, 14, 6], act: { fn: 'look', at: [40, 120, 30, 44] }, look: G.TEXT.sqPollard },
     { id: 'grille6', spr: 'tree_grille', x: 957, y: 551, layer: 'floor' },
     { id: 'roundbed', spr: 'round_bed', x: 600, y: 580, foot: [6, 6, 92, 44], act: { fn: 'look', at: [0, 0, 104, 54] }, look: G.TEXT.sqBed },
     { id: 'sqbench0', spr: 'bench', x: 540, y: 600, foot: [1, 9, 28, 4], act: { fn: 'look', at: [0, 0, 30, 12] }, look: G.TEXT.sqBench },
@@ -292,11 +292,11 @@ G.defMap({
     { id: 'litter4', spr: 'litter_paper', x: 760, y: 640, layer: 'floor' },
     { id: 'litter5', spr: 'litter_butt', x: 980, y: 640, layer: 'floor' },
     { id: 'litter6', spr: 'litter_paper', x: 300, y: 1112, layer: 'floor' },
-    { id: 'tree0', spr: 'plane_a', x: 80, y: 610, sort: 248, foot: [96, 244, 24, 8], act: { fn: 'look', at: [88, 200, 40, 50] }, look: G.TEXT.sqPlane },
-    { id: 'tree1', spr: 'plane_b', x: 370, y: 610, sort: 248, foot: [96, 244, 24, 8], act: { fn: 'look', at: [88, 200, 40, 50] }, look: G.TEXT.sqPlane },
-    { id: 'tree2', spr: 'plane_b', x: 20, y: 830, sort: 248, foot: [96, 244, 24, 8], act: { fn: 'look', at: [88, 200, 40, 50] }, look: G.TEXT.sqPlane },
-    { id: 'tree3', spr: 'plane_a', x: 420, y: 830, sort: 248, foot: [96, 244, 24, 8], act: { fn: 'look', at: [88, 200, 40, 50] }, look: G.TEXT.sqPlane },
-    { id: 'pond', spr: 'crater_pond', x: 250, y: 930, layer: 'floor', foot: [10, 6, 112, 62], act: { fn: 'look', at: [0, 0, 132, 72] }, look: G.TEXT.sqPond },
+    { id: 'tree0', spr: 'plane_a', x: 80, y: 610, sort: 248, sway: { top: 196, amp: 2.2 }, foot: [96, 244, 24, 8], act: { fn: 'look', at: [88, 200, 40, 50] }, look: G.TEXT.sqPlane },
+    { id: 'tree1', spr: 'plane_b', x: 370, y: 610, sort: 248, sway: { top: 196, amp: 2.2 }, foot: [96, 244, 24, 8], act: { fn: 'look', at: [88, 200, 40, 50] }, look: G.TEXT.sqPlane },
+    { id: 'tree2', spr: 'plane_b', x: 20, y: 830, sort: 248, sway: { top: 196, amp: 2.2 }, foot: [96, 244, 24, 8], act: { fn: 'look', at: [88, 200, 40, 50] }, look: G.TEXT.sqPlane },
+    { id: 'tree3', spr: 'plane_a', x: 420, y: 830, sort: 248, sway: { top: 196, amp: 2.2 }, foot: [96, 244, 24, 8], act: { fn: 'look', at: [88, 200, 40, 50] }, look: G.TEXT.sqPlane },
+    { id: 'pond', spr: 'crater_pond', x: 250, y: 930, layer: 'floor', pond: [22, 16, 88, 40], foot: [10, 6, 112, 62], act: { fn: 'look', at: [0, 0, 132, 72] }, look: G.TEXT.sqPond },
     { id: 'bench0', spr: 'bench', x: 240, y: 880, foot: [1, 9, 28, 4], act: { fn: 'look', at: [0, 0, 30, 12] }, look: G.TEXT.sqBench },
     { id: 'bench1', spr: 'bench', x: 400, y: 880, foot: [1, 9, 28, 4], act: { fn: 'look', at: [0, 0, 30, 12] }, look: G.TEXT.sqBench },
     { id: 'bench2', spr: 'bench', x: 100, y: 1000, foot: [1, 9, 28, 4], act: { fn: 'look', at: [0, 0, 30, 12] }, look: G.TEXT.sqBench },
@@ -494,6 +494,7 @@ G.defMap({
   shade: [
     [0, 512, 1056, 5, 0.22], [1408, 528, 512, 5, 0.22],
   ],
+  ambient: { clouds: true, water: true },
   light: function () { return { ambient: '#e9e4da', lights: [] }; },
   enter: function () {},
   update: function () {
@@ -508,7 +509,7 @@ G.defMap({
       this._t = G.t + 1.6;
       var cx = W.cam.x, lane = [548, 566, 584, 620, 640][Math.floor(G.t / 1.6) % 5];
       W.particles.push({ x: cx - 20, y: lane, t: 0, life: 9, k: Math.floor(G.t) % 3,
-        update: function (q, dt) { q.x += 70 * dt; q.y += Math.sin(q.t * 3) * 10 * dt; },
+        update: function (q, dt) { q.x += (40 + 60 * G.wind()) * dt; q.y += Math.sin(q.t * 3) * 10 * dt; },
         draw: function (ctx, q, cx, cy) { G.draw(ctx, 'eddy_' + (Math.floor(G.t * 8 + q.k) % 3), q.x - cx, q.y - cy); } });
     }
     // smoke from the stove-pipes of the huts and from the chimneys
@@ -516,7 +517,7 @@ G.defMap({
       this._s = G.t + 0.7;
       [[-78, 64], [34, 64], [258, 64], [370, 64], [1542, 381], [1622, 381], [1734, 381], [1814, 381], [1452, 704], [1532, 724], [1612, 694], [1458, 1044]].forEach(function (o, i) {
         W.particles.push({ x: o[0], y: o[1], t: 0, life: 2.6, k: i,
-          update: function (q, dt) { q.y -= 9 * dt; q.x += 7 * dt; },
+          update: function (q, dt) { q.y -= 9 * dt; q.x += (3 + 12 * G.wind()) * dt; },
           draw: function (ctx, q, cx, cy) { var a = Math.max(0, 0.5 - q.t / 5.2); ctx.globalAlpha = a; G.rect(ctx, Math.round(q.x - cx), Math.round(q.y - cy), 2 + Math.floor(q.t), 2 + Math.floor(q.t), '#8c8a93'); ctx.globalAlpha = 1; } });
       });
     }

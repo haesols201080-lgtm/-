@@ -429,6 +429,7 @@ G.updateWorld = function (dt, controllable) {
   if (G.LIFE) G.LIFE.update(dt);
   if (G.FAUNA) G.FAUNA.update(dt);
   if (G.FOLK) G.FOLK.update(dt);
+  if (G.AMB) G.AMB.update(dt);
   if (W.map.def.update) W.map.def.update(dt);
   // particles (weather, dust) — simple physics, visuals only
   for (var i = W.particles.length - 1; i >= 0; i--) {
@@ -628,6 +629,7 @@ G.drawWorld = function (ctx) {
   }
   layer('ground');
   W.props.forEach(function (p) { if (p.layer === 'floor' && p.visible()) p.draw(ctx, cx, cy); });
+  if (G.AMB) G.AMB.drawGround(ctx, cx, cy);
   // cast shadows lying on the ground (hand-placed per map, by the sun's place)
   if (M.def.shade) M.def.shade.forEach(function (r) { ctx.globalAlpha = r[4]; G.rect(ctx, Math.round(r[0] - cx), Math.round(r[1] - cy), r[2], r[3], '#141026'); });
   ctx.globalAlpha = 1;
@@ -665,6 +667,7 @@ G.drawWorld = function (ctx) {
   layer('over');
   W.props.forEach(function (p) { if (p.layer === 'top' && p.visible()) p.draw(ctx, cx, cy); });
   W.particles.forEach(function (q) { if (q.draw) q.draw(ctx, q, cx, cy); });
+  if (G.AMB) G.AMB.drawSky(ctx, cx, cy);
   G.drawLighting(ctx, cx, cy);
   if (M.def.drawFront) M.def.drawFront(ctx, cx, cy);
   if (M.def.grade) G.gradeWorld(ctx, M.def.grade, cx, cy);

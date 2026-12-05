@@ -123,9 +123,12 @@ G.FOLK = {
         if (o.mother && s.called && s.t > 2) s.called = false;
         if (!a.path && !a.pose && s.next <= 0) {
           s.k++;
-          if (s.k % 3 === 0) { a.setPose([o.base + '_down_1', o.base + '_down_2'], 8, true); s.next = 1.6; s.splash = true; G.audio.play('splash', { v: 0.25 }); }
+          if (s.k % 3 === 0) { a.setPose([o.base + '_down_1', o.base + '_down_2'], 8, true); s.next = 1.6; s.splash = true; if (a.onScreen()) G.audio.play('splash', { v: 0.25 }); if (G.AMB) { G.AMB.ring(a.x, a.y, 2); G.AMB.ring(a.x + 3, a.y + 1, 1); } }
           else {
             var tx = A[0] + ((s.k * 97 + o.x) % (A[2] - A[0])), ty = A[1] + ((s.k * 53 + o.y) % (A[3] - A[1]));
+            // most runs end in a puddle, to stamp in it
+            var pd = G.AMB ? G.AMB.puddles.filter(function (q) { return q[0] > A[0] && q[0] < A[2] && q[1] > A[1] - 8 && q[1] < A[3] + 8; }) : [];
+            if (pd.length && s.k % 3 === 2) { var q = pd[(s.k * 7 + (o.base === 'k2' ? 3 : 0)) % pd.length]; tx = q[0] + q[2] / 2; ty = q[1] + 1; }
             a.speedMul = 1.9; a.goTo(tx, ty, null, function () { s.next = 0.3 + (s.k % 3) * 0.4; }, true);
           }
         } else if (a.pose && s.next <= 0) { a.setPose(null); s.splash = false; }
