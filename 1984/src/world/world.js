@@ -638,6 +638,7 @@ G.drawWorld = function (ctx) {
   layer('ground');
   W.props.forEach(function (p) { if (p.layer === 'floor' && p.visible()) p.draw(ctx, cx, cy); });
   if (G.AMB) G.AMB.drawGround(ctx, cx, cy);
+  if (G.drawCastShadows) G.drawCastShadows(ctx, cx, cy);
   // cast shadows lying on the ground (hand-placed per map, by the sun's place)
   if (M.def.shade) M.def.shade.forEach(function (r) { ctx.globalAlpha = r[4]; G.rect(ctx, Math.round(r[0] - cx), Math.round(r[1] - cy), r[2], r[3], '#141026'); });
   ctx.globalAlpha = 1;

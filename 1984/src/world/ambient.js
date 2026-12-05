@@ -25,6 +25,7 @@ G.AMB = {
       if (/^wv_\d/.test(n)) A.water.push([x, y]);
       else if (/^st_pud/.test(n)) A.puddles.push([x * G.TILE + 4, y * G.TILE + 7, 8]);
     }
+    (A.def.cells || []).forEach(function (c) { A.water.push(c); });
     G.world.props.forEach(function (p) {
       if (p.spr === 'puddle_pave') A.puddles.push([p.x + 3, p.y + 3, 10]);
       if (p.d.pond) A.pond = p;

@@ -61,7 +61,7 @@ G.FOLK = {
     // turn to watch Winston: the women have a standing frame with the head
     // turned; the others simply turn round where they stand
     var p = G.player, base = a.folk.base, left = p.x < a.x;
-    if (G.spr(base + '_standr_0')) { a.setPose([base + '_standr_0'], 1, true, left); return; }
+    if (G.assets.sprites[base + '_standr_0']) { a.setPose([base + '_standr_0'], 1, true, left); return; }
     a.setPose(null);
     var dx = p.x - a.x, dy = p.y - a.y;
     a.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');

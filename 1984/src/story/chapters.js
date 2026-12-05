@@ -13,7 +13,7 @@ G.drawTitleScene = function (ctx, t) {
   var keep = { map: W.map, props: W.props, actors: W.actors, particles: W.particles, cam: W.cam, shake: W.shake };
   var span = G._title.map.pw - S.W, k = (Math.sin(t * 0.035 - 1.2) + 1) / 2;
   W.map = G._title.map; W.props = G._title.props; W.actors = []; W.particles = []; W.shake = 0;
-  W.cam = { x: Math.round(60 + k * Math.max(0, span - 120)), y: 230 };
+  W.cam = { x: Math.round(60 + k * Math.max(0, span - 120)), y: 300 };
   G.drawWorld(ctx);
   W.map = keep.map; W.props = keep.props; W.actors = keep.actors; W.particles = keep.particles; W.cam = keep.cam; W.shake = keep.shake;
   ctx.save();

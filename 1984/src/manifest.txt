@@ -9,6 +9,7 @@ world/life.js
 world/fauna.js
 world/folk.js
 world/ambient.js
+world/shadows.js
 ui/ui.js
 ui/menus.js
 data/items.js
