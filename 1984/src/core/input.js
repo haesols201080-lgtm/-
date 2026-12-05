@@ -96,15 +96,15 @@ G.input = {
   }
   var cv = function () { return G.screen.canvas; };
   window.addEventListener('touchstart', function (e) {
-    e.preventDefault();
+    if (e.cancelable) e.preventDefault();
     for (var i = 0; i < e.changedTouches.length; i++) { var t = e.changedTouches[i]; onDown(e, 't' + t.identifier, t.clientX, t.clientY, true); }
   }, { passive: false });
   window.addEventListener('touchmove', function (e) {
-    e.preventDefault();
+    if (e.cancelable) e.preventDefault();
     for (var i = 0; i < e.changedTouches.length; i++) { var t = e.changedTouches[i]; onMove('t' + t.identifier, t.clientX, t.clientY); }
   }, { passive: false });
   function tend(e) {
-    e.preventDefault();
+    if (e.cancelable) e.preventDefault();
     for (var i = 0; i < e.changedTouches.length; i++) onUp('t' + e.changedTouches[i].identifier);
   }
   window.addEventListener('touchend', tend, { passive: false });

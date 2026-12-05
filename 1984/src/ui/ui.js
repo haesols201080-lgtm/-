@@ -269,6 +269,9 @@ G.hud = {
       var lines = G.wrap(c.text, Math.min(320, S.W - 40), 'g9');
       var w = 0; lines.forEach(function (l) { w = Math.max(w, G.textWidth(l, 'g9')); });
       w += 24; var h = lines.length * 11 + 8, x = Math.floor((S.W - w) / 2), y = 40;
+      // keep clear of the objective line under the clock plate
+      var hud = G.hud, ow = hud.objective && !G.cutscene ? 18 + G.textWidth(hud.objective, 'g9') : 0;
+      if (ow && x < ow) y = 49;
       var a = c.t < 0.15 ? c.t / 0.15 : c.t > c.dur - 0.4 ? Math.max(0, (c.dur - c.t) / 0.4) : 1;
       ctx.save(); ctx.globalAlpha = a;
       G.panel(ctx, c.style === 'tele' ? 'ui_tele' : 'ui_plate', x, y, w, h, 6);

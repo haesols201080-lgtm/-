@@ -101,6 +101,9 @@ G.defMap({
     { id: 'meter', spr: 'gas_meter', x: 49, y: 20, layer: 'wall' },
     { id: 'food_safe', spr: 'food_safe', x: 20, y: 138, foot: [0, 22, 18, 7], act: { fn: 'food_safe', at: [0, 10, 18, 20] },
       state: { open: false, items: ['bread'] } },
+    // the tobacco that fell out of the first cigarette, left on the lino
+    { id: 'spill', spr: null, x: 38, y: 104, w: 12, h: 5, layer: 'floor', when: function () { return !!G.S.flags.spilled; },
+      draw: function (ctx, x, y) { [[0, 2], [2, 1], [3, 3], [5, 2], [6, 0], [8, 3], [9, 1], [11, 2], [4, 4]].forEach(function (p, i) { G.rect(ctx, x + p[0], y + p[1], 1, 1, i % 3 ? '#714f34' : '#3a281c'); }); } },
     { id: 'pail', spr: 'pail', x: 46, y: 152, foot: [1, 8, 10, 4], act: { fn: 'look' }, look: '물이 반쯤 찬 양동이. 수도는 자주 끊긴다.' },
     // ---- hall
     { id: 'hooks', spr: 'coat_hooks', x: 273, y: 24, layer: 'wall', act: { fn: 'look', at: [0, 0, 28, 50] },

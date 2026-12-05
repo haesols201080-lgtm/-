@@ -420,6 +420,7 @@ G.cigView = function () {
             yield G.narr('그는 승리 담배라고 찍힌 구겨진 갑에서 담배 한 개비를 꺼냈다. 그리고 무심코 그것을 곧추세워 들었다.');
             G.audio.play('patter');
             for (k = 0; k <= 30; k++) { A.tob = k / 30; yield 0.03; }
+            G.S.flags.spilled = true;   // "the tobacco fell out on to the floor" (I.1): it stays there
             F.cigSpilled = true; G.inv.take('cigarettes', 1);
             yield G.narr('담뱃잎이 바닥으로 쏟아져 나왔다.');
             A.out = 0; A.tob = -1;

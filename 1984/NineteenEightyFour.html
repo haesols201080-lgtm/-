@@ -25,7 +25,7 @@
 // NINETEEN EIGHTY-FOUR — core: namespace, utilities, assets, pixel font, screen.
 'use strict';
 var G = window.G = {
-  VERSION: '0.8.0',          // game build
+  VERSION: '0.8.1',          // game build
   SAVE_VERSION: 1,           // save-data schema version (see save.js migrations)
   TILE: 16,
   t: 0,                      // seconds since boot
@@ -330,15 +330,15 @@ G.input = {
   }
   var cv = function () { return G.screen.canvas; };
   window.addEventListener('touchstart', function (e) {
-    e.preventDefault();
+    if (e.cancelable) e.preventDefault();
     for (var i = 0; i < e.changedTouches.length; i++) { var t = e.changedTouches[i]; onDown(e, 't' + t.identifier, t.clientX, t.clientY, true); }
   }, { passive: false });
   window.addEventListener('touchmove', function (e) {
-    e.preventDefault();
+    if (e.cancelable) e.preventDefault();
     for (var i = 0; i < e.changedTouches.length; i++) { var t = e.changedTouches[i]; onMove('t' + t.identifier, t.clientX, t.clientY); }
   }, { passive: false });
   function tend(e) {
-    e.preventDefault();
+    if (e.cancelable) e.preventDefault();
     for (var i = 0; i < e.changedTouches.length; i++) onUp('t' + e.changedTouches[i].identifier);
   }
   window.addEventListener('touchend', tend, { passive: false });
@@ -2687,6 +2687,9 @@ G.hud = {
       var lines = G.wrap(c.text, Math.min(320, S.W - 40), 'g9');
       var w = 0; lines.forEach(function (l) { w = Math.max(w, G.textWidth(l, 'g9')); });
       w += 24; var h = lines.length * 11 + 8, x = Math.floor((S.W - w) / 2), y = 40;
+      // keep clear of the objective line under the clock plate
+      var hud = G.hud, ow = hud.objective && !G.cutscene ? 18 + G.textWidth(hud.objective, 'g9') : 0;
+      if (ow && x < ow) y = 49;
       var a = c.t < 0.15 ? c.t / 0.15 : c.t > c.dur - 0.4 ? Math.max(0, (c.dur - c.t) / 0.4) : 1;
       ctx.save(); ctx.globalAlpha = a;
       G.panel(ctx, c.style === 'tele' ? 'ui_tele' : 'ui_plate', x, y, w, h, 6);
@@ -3544,6 +3547,9 @@ G.defMap({
     { id: 'meter', spr: 'gas_meter', x: 49, y: 20, layer: 'wall' },
     { id: 'food_safe', spr: 'food_safe', x: 20, y: 138, foot: [0, 22, 18, 7], act: { fn: 'food_safe', at: [0, 10, 18, 20] },
       state: { open: false, items: ['bread'] } },
+    // the tobacco that fell out of the first cigarette, left on the lino
+    { id: 'spill', spr: null, x: 38, y: 104, w: 12, h: 5, layer: 'floor', when: function () { return !!G.S.flags.spilled; },
+      draw: function (ctx, x, y) { [[0, 2], [2, 1], [3, 3], [5, 2], [6, 0], [8, 3], [9, 1], [11, 2], [4, 4]].forEach(function (p, i) { G.rect(ctx, x + p[0], y + p[1], 1, 1, i % 3 ? '#714f34' : '#3a281c'); }); } },
     { id: 'pail', spr: 'pail', x: 46, y: 152, foot: [1, 8, 10, 4], act: { fn: 'look' }, look: '물이 반쯤 찬 양동이. 수도는 자주 끊긴다.' },
     // ---- hall
     { id: 'hooks', spr: 'coat_hooks', x: 273, y: 24, layer: 'wall', act: { fn: 'look', at: [0, 0, 28, 50] },
@@ -5430,6 +5436,7 @@ G.cigView = function () {
             yield G.narr('그는 승리 담배라고 찍힌 구겨진 갑에서 담배 한 개비를 꺼냈다. 그리고 무심코 그것을 곧추세워 들었다.');
             G.audio.play('patter');
             for (k = 0; k <= 30; k++) { A.tob = k / 30; yield 0.03; }
+            G.S.flags.spilled = true;   // "the tobacco fell out on to the floor" (I.1): it stays there
             F.cigSpilled = true; G.inv.take('cigarettes', 1);
             yield G.narr('담뱃잎이 바닥으로 쏟아져 나왔다.');
             A.out = 0; A.tob = -1;
