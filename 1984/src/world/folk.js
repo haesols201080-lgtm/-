@@ -55,6 +55,25 @@ G.FOLK = {
     a.pose = null; a.path = pts.map(function (q) { return [q[0], q[1]]; });
     if (dir) a.path[a.path.length - 1][2] = dir; a.onArrive = cb || null;
   },
+  // the patrol stops Winston: the questions of I.8, his papers, a look, and on
+  stop: function (a, b) {
+    var pl = G.player, F = G.FOLK, T = G.TEXT.patrol;
+    a.st.stopping = true; if (b) b.st.stopping = true;
+    G.cut(function* () {
+      a.path = null; if (b) b.path = null;
+      var faceTo = function (who) { var dx = pl.x - who.x, dy = pl.y - who.y; who.setPose(null); who.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'); };
+      faceTo(a); if (b) faceTo(b);
+      var dx = a.x - pl.x, dy = a.y - pl.y; pl.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+      G.audio.play('step', { surface: 'pave', v: 0.6 });
+      yield G.narr(T.halt);
+      for (var i = 0; i < T.ask.length; i++) yield G.narr(T.ask[i]);
+      var c = G.ask(T.answerQ, [{ t: '증명서를 내민다', v: 'p' }, { t: '집에 가는 길이라고 말한다', v: 'h' }]);
+      yield c;
+      yield G.narr(c.result === 'p' ? T.papers : T.home);
+      for (i = 0; i < T.after.length; i++) yield G.narr(T.after[i]);
+      a.st.stopping = false; if (b) b.st.stopping = false; a.st.next = 1; if (b) b.st.next = 1.4;
+    }, 'patrol');
+  },
   byId: function (id) { for (var i = 0; i < G.FOLK.list.length; i++) if (G.FOLK.list[i].id === id) return G.FOLK.list[i]; return null; },
   winstonNear: function (a, r) { var p = G.player; return p && Math.hypot(p.x - a.x, p.y - a.y) < r; },
   face: function (a) {
@@ -69,7 +88,7 @@ G.FOLK = {
   onTalk: function (a) {
     var o = a.folk;
     G.flow.clear();
-    G.flow.line(o.look);
+    G.flow.line(G.pickLine ? G.pickLine(o.look, 'folk_' + o.id) : o.look);
     if (o.beh === 'gossip') { a.st.quiet = 4; var b = G.FOLK.byId(o.partner); if (b) b.st.quiet = 4; }
     if (o.beh === 'play') { a.st.flee = 2.5; }
   },
@@ -146,6 +165,39 @@ G.FOLK = {
             s.phase = 'going';
             F.walk(a, o.path.concat([o.door]), 'up', function () { a.visible = false; s.phase = 'in'; s.next = 20; if (a.onScreen()) G.audio.play('creak', { f: 200, dur: 0.3, v: 0.25 }); });
           }
+        }
+      } else if (o.beh === 'patrol') {
+        // the patrol walks its round, the second man a pace behind the first;
+        // in the poor streets it stops a Party member it does not know (I.8)
+        if (s.stopping) return;
+        if (o.behind) {
+          // the second man keeps a pace behind the first, wherever he goes
+          var Ld = F.byId(o.partner); if (!Ld) return;
+          var bx = Ld.dir === 'left' ? 16 : Ld.dir === 'right' ? -16 : -10, by = Ld.dir === 'up' ? 14 : Ld.dir === 'down' ? -14 : 4;
+          var tx2 = Ld.x + bx, ty2 = Ld.y + by;
+          if (Math.hypot(tx2 - a.x, ty2 - a.y) > 6) { a.speedMul = Math.hypot(tx2 - a.x, ty2 - a.y) > 30 ? 1.6 : 1; F.walk(a, [[tx2, ty2]]); }
+          else if (!Ld.path) { a.path = null; a.dir = Ld.dir; }
+          return;
+        }
+        if (!a.path && s.next <= 0) {
+          var R = o.path; s.wp = (s.wp + 1) % R.length;
+          F.walk(a, [[R[s.wp][0], R[s.wp][1]]], null, function () { s.next = 0.6; });
+        }
+        if (!o.behind && !G.S.flags.stopped && !G.cutscene && !G.ui.top() && F.winstonNear(a, 44) && o.stopIn && o.stopIn(G.player.x, G.player.y)) {
+          G.S.flags.stopped = true; F.stop(a, F.byId(o.partner));
+        }
+      } else if (o.beh === 'tail') {
+        // somewhere behind him, never close; when he turns toward the man,
+        // the man stops and reads his paper.  Whether he is Thought Police
+        // there is no way of knowing.
+        var pl = G.player, d = Math.hypot(pl.x - a.x, pl.y - a.y);
+        if (s.hold > 0) { s.hold -= dt; return; }
+        if (a.pose && d > 90) a.setPose(null);
+        if (d < 64) { a.path = null; a.setPose([o.base + '_up_0'], 1, true); s.hold = 3 + (s.k++ % 3); return; }
+        if (d > 170 && !a.path && s.next <= 0 && o.area && o.area(pl.x, pl.y)) {
+          var tx = pl.x + (pl.x > a.x ? -120 : 120), ty = pl.y + 6;
+          a.goTo(tx, ty, null, function () { s.next = 1.5; });
+          s.next = 2;
         }
       } else if (o.beh === 'watch') {
         // stands about; eyes Winston "with a sort of guarded curiosity"

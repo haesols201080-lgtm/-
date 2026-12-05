@@ -10,6 +10,6 @@ G.defItem('diary', { name: '공책', desc: '두툼한 사절판 백지 공책. �
 G.defItem('bread', { name: '검은 빵 한 덩이', desc: '거무스름한 빵 덩어리. 내일 아침 식사로 남겨 두어야 한다.' });
 G.defItem('ration_book', { name: '배급 수첩', desc: '당에서 내준 배급 수첩. 이번 주 쿠폰이 몇 장 남았다.' });
 G.defItem('handkerchief', { name: '손수건', desc: '회색 손수건. 거친 비누 냄새가 난다.' });
-G.defItem('times', { name: '타임스', desc: '오늘 자 『타임스』. 윈스턴이 기록국에서 날마다 고쳐 쓰는 바로 그 신문이다. [보충]' });
+G.defItem('times', { name: '타임스', desc: '오늘 자 『타임스』. 윈스턴이 기록국에서 날마다 고쳐 쓰는 바로 그 신문이다.' });
 G.defItem('razor', { name: '면도날', stack: true, desc: '자유 시장에서 산 면도날. 당의 상점에서는 몇 달째 구할 수 없는 물건이다.' });
 G.defItem('laces', { name: '구두끈', desc: '검은 구두끈 한 켤레. 이것도 보통 가게가 아니면 구할 수 없다.' });
