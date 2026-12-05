@@ -158,7 +158,7 @@ G.blocked = function (r, self) {
   var A = G.world.actors;
   for (i = 0; i < A.length; i++) {
     var a = A[i];
-    if (a === self || !a.visible || !a.solid || !self.solid || a.pose) continue;
+    if (a === self || !a.visible || !a.solid || !self.solid || (a.pose && !a.solidPose)) continue;
     if (G.rectsOverlap(r, { x: a.x - 4, y: a.y - 3, w: 8, h: 3 })) return true;
   }
   return false;
@@ -428,6 +428,7 @@ G.updateWorld = function (dt, controllable) {
   W.actors.forEach(function (a) { a.update(dt); });
   if (G.LIFE) G.LIFE.update(dt);
   if (G.FAUNA) G.FAUNA.update(dt);
+  if (G.FOLK) G.FOLK.update(dt);
   if (W.map.def.update) W.map.def.update(dt);
   // particles (weather, dust) — simple physics, visuals only
   for (var i = W.particles.length - 1; i >= 0; i--) {
@@ -667,6 +668,7 @@ G.drawWorld = function (ctx) {
   G.drawLighting(ctx, cx, cy);
   if (M.def.drawFront) M.def.drawFront(ctx, cx, cy);
   if (M.def.grade) G.gradeWorld(ctx, M.def.grade, cx, cy);
+  if (G.drawBubbles) G.drawBubbles(ctx, cx, cy);
   // interaction marker
   if (G.state === 'world' && !G.cutscene && !W.transit && G.ui.stack.length === 0) {
     var it = G.findInteract();

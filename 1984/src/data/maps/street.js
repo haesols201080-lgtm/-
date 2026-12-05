@@ -227,6 +227,7 @@ G.defMap({
     { x: 88, y: 83, w: 32, h: 1, need: 'down', when: function () { return false; }, deny: function () { if (G.CH1 && G.CH1.denyStreet) G.CH1.denyStreet(); } },
   ],
   props: [
+    { id: 'lotto', spr: 'lottery_0', x: 1508, y: 512, layer: 'sort', foot: [4, 28, 36, 6], anim: { frames: ['lottery_0', 'lottery_1'], fps: 1.2 }, act: { fn: 'look', at: [0, 4, 44, 30] }, look: G.TEXT.folk.lottoLook },
     { id: 'vm_block', spr: 'vm_block', x: 480, y: 6, layer: 'wall' },
     { id: 'vmdoor_shut', spr: 'vmd2_0', x: 750, y: 468, layer: 'wall' },
     G.doorProp('vmdoor', 750, 468, 'vmd2_', { w: 36, h: 42 }),
@@ -450,6 +451,17 @@ G.defMap({
     { id: 'al1', spr: 'waterbutt', x: 1880, y: 760, foot: [1, 9, 12, 5] },
     { id: 'al2', spr: 'beanpoles', x: 140, y: 1270, foot: [2, 12, 15, 4] },
     { id: 'al3', spr: 'waterbutt', x: 400, y: 1272, foot: [1, 9, 12, 5] },
+  ],
+  folk: [
+    { id: 'gossipA', base: 'wa', x: 1612, y: 544, dir: 'right', beh: 'gossip', first: true, partner: 'gossipB', lines: G.TEXT.folk.womanA, look: G.TEXT.folk.women },
+    { id: 'gossipB', base: 'wb', x: 1641, y: 544, dir: 'left', beh: 'gossip', partner: 'gossipA', lines: G.TEXT.folk.womanB, look: G.TEXT.folk.women },
+    { id: 'lotto', beh: 'lotto', x: 1508, y: 512, heads: [9, 22, 35], order: [0, 2, 0, 2, 0, 1], lines: G.TEXT.folk.lotto },
+    { id: 'kid1', base: 'k1', x: 1580, y: 600, beh: 'play', area: [1470, 586, 1880, 616], home: [1622, 552], mother: 'gossipB', callAt: 38, look: G.TEXT.folk.kids, speed: 40 },
+    { id: 'kid2', base: 'k2', x: 1700, y: 596, beh: 'play', area: [1470, 586, 1880, 616], home: [1632, 556], mother: 'gossipB', callAt: 38, look: G.TEXT.folk.kids, speed: 40 },
+    { id: 'girl', base: 'gi', x: 1470, y: 564, beh: 'wander', path: [[1470, 564], [1880, 566]], pause: 3, look: G.TEXT.folk.girl, speed: 26 },
+    { id: 'youth', base: 'yo', x: 1436, y: 570, beh: 'wander', path: [[1436, 570], [1846, 570]], pause: 3, delay: 1.6, look: G.TEXT.folk.youth, speed: 27 },
+    { id: 'oldman', base: 'om', x: 1900, y: 554, beh: 'pub', path: [[1900, 554], [1492, 554]], door: [1492, 534], look: G.TEXT.folk.oldman, speed: 16 },
+    { id: 'suit', base: 'bs', x: 1722, y: 548, dir: 'down', beh: 'watch', look: G.TEXT.folk.suit },
   ],
   fauna: [
     { kind: 'pigeon', x: 260, y: 640, area: [120, 570, 1060, 680] },

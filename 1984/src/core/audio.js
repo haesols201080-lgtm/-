@@ -275,6 +275,7 @@ G.audio = (function () {
       var f = filt('bandpass', 1000, 4), g = gain(0); env(g, t + d, 0.01, 0.1 * (o.v || 1), 0.13); chain(s, f, g, out('amb'));
     });
   };
+  S.splash = function (t, o) { var n = noise(t, 0.2), f = filt('bandpass', 1800, 1.4), g = gain(0); env(g, t, 0.005, 0.25 * (o.v || 1), 0.16); chain(n, f, g, out('amb')); };
   // a baby crying behind a door: a wavering wail through the wood
   S.cry = function (t, o) {
     var dur = o.dur || 1.1, s = osc('sawtooth', 430, t, dur), g = gain(0), f1 = filt('bandpass', 1100, 3), lp = filt('lowpass', o.lp || 900);

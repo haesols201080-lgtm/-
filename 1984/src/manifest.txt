@@ -7,6 +7,7 @@ game/script.js
 world/world.js
 world/life.js
 world/fauna.js
+world/folk.js
 ui/ui.js
 ui/menus.js
 data/items.js

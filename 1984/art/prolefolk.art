@@ -1,0 +1,364 @@
+# The two women of I.8, "monstrous women with brick-red forearms folded
+# across their aprons".  One with her hair in a bun, one in a headscarf.
+@group prolefolk
+
+@sprite wa_h_down 16x15
+.....,,,,,,.....
+....,#####,,....
+...,##,,,###,...
+..,#,,,,,,,##,..
+..,,xssssssx,,..
+.,,xsssssssstx,.
+..xss"sss"sstx..
+..xssssssssstx..
+..xyysstsssyyx..
+..xsssUUUssstx..
+..xtsssssssttx..
+..xttsssssttux..
+...xxtttttuxx...
+.....xuttux.....
+.....xuttux.....
+
+@sprite wa_h_up 16x15
+.....,,,,,,.....
+....,#####,,....
+...,###,,###,...
+..,##,,,,,###,..
+..,#,,,,,,,,#,..
+.,#,,,,,,,,,,#,.
+..,,,,,,,,,,,,..
+..x,,,,,,,,,,x..
+..xu,,,,,,,,ux..
+..xuu,,,,,,uux..
+..xtuuuuuuuutx..
+..xttuuuuuuttx..
+...xxtttttuxx...
+.....xuttux.....
+.....xuttux.....
+
+@sprite wa_h_right 16x15
+....,,,,,,......
+...,#####,,.....
+..,##,,,###,....
+.,#,,,,,,,##,...
+.,,,,,xssssx,...
+.,,,,xssssssx...
+.,,,xsssss"stx..
+..,,xsssssssstx.
+..,,xsssssyysx..
+...,xusssssUUx..
+...xuusssssstx..
+....xuttsssttx..
+.....xxtttuxx...
+.....xuttux.....
+.....xuttux.....
+
+@strip wa_b_down 16x17 2
+...1233333321... ...1233333321...
+..123344443321.. ..123344443321..
+.1233PPPPPP3321. .1233PPPPPP3321.
+.1233PQQQQP3321. .1233PQQQQP3321.
+.1233PQQQQP3321. .1233PQQQQP3321.
+.1y33PQQQQP33y1. .1y33PQQQQP33y1.
+.1yy3PQQQQP3yy1. .1yy3PQQQQP3yy1.
+..yy1PQQQQP1yy.. ..yy1PQQQQP1yy..
+..1PPPQQQQPPP1.. ..1PPPQQQQPPP1..
+..1PQQQQQQQQP1.. ..1PQQQQQQQQP1..
+.1PQQQQQQQQQQP1. .1PQQQQQQQQQQP1.
+.1PQQQQQQRQQQQ1. .1PQQQQQQRQQQQ1.
+.1PPPPPPPPPPPP1. .1PPPPPPPPPPPP1.
+..133333333331.. ..133333333331..
+....43....43.... ....43....43....
+....43....43.... ...111....43....
+...111....111... ..........111...
+
+@strip wa_b_up 16x17 2
+...1233333321... ...1233333321...
+..123333333321.. ..123333333321..
+.12333333333321. .12333333333321.
+.123333RR333321. .123333RR333321.
+.123333RR333321. .123333RR333321.
+.1y3333RR3333y1. .1y3333RR3333y1.
+.1yy333RR333yy1. .1yy333RR333yy1.
+..yy133RR331yy.. ..yy133RR331yy..
+..12333RR33321.. ..12333RR33321..
+..123333333321.. ..123333333321..
+.12333333333321. .12333333333321.
+.12333333333321. .12333333333321.
+.12333333333321. .12333333333321.
+..133333333331.. ..133333333331..
+....43....43.... ....43....43....
+....43....43.... ....43...111....
+...111....111... ...111..........
+
+@strip wa_b_right 16x18 3
+.....1233321.... .....1233321.... .....1233321....
+....123344321... ....123344321... ....123344321...
+....133PPPP321.. ....133PPPP321.. ....133PPPP321..
+...1233PQQP3321. ...1233PQQP3321. ...1233PQQP3321.
+...1233PQQP3321. ...1233PQQP3321. ...1233PQQP3321.
+...1233PQQP3321. ...1233PQQP3321. ...1233PQQP3321.
+...123yyQP3321.. ...1233PyyQ321.. ..yy133PQQP321..
+...123yyQP3321.. ...1233PQyyy21.. ..yy123PQQP321..
+....12yyQQP31... ....123PQQyy1... ....123PQQP31...
+...1PPPPQQPPP1.. ...1PPPPQQPPP1.. ...1PPPPQQPPP1..
+...1PQQQQQQQP1.. ...1PQQQQQQQP1.. ...1PQQQQQQQP1..
+..1PQQQQQQQQP1.. ..1PQQQQQQQQP1.. ..1PQQQQQQQQP1..
+..1PQQQQQQRQP1.. ..1PQQQQQQRQP1.. ..1PQQQQQQRQP1..
+..1PPPPPPPPPP1.. ..1PPPPPPPPPP1.. ..1PPPPPPPPPP1..
+...1333333331... ...1333333331... ...1333333331...
+.....43.43...... ....43....43.... .....43..43.....
+.....43.43...... ...43......43... ....111..43.....
+....111.111..... ..111......111.. .........111....
+
+@compose wa_down_0 16x32 anchor=8,31
+  wa_b_down_0 0 15
+  wa_h_down 0 0
+
+@compose wa_down_1 16x32 anchor=8,31
+  wa_b_down_1 0 15
+  wa_h_down 0 0
+
+@compose wa_down_2 16x32 anchor=8,31
+  wa_b_down_0 0 15
+  wa_h_down 0 0
+
+@compose wa_up_0 16x32 anchor=8,31
+  wa_b_up_0 0 15
+  wa_h_up 0 0
+
+@compose wa_up_1 16x32 anchor=8,31
+  wa_b_up_1 0 15
+  wa_h_up 0 0
+
+@compose wa_up_2 16x32 anchor=8,31
+  wa_b_up_0 0 15
+  wa_h_up 0 0
+
+@compose wa_right_0 16x32 anchor=8,31
+  wa_b_right_0 0 15
+  wa_h_right 0 0
+
+@compose wa_right_1 16x32 anchor=8,31
+  wa_b_right_1 0 15
+  wa_h_right 0 0
+
+@compose wa_right_2 16x32 anchor=8,31
+  wa_b_right_2 0 15
+  wa_h_right 0 0
+
+@strip wa_fold 16x17 2
+...1233333321... ...1233333321...
+..123344443321.. ..123344443321..
+.1233PPPPPP3321. .1233PPPPPP3321.
+.1233PQQQQP3321. .1233PQQQQP3321.
+.123yyyyyyyyy21. .1233PQQQQP3yy1.
+.12yyyyyyyyyyy1. .123yyyyyyyyyyy.
+.12uyyuuuuyyuu1. .12uyyuuuuyyuu..
+..12PQQQQQQP21.. ..12PQQQQQQP21..
+..1PPPQQQQPPP1.. ..1PPPQQQQPPP1..
+..1PQQQQQQQQP1.. ..1PQQQQQQQQP1..
+.1PQQQQQQQQQQP1. .1PQQQQQQQQQQP1.
+.1PQQQQQQRQQQQ1. .1PQQQQQQRQQQQ1.
+.1PPPPPPPPPPPP1. .1PPPPPPPPPPPP1.
+..133333333331.. ..133333333331..
+....43....43.... ....43....43....
+....43....43.... ....43....43....
+...111....111... ...111....111...
+
+@compose wa_stand_0 16x32 anchor=8,31
+  wa_fold_0 0 15
+  wa_h_down 0 0
+
+@compose wa_stand_1 16x32 anchor=8,31
+  wa_fold_1 0 15
+  wa_h_down 0 0
+
+@compose wa_standr_0 16x32 anchor=8,31
+  wa_fold_0 0 15
+  wa_h_right 0 0
+
+@compose wa_standr_1 16x32 anchor=8,31
+  wa_fold_1 0 15
+  wa_h_right 0 0
+
+@sprite wb_h_down 16x15
+....cccccccc....
+...cddddddddc...
+..cddcddddcddc..
+..cdccccccccdc..
+..ccxssssssxcc..
+.ccxsssssssstxc.
+.ccs"sssss"stcc.
+.ccssssssssstxc.
+.ccyysstsssyycc.
+..cssssUUssstc..
+..xtssssssstx...
+..xttsssssttx...
+...xxtttttuxx...
+.....cdcuux.....
+.....xuttux.....
+
+@sprite wb_h_up 16x15
+....cccccccc....
+...cddddddddc...
+..cddcddddcddc..
+..cdccccccccdc..
+..cdccccccccdc..
+.cdccccccccccdc.
+.cccccccccccccc.
+..cccccccccccc..
+..xccccccccccx..
+..xuccccccccux..
+..xtuccddccutx..
+..xttuccccuttx..
+...xxtccccuxx...
+.....xuttux.....
+.....xuttux.....
+
+@sprite wb_h_right 16x15
+....ccccccc.....
+...cdddddddc....
+..cddcccddddc...
+.cdcccccccddc...
+.cccccxssssxc...
+.ccccxsssssscx..
+.cccxsssss"stx..
+.cccxssssssssx..
+..ccxsssssyysx..
+..ccxusssssUUx..
+...cxuusssssx...
+....xuttssssx...
+.....xxtttux....
+.....xuttux.....
+.....xuttux.....
+
+@strip wb_b_down 16x17 2
+...CCDDDDDDCC... ...CCDDDDDDCC...
+..CCDDEEEEDDCC.. ..CCDDEEEEDDCC..
+.CCDD888888DDCC. .CCDD888888DDCC.
+.CCDD877778DDCC. .CCDD877778DDCC.
+.CCDD877778DDCC. .CCDD877778DDCC.
+.CyDD877778DDyC. .CyDD877778DDyC.
+.CyyD877778DyyC. .CyyD877778DyyC.
+..yyC877778Cyy.. ..yyC877778Cyy..
+..C8887777888C.. ..C8887777888C..
+..C8777777778C.. ..C8777777778C..
+.C877777777778C. .C877777777778C.
+.C877777767777C. .C877777767777C.
+.C888888888888C. .C888888888888C.
+..CDDDDDDDDDDC.. ..CDDDDDDDDDDC..
+....54....54.... ....54....54....
+....54....54.... ...111....54....
+...111....111... ..........111...
+
+@strip wb_b_up 16x17 2
+...CCDDDDDDCC... ...CCDDDDDDCC...
+..CCDDDDDDDDCC.. ..CCDDDDDDDDCC..
+.CCDDDDDDDDDDCC. .CCDDDDDDDDDDCC.
+.CCDDDD66DDDDCC. .CCDDDD66DDDDCC.
+.CCDDDD66DDDDCC. .CCDDDD66DDDDCC.
+.CyDDDD66DDDDyC. .CyDDDD66DDDDyC.
+.CyyDDD66DDDyyC. .CyyDDD66DDDyyC.
+..yyCDD66DDCyy.. ..yyCDD66DDCyy..
+..CCDDD66DDDCC.. ..CCDDD66DDDCC..
+..CCDDDDDDDDCC.. ..CCDDDDDDDDCC..
+.CCDDDDDDDDDDCC. .CCDDDDDDDDDDCC.
+.CCDDDDDDDDDDCC. .CCDDDDDDDDDDCC.
+.CCDDDDDDDDDDCC. .CCDDDDDDDDDDCC.
+..CDDDDDDDDDDC.. ..CDDDDDDDDDDC..
+....54....54.... ....54....54....
+....54....54.... ....54...111....
+...111....111... ...111..........
+
+@strip wb_b_right 16x18 3
+.....CCDDDCC.... .....CCDDDCC.... .....CCDDDCC....
+....CCDDEEDCC... ....CCDDEEDCC... ....CCDDEEDCC...
+....CDD8888DCC.. ....CDD8888DCC.. ....CDD8888DCC..
+...CCDD8778DDCC. ...CCDD8778DDCC. ...CCDD8778DDCC.
+...CCDD8778DDCC. ...CCDD8778DDCC. ...CCDD8778DDCC.
+...CCDD8778DDCC. ...CCDD8778DDCC. ...CCDD8778DDCC.
+...CCDyy78DDCC.. ...CCDD8yy7DCC.. ..yyCDD8778DCC..
+...CCDyy78DDCC.. ...CCDD87yyyCC.. ..yyCCD8778DCC..
+....CCyy778DC... ....CCD877yyC... ....CCD8778DC...
+...C888877888C.. ...C888877888C.. ...C888877888C..
+...C877777778C.. ...C877777778C.. ...C877777778C..
+..C8777777778C.. ..C8777777778C.. ..C8777777778C..
+..C8777777678C.. ..C8777777678C.. ..C8777777678C..
+..C8888888888C.. ..C8888888888C.. ..C8888888888C..
+...CDDDDDDDDC... ...CDDDDDDDDC... ...CDDDDDDDDC...
+.....54.54...... ....54....54.... .....54..54.....
+.....54.54...... ...54......54... ....111..54.....
+....111.111..... ..111......111.. .........111....
+
+@compose wb_down_0 16x32 anchor=8,31
+  wb_b_down_0 0 15
+  wb_h_down 0 0
+
+@compose wb_down_1 16x32 anchor=8,31
+  wb_b_down_1 0 15
+  wb_h_down 0 0
+
+@compose wb_down_2 16x32 anchor=8,31
+  wb_b_down_0 0 15
+  wb_h_down 0 0
+
+@compose wb_up_0 16x32 anchor=8,31
+  wb_b_up_0 0 15
+  wb_h_up 0 0
+
+@compose wb_up_1 16x32 anchor=8,31
+  wb_b_up_1 0 15
+  wb_h_up 0 0
+
+@compose wb_up_2 16x32 anchor=8,31
+  wb_b_up_0 0 15
+  wb_h_up 0 0
+
+@compose wb_right_0 16x32 anchor=8,31
+  wb_b_right_0 0 15
+  wb_h_right 0 0
+
+@compose wb_right_1 16x32 anchor=8,31
+  wb_b_right_1 0 15
+  wb_h_right 0 0
+
+@compose wb_right_2 16x32 anchor=8,31
+  wb_b_right_2 0 15
+  wb_h_right 0 0
+
+@strip wb_fold 16x17 2
+...CCDDDDDDCC... ...CCDDDDDDCC...
+..CCDDEEEEDDCC.. ..CCDDEEEEDDCC..
+.CCDD888888DDCC. .CCDD888888DDCC.
+.CCDD877778DDCC. .CCDD877778DDCC.
+.CCDyyyyyyyyyCC. .CCDD877778DyyC.
+.CCyyyyyyyyyyyC. .CCDyyyyyyyyyyy.
+.CCuyyuuuuyyuuC. .CCuyyuuuuyyuu..
+..CC87777778CC.. ..CC87777778CC..
+..C8887777888C.. ..C8887777888C..
+..C8777777778C.. ..C8777777778C..
+.C877777777778C. .C877777777778C.
+.C877777767777C. .C877777767777C.
+.C888888888888C. .C888888888888C.
+..CDDDDDDDDDDC.. ..CDDDDDDDDDDC..
+....54....54.... ....54....54....
+....54....54.... ....54....54....
+...111....111... ...111....111...
+
+@compose wb_stand_0 16x32 anchor=8,31
+  wb_fold_0 0 15
+  wb_h_down 0 0
+
+@compose wb_stand_1 16x32 anchor=8,31
+  wb_fold_1 0 15
+  wb_h_down 0 0
+
+@compose wb_standr_0 16x32 anchor=8,31
+  wb_fold_0 0 15
+  wb_h_right 0 0
+
+@compose wb_standr_1 16x32 anchor=8,31
+  wb_fold_1 0 15
+  wb_h_right 0 0
+
