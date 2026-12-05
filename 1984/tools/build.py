@@ -71,6 +71,13 @@ PALETTE = {
     '?': '#4a482e', '!': '#6a673f',
     # ink blue-black
     '"': '#1d2840',
+    # ground ramps, finer than the master greys so a pavement or a road can
+    # vary without turning into a patchwork: sooty York stone (warm grey),
+    # tarmac (cool near-black), London clay soil, setts (blue-grey granite)
+    'α': '#57524f', 'β': '#67615c', 'γ': '#756e67', 'δ': '#837b72', 'ε': '#92897e', 'ζ': '#a39a8d',
+    'ρ': '#232228', 'σ': '#2b2a31', 'τ': '#33323a', 'υ': '#3d3c44', 'φ': '#4a4950', 'χ': '#5b5a60',
+    'κ': '#2c241d', 'λ': '#3a2f25', 'μ': '#4a3d30', 'ν': '#5b4c3b', 'ξ': '#6e5d49',
+    'π': '#2e3038', 'ψ': '#3c3f48', 'ω': '#4c4f58', 'ϑ': '#5f626b', 'ϕ': '#767880',
 }
 
 def hex2rgba(h):

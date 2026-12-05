@@ -13,6 +13,14 @@ G.world = {
 
 // ------------------------------------------------------------------ map building
 G.RIM = { wall_cap: 1, wall_cap_s: 1 };
+// A ground texture drawn larger than one tile (a pavement of flags, a road
+// with its wheel tracks) is cut into tiles name_i_j; a map names it as
+// 'name@WxH' and each cell takes the piece its position falls on.
+G.bigTile = function (n, x, y) {
+  var k = n.indexOf('@'); if (k < 0) return n;
+  var m = /^(\d+)x(\d+)$/.exec(n.slice(k + 1));
+  return n.slice(0, k) + '_' + (x % +m[1]) + '_' + (y % +m[2]);
+};
 G.buildMap = function (def) {
   var W = def.w, H = def.h, T = G.TILE;
   var m = { def: def, id: def.id, w: W, h: H, pw: W * T, ph: H * T, layers: {}, solid: new Uint8Array(W * H), surface: null };
@@ -28,9 +36,9 @@ G.buildMap = function (def) {
           var c = r[x];
           var t = (c === undefined || c === ' ' || c === '.') ? null : def.tiles[c];
           if (t === undefined) { console.error(def.id + ': unknown tile char ' + c + ' in ' + L); t = null; }
-          grid[y * W + x] = t ? (Array.isArray(t) ? t : [t]) : null;
+          grid[y * W + x] = t ? (Array.isArray(t) ? t : [t]).map(function (n) { return G.bigTile(n, x, y); }) : null;
           if (L === 'walls' && t) {
-            var pass = (Array.isArray(t) ? t : [t]).every(function (n) { var s = G.spr(n); return s && s.meta.pass; });
+            var pass = grid[y * W + x].every(function (n) { var s = G.spr(n); return s && s.meta.pass; });
             if (!pass) m.solid[y * W + x] = 1;
           }
         }

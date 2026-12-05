@@ -29,14 +29,15 @@ G.LIFE.add({ id: 'clerk', base: 'clerk', speed: 58,
     { t: null, map: null },
   ] });
 
-// a prole woman going home with her string bag to the huts on the bomb site
+// a prole woman going home with her string bag: down the alley between the
+// houses to the street along the river, in at her door
 G.LIFE.add({ id: 'woman', base: 'woman', speed: 30,
   looks: [
     '장바구니를 든 프롤 여자. 그물 사이로 순무 몇 개와 감자 몇 알이 보였다.',
     '여자는 그를 쳐다보지도 않았다.',
   ],
   plan: [
-    { t: 12 * 60 + 59.4, map: 'street', walk: [[1918, 548], [1544, 548], [1544, 690], [1436, 760]],
+    { t: 12 * 60 + 59.4, map: 'street', walk: [[1918, 548], [1744, 560], [1744, 992], [1590, 992], [1590, 978]],
       then: 'gone', door: function () { G.STREET.hutDoor(); } },
     { t: null, map: null },
   ] });
