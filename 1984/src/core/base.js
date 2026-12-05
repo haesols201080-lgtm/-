@@ -1,7 +1,7 @@
 // NINETEEN EIGHTY-FOUR — core: namespace, utilities, assets, pixel font, screen.
 'use strict';
 var G = window.G = {
-  VERSION: '0.8.4',          // game build
+  VERSION: '0.8.5',          // game build
   SAVE_VERSION: 1,           // save-data schema version (see save.js migrations)
   TILE: 16,
   t: 0,                      // seconds since boot
