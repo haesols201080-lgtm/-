@@ -95,7 +95,8 @@ function swProps() {
     CL.forEach(function (c, i) {
       var x = c[1] * T + (c[2] < 0 ? 0 : 18), y;
       if (c[2] < 0) P.push({ id: 'cl' + f + '_' + i, spr: c[0], x: x, y: R * T + 6, layer: 'wall' });
-      else P.push({ id: 'cl' + f + '_' + i, spr: c[0], x: x, y: (R + 3) * T + 2 - (c[0] === 'bucket' ? 0 : 6), foot: { bucket: [1, 7, 8, 3], pram: [1, 14, 17, 5], badchair: [1, 14, 10, 5] }[c[0]] });
+      else P.push({ id: 'cl' + f + '_' + i, spr: c[0], x: x, y: (R + 3) * T + 2 - (c[0] === 'bucket' ? 0 : 6), foot: { bucket: [1, 7, 8, 3], pram: [1, 14, 17, 5], badchair: [1, 14, 10, 5] }[c[0]],
+        act: { fn: 'look' }, look: G.TEXT.landingThings[c[0]] });
     });
     if ([2, 3, 5, 7].indexOf(f) >= 0) P.push({ id: 'mat' + f, spr: 'rag_rug', x: [0, 0, 92, 164, 0, 340, 0, 172][f], y: (R + 4) * T + 4, layer: 'floor' });
   }
@@ -105,8 +106,8 @@ function swProps() {
   P.push(G.doorProp('vmdoor_in', 14 * T, (SW.walls.length - 1) * T, 'vmdi_'));
   P.push(G.doorProp('homedoor', SW.HOME * T, T, 'aptd_'));
   P.push({ id: 'lift0', spr: null, x: 14 * T, y: (H + 1) * T, w: 32, h: 32, act: { fn: 'lift', at: [0, 20, 32, 16] } });
-  P.push({ id: 'notice', spr: 'notice', x: 16 * T + 4, y: (H + 1) * T + 2, layer: 'wall' });
-  P.push({ id: 'mat_a', spr: 'rag_rug', x: 14 * T - 4, y: (H + 7) * T + 2, layer: 'floor' });
+  P.push({ id: 'notice', spr: 'notice', x: 16 * T + 4, y: (H + 1) * T + 2, layer: 'wall', notices: 'hallNotices', act: { fn: 'notice', at: [0, 0, 16, 20] } });
+  P.push({ id: 'mat_a', spr: 'rag_rug', x: 14 * T - 4, y: (H + 7) * T + 2, layer: 'floor', act: { fn: 'look', at: [0, 0, 40, 14] }, look: G.TEXT.landingThings.mat });
   P.push({ id: 'mat_b', spr: 'rag_rug', x: 5 * T, y: (H + 4) * T, layer: 'floor' });
   return P;
 }

@@ -20,6 +20,7 @@ data/maps/street.js
 data/maps/records.js
 data/people.js
 story/objects.js
+story/street_acts.js
 story/chapters.js
 story/chapter1.js
 story/memory.js

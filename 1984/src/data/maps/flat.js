@@ -111,6 +111,9 @@ G.defMap({
     { id: 'briefcase', spr: 'briefcase', x: 278, y: 66, foot: [1, 6, 16, 6], act: { fn: 'look', at: [0, 0, 18, 14] },
       look: '서류 가방. 그는 그 공책을 죄지은 사람처럼 이 가방에 넣어 집으로 가져왔다.' },
     { id: 'doormat', spr: 'doormat', x: 273, y: 160, layer: 'floor' },
+    // the light switch by the front door: the current is off by day (I.1)
+    { id: 'lightswitch', spr: null, x: 300, y: 40, w: 6, h: 9, layer: 'wall', act: { fn: 'lightswitch', at: [-6, 8, 18, 28] },
+      draw: function (ctx, x, y) { G.rect(ctx, x, y, 6, 9, '#2b2a35'); G.rect(ctx, x + 1, y + 1, 4, 7, '#a8812f'); G.rect(ctx, x + 2, y + 3, 2, 3, '#3a281c'); } },
     // ---- bedroom
     { id: 'telescreen2', spr: 'telescreen_small', x: 374, y: 26, layer: 'wall',
       act: { fn: 'telescreen', at: [4, 0, 18, 54], my: -10 },
