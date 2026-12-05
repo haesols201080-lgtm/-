@@ -25,7 +25,7 @@
 // NINETEEN EIGHTY-FOUR — core: namespace, utilities, assets, pixel font, screen.
 'use strict';
 var G = window.G = {
-  VERSION: '0.6.0',          // game build
+  VERSION: '0.6.1',          // game build
   SAVE_VERSION: 1,           // save-data schema version (see save.js migrations)
   TILE: 16,
   t: 0,                      // seconds since boot
@@ -2058,12 +2058,16 @@ G.drawBubbles = function (ctx, cx, cy) {
     var L = G.wrap(b.text, 120, 'g9'), w = 0;
     L.forEach(function (l) { w = Math.max(w, G.textWidth(l, 'g9')); });
     var h = L.length * 11 + 6, x = Math.round(a.x - cx - w / 2 - 5), y = Math.round(a.y - cy - (a.bubbleH || 38) - h);
+    // keep it on the screen and clear of the clock plate and the objective
+    x = Math.max(3, Math.min(W - w - 13, x)); y = Math.max(3, y);
+    var hz = G.hud.hidden ? null : { x: 0, y: 0, w: Math.max(100, G.hud.objective ? 18 + G.textWidth(G.hud.objective, 'g9') : 0), h: 47 };
+    if (hz && x < hz.w && y < hz.h) { if (a.y - cy - (a.bubbleH || 38) > hz.h + 8) y = hz.h; else x = hz.w + 2; }
     var k = Math.min(1, (G.t - b.t) * 6), fade = Math.min(1, (b.dur - (G.t - b.t)) * 3);
     ctx.save(); ctx.globalAlpha = Math.min(k, fade);
     G.rect(ctx, x, y, w + 10, h, '#e6dbbd'); G.rect(ctx, x, y, w + 10, 1, '#f3ebd6'); G.rect(ctx, x, y + h - 1, w + 10, 1, '#a69572');
     G.rect(ctx, x - 1, y + 1, 1, h - 2, '#2b2236'); G.rect(ctx, x + w + 10, y + 1, 1, h - 2, '#2b2236');
     G.rect(ctx, x, y - 1, w + 10, 1, '#2b2236'); G.rect(ctx, x, y + h, w + 10, 1, '#2b2236');
-    var tx = Math.round(a.x - cx) - 2; G.rect(ctx, tx, y + h, 5, 1, '#e6dbbd'); G.rect(ctx, tx + 1, y + h + 1, 3, 1, '#e6dbbd'); G.rect(ctx, tx + 2, y + h + 2, 1, 1, '#2b2236');
+    var tx = Math.max(x + 2, Math.min(x + w + 3, Math.round(a.x - cx) - 2)); G.rect(ctx, tx, y + h, 5, 1, '#e6dbbd'); G.rect(ctx, tx + 1, y + h + 1, 3, 1, '#e6dbbd'); G.rect(ctx, tx + 2, y + h + 2, 1, 1, '#2b2236');
     L.forEach(function (l, i) { G.text(ctx, l, x + 5, y + 3 + i * 11, '#2b2236', 'g9'); });
     ctx.restore();
   });
