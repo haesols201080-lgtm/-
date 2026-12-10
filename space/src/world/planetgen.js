@@ -77,7 +77,7 @@ const ARCH = {
   arid: {
     radius: [140e3, 200e3], temp: 46, gravity: 0.95,
     pal: { rockA: '#8a4f33', rockB: '#b27a52', soil: '#9b6440', grassDry: '#8e7a48', grassLush: '#6b6a38', sand: '#cf9560', snow: '#f2e8de', leaf: '#5d6a30', leaf2: '#7a7a3a', bark: '#5a4632', waterDeep: '#000000', waterShallow: '#000000', flower: '#e0b040' },
-    atmo: { r: 0.45, m: 14e-6, mAbs: [1.2e-6, 4.5e-6, 11e-6], g: 0.7, ozone: 0 },
+    atmo: { r: 0.85, m: 18e-6, mAbs: [1.0e-6, 2.8e-6, 7e-6], g: 0.7, ozone: 0 },
     clouds: { cov: 0.06, dens: 0.6, col: '#f2dcc4' },
     sea: null,
     t: { contAmp: 700, contScale: 60e3, contBias: 0, mtnAmp: 1100, mtnScale: 11e3, mtnMask: 0.25, hillAmp: 120, hillScale: 3000, detailAmp: 8, erosion: 2.2, duneAmp: 24, duneScale: 260, terraceAmp: 900, terraceScale: 9e3, terraceStep: 90, canyonAmp: 380, canyonScale: 26e3 },
