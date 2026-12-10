@@ -519,7 +519,7 @@ function applyQualityToWorld() {
     l.shadow.mapSize.set(ms, ms);
     if (l.shadow.map) { l.shadow.map.dispose(); l.shadow.map = null; }
   }
-  TERRAIN_Q.uTreeDist.value = Q.treeDist;
+  TERRAIN_Q.uTreeDist.value = Q.treeDist; TERRAIN_Q.uGrassDist.value = Q.grass > 0 ? Q.grassDist : 0.01;
   if (scatter) { scatter.quality.treeDist = Q.treeDist; scatter.quality.grassDist = Q.grassDist; scatter.quality.density = Q.grass; scatter.mats.grass.userData.fadeU.value = Q.grassDist; scatter.dirty = true; }
 }
 

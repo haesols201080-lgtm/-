@@ -118,7 +118,7 @@ export function patchLit(material, U, ext = {}) {
 }
 
 // ---------------- terrain ----------------
-export const TERRAIN_Q = { uTreeDist: { value: 2500 } };
+export const TERRAIN_Q = { uTreeDist: { value: 2500 }, uGrassDist: { value: 55 } };
 export function createTerrainMaterial(planet, tex, U) {
   const P = planet.params;
   const pal = P.pal;
@@ -136,7 +136,8 @@ export function createTerrainMaterial(planet, tex, U) {
     uScan: { value: new THREE.Vector4(0, 0, 0, -1) },
     // far-field forest canopy: beyond the drawn trees the ground takes on the colour of the canopy
     uCanopy: { value: v3(pal.leaf).multiplyScalar(1.25) }, uTreeK: { value: Math.min(1, (P.veg ? P.veg.tree : 0) * (P.veg && P.veg.treeKinds.length ? 1 : 0)) },
-    uTreeDist: TERRAIN_Q.uTreeDist,
+    uTreeDist: TERRAIN_Q.uTreeDist, uGrassDist: TERRAIN_Q.uGrassDist,
+    uGrassK: { value: Math.min(1, P.veg ? P.veg.grass : 0) },
   };
   const m = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, envMapIntensity: 1 });
   patchLit(m, U, {
@@ -147,7 +148,7 @@ export function createTerrainMaterial(planet, tex, U) {
     fragmentPars: /* glsl */`
       uniform sampler2D tRock, tRockN, tGround, tGroundN;
       uniform vec3 uRockA, uRockB, uSoil, uGrassDry, uGrassLush, uSand, uSnow;
-      uniform float uSeaLevel, uHasSea, uIce, uLava, uDesert, uBarren, uTreeK, uTreeDist;
+      uniform float uSeaLevel, uHasSea, uIce, uLava, uDesert, uBarren, uTreeK, uTreeDist, uGrassK, uGrassDist;
       uniform vec3 uCanopy;
       varying vec4 vData; varying vec3 vTex; varying vec3 vObjN;
       vec3 tN; float tRoughV; vec3 tEmis; float tRockW;
@@ -238,6 +239,9 @@ export function createTerrainMaterial(planet, tex, U) {
           col = mix(col, canopy, cov * (1. - snow) * (1. - rw));
           rough = mix(rough, .95, cov);
         }
+        // soil under drawn grass is shaded by the blades (otherwise the ground reads brighter than the sward)
+        float under = veg * uGrassK * smoothstep(.8, .84, slope) * (1. - smoothstep(uGrassDist*.7, uGrassDist*1.05, dist));
+        col *= mix(1., .55, clamp(under, 0., 1.) * (1. - rw) * (1. - clamp(sandW, 0., 1.)));
         col = mix(col, snowCol, snow);
         rough = mix(rough, .55, snow);
         tEmis = vec3(0.);
