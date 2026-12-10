@@ -14,19 +14,40 @@ export class GalaxyMap {
     this.sel = null;
     this.range = 30;
     this.visited = new Set();
-    let drag = null;
-    canvas.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, moved: 0 }; canvas.setPointerCapture(e.pointerId); });
+    // one pointer rotates (a short tap selects), two pointers pinch to zoom
+    const pts = new Map();
+    let drag = null, pinch = 0;
+    canvas.addEventListener('pointerdown', (e) => {
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      if (pts.size === 1) drag = { x: e.clientX, y: e.clientY, moved: 0 };
+      else { drag = null; const [a, b] = [...pts.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); }
+    });
     canvas.addEventListener('pointermove', (e) => {
+      const p = pts.get(e.pointerId);
+      if (!p) return;
+      p.x = e.clientX; p.y = e.clientY;
+      if (pts.size >= 2) {
+        const [a, b] = [...pts.values()];
+        const d = Math.hypot(a.x - b.x, a.y - b.y);
+        if (pinch > 0 && d > 0) this.zoom = Math.max(0.5, Math.min(3, this.zoom * d / pinch));
+        pinch = d;
+        return;
+      }
       if (!drag) return;
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
       drag.moved += Math.abs(dx) + Math.abs(dy);
       drag.x = e.clientX; drag.y = e.clientY;
       this.yaw += dx * 0.006; this.pitch = Math.max(-1.4, Math.min(1.4, this.pitch + dy * 0.006));
     });
-    canvas.addEventListener('pointerup', (e) => {
-      if (drag && drag.moved < 6) this.pick(e.clientX, e.clientY);
-      drag = null;
-    });
+    const end = (e) => {
+      if (!pts.has(e.pointerId)) return;
+      pts.delete(e.pointerId);
+      if (e.type === 'pointerup' && drag && drag.moved < (e.pointerType === 'touch' ? 14 : 6)) this.pick(e.clientX, e.clientY);
+      drag = null; pinch = 0;
+    };
+    canvas.addEventListener('pointerup', end);
+    canvas.addEventListener('pointercancel', end);
     canvas.addEventListener('wheel', (e) => { this.zoom = Math.max(0.5, Math.min(3, this.zoom * Math.exp(-e.deltaY * 0.001))); e.preventDefault(); }, { passive: false });
   }
   open(current, visited) {

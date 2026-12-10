@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>루멘 드리프트</title>
 <meta name="claude:search" content="루멘 드리프트는 브라우저에서 실행되는 1인칭·3인칭 우주 탐사 오픈월드 게임입니다. 절차적으로 생성된 항성계의 행성에 착륙해 걸어 다니며 자원을 채굴하고, 우주선을 몰아 대기권을 뚫고 다른 행성과 별로 도약합니다. 물리 기반 대기 산란과 구름, HDR 조명으로 사실적인 행성 풍경을 그립니다. 우주 탐사 시뮬레이션, 행성 착륙, 생존 제작 장르의 게임입니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -23,8 +23,8 @@
 }
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-html,body{margin:0;height:100%;overflow:hidden;background:#000;color:var(--ink);font:15px/1.45 var(--txt);-webkit-user-select:none;user-select:none;-webkit-font-smoothing:antialiased}
-canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;background:#000;color:var(--ink);font:15px/1.45 var(--txt);-webkit-user-select:none;user-select:none;-webkit-font-smoothing:antialiased}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none;touch-action:none}
 button{font:600 15px var(--txt);color:var(--ink);background:rgba(241,237,228,.06);border:1px solid var(--line);border-radius:6px;padding:10px 18px;min-height:44px;cursor:pointer;transition:background .15s,border-color .15s}
 button:hover{background:rgba(241,237,228,.12);border-color:rgba(241,237,228,.4)}
 button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
@@ -129,7 +129,7 @@ select,input[type=range]{font:16px var(--txt);color:var(--ink);background:rgba(2
 
 /* galaxy map */
 #map{position:fixed;inset:0;z-index:30;background:radial-gradient(ellipse at 50% 60%,#0b0f16,#020305 70%);pointer-events:auto}
-#map canvas{position:absolute;inset:0;width:100%;height:100%}
+#map canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 #map .info{position:absolute;right:24px;top:24px;width:min(320px,86vw);padding:16px 18px}
 #map .info h3{font:700 24px var(--num);letter-spacing:.06em;margin:0}
 #map .info p{margin:6px 0;color:var(--dim);font-size:14px}
@@ -140,6 +140,78 @@ select,input[type=range]{font:16px var(--txt);color:var(--ink);background:rgba(2
 #map .close{position:absolute;left:24px;bottom:22px}
 #warpfx{position:fixed;inset:0;z-index:12;pointer-events:none;background:radial-gradient(circle at 50% 50%,rgba(255,255,255,0) 0%,rgba(160,210,255,0) 40%,rgba(10,20,40,0) 100%);opacity:0;transition:opacity .5s}
 @media (prefers-reduced-motion: reduce){.toast{animation:none}}
+/* ---------------- touch controls (phones, tablets) ---------------- */
+:root{--sl:max(14px,env(safe-area-inset-left));--sr:max(14px,env(safe-area-inset-right));--st:max(8px,env(safe-area-inset-top));--sb:max(14px,env(safe-area-inset-bottom))}
+#touchui{position:fixed;inset:0;z-index:11;touch-action:none;-webkit-user-select:none;user-select:none}
+#touchui button{touch-action:none;-webkit-user-select:none;user-select:none}
+#touchui .tjoy,#touchui .tstick{position:absolute;width:132px;height:132px;margin:-66px 0 0 -66px;border-radius:50%;border:1.5px solid rgba(241,237,228,.34);background:rgba(10,12,14,.16);pointer-events:none}
+#touchui .tjoy i,#touchui .tstick i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:rgba(241,237,228,.26);border:1.5px solid rgba(241,237,228,.62)}
+#touchui .tjoy.rest{left:calc(var(--sl) + 80px);top:calc(100% - var(--sb) - 80px);opacity:.5}
+#touchui .tstick{width:180px;height:180px;margin:-90px 0 0 -90px;border-color:rgba(169,219,230,.4)}
+#touchui .tstick i{width:40px;height:40px;margin:-20px;border-color:var(--acc);background:rgba(169,219,230,.22)}
+#touchui .tb{position:absolute;width:62px;height:62px;min-height:0;padding:0;border-radius:50%;font:600 13px var(--txt);color:var(--ink);background:rgba(10,12,14,.4);border:1.5px solid rgba(241,237,228,.38);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);transition:background .08s,transform .08s}
+#touchui .tb.big{width:82px;height:82px;font-size:15px}
+#touchui .tb.acc{border-color:var(--acc);color:var(--acc)}
+#touchui .tb.on{background:rgba(241,237,228,.32);transform:scale(.94)}
+#touchui .p0{right:calc(var(--sr) + 8px);bottom:calc(var(--sb) + 12px)}
+#touchui .p1{right:calc(var(--sr) + 108px);bottom:calc(var(--sb) + 8px)}
+#touchui .p2{right:calc(var(--sr) + 18px);bottom:calc(var(--sb) + 112px)}
+#touchui .p3{right:calc(var(--sr) + 96px);bottom:calc(var(--sb) + 92px)}
+#touchui .p4{right:calc(var(--sr) + 192px);bottom:calc(var(--sb) + 18px)}
+#touchui .tbar{position:absolute;right:var(--sr);top:calc(var(--st) + 104px);display:flex;gap:8px}
+#touchui .tbar button{width:52px;height:38px;min-height:0;padding:0;font-size:12.5px;border-radius:8px;background:rgba(10,12,14,.42)}
+#touchui .ham,#touchui .ham::before,#touchui .ham::after{display:block;width:18px;height:2px;background:var(--ink);border-radius:1px;position:relative;margin:0 auto}
+#touchui .ham::before,#touchui .ham::after{content:'';position:absolute;left:0}
+#touchui .ham::before{top:-6px}
+#touchui .ham::after{top:6px}
+body.touch #keys,body.touch #prompt{display:none}
+body.touch #stat{left:var(--sl);top:var(--st);width:176px;padding:8px 10px;gap:5px}
+body.touch .bar{grid-template-columns:56px 1fr 28px;font-size:11px;gap:6px}
+body.touch .bar span.num{font-size:12.5px}
+body.touch #loc{right:var(--sr);top:var(--st);width:186px;padding:8px 10px}
+body.touch #loc .nm{font-size:18px}
+body.touch #loc .ty,body.touch #loc .row{font-size:11.5px}
+body.touch #loc .row{margin-top:4px}
+body.touch #compass{top:var(--st);width:min(300px,36vw)}
+body.touch #toasts{right:auto;left:50%;transform:translateX(-50%);top:calc(var(--st) + 40px);justify-items:center;width:min(420px,46vw)}
+body.touch .toast{font-size:12.5px;padding:6px 10px;text-align:center}
+body.touch #subtitle{bottom:calc(var(--sb) + 96px);max-width:min(520px,48vw);font-size:14px}
+body.touch #flight{bottom:var(--sb);gap:14px;padding:6px 12px}
+body.touch #flight .v{font-size:20px}
+body.touch #flight .k{font-size:11px}
+body.touch #tgt{font-size:12px}
+body.touch .sheet .box{max-height:92vh;padding:16px 18px;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+body.touch #title{padding-bottom:max(6vh,var(--sb))}
+#bFull{display:none}
+body.touch.canfs #bFull{display:block}
+#helpTouch{display:none}
+body.touch #helpTouch{display:grid}
+body.touch #helpKeys{display:none}
+#rotate{display:none}
+@keyframes rotfade{0%,75%{opacity:1}100%{opacity:0}}
+@media (orientation:portrait){
+  body.touch.playing #rotate{display:block;position:fixed;left:50%;top:36%;transform:translateX(-50%);z-index:12;pointer-events:none;padding:8px 14px;font-size:13px;text-align:center;white-space:nowrap;animation:rotfade 7s ease-in forwards}
+  body.touch #subtitle{bottom:auto;top:57%;max-width:88vw}
+  body.touch #toasts{top:calc(var(--st) + 160px);width:84vw}
+  body.touch #stat{width:150px}
+  body.touch #loc{width:150px}
+  body.touch #compass{display:none}
+  body.touch #touchui .tbar{top:calc(var(--st) + 112px)}
+}
+body.touch .sheet .row-btn{position:sticky;bottom:-16px;margin:12px -18px -16px;padding:10px 18px 12px;background:linear-gradient(transparent,rgba(10,12,14,.92) 30%)}
+@media (max-height:560px){
+  #title{justify-content:center;padding-top:var(--st);padding-bottom:var(--sb)}
+  #title h1{font-size:clamp(34px,9vh,54px)}
+  #title .sub{margin:6px 0 12px;font-size:13px}
+  #title .menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:min(460px,60vw)}
+  #title .menu button{min-height:40px;padding:8px 14px}
+  #title .foot{margin-top:10px;font-size:12px}
+  .sheet .box{max-height:94vh}
+}
+@media (max-height:420px){
+  body.touch #stat{gap:3px;padding:6px 9px}
+  body.touch .bar b{height:3px}
+}
 </style>
 </head>
 <body>
@@ -160,6 +232,7 @@ select,input[type=range]{font:16px var(--txt);color:var(--ink);background:rgba(2
     <button id="bNew">새 탐사 시작</button>
     <button id="bSettings">그래픽·조작 설정</button>
     <button id="bHelp">조작법</button>
+    <button id="bFull">전체 화면</button>
   </div>
   <div class="foot" id="titleFoot">키보드와 마우스로 플레이합니다 · 화면을 클릭하면 마우스가 고정됩니다</div>
 </div>
@@ -179,6 +252,7 @@ select,input[type=range]{font:16px var(--txt);color:var(--ink);background:rgba(2
   <div id="toasts"></div>
   <div id="keys"></div>
 </div>
+<div id="rotate" class="panel">가로로 돌리면 더 넓게 볼 수 있습니다</div>
 <div id="vignette"></div>
 <div id="flash"></div>
 <div id="warpfx"></div>
@@ -201,8 +275,8 @@ select,input[type=range]{font:16px var(--txt);color:var(--ink);background:rgba(2
   <p class="sub">게임은 자동으로 저장됩니다.</p>
   <div class="grid2">
     <label for="sQ">그래픽 품질</label>
-    <select id="sQ"><option value="low">낮음 (통합 그래픽)</option><option value="medium">중간</option><option value="high">높음</option><option value="ultra">최상 (고성능 GPU)</option></select>
-    <label for="sSens">마우스 감도</label>
+    <select id="sQ"><option value="mobile">모바일 (최저)</option><option value="low">낮음 (통합 그래픽)</option><option value="medium">중간</option><option value="high">높음</option><option value="ultra">최상 (고성능 GPU)</option></select>
+    <label for="sSens">시점 감도</label>
     <input type="range" id="sSens" min="0.2" max="2.5" step="0.05" value="1">
     <label for="sInv">시점 상하 반전</label>
     <select id="sInv"><option value="0">끔</option><option value="1">켬</option></select>
@@ -223,7 +297,7 @@ select,input[type=range]{font:16px var(--txt);color:var(--ink);background:rgba(2
 <div id="help" class="sheet" hidden><div class="box">
   <h2>조작법</h2>
   <p class="sub">걸어서 탐사할 때와 우주선을 몰 때 조작이 조금 다릅니다.</p>
-  <div class="keys">
+  <div class="keys" id="helpKeys">
     <div><kbd>W A S D</kbd>이동 · 우주선 추력/롤</div>
     <div><kbd>마우스</kbd>시점 · 우주선 조종</div>
     <div><kbd>Shift</kbd>달리기 · 부스트</div>
@@ -238,12 +312,24 @@ select,input[type=range]{font:16px var(--txt);color:var(--ink);background:rgba(2
     <div><kbd>H</kbd>HUD 숨기기 (사진 모드)</div>
     <div><kbd>Esc</kbd>일시 정지 · 설정</div>
   </div>
+  <div class="keys" id="helpTouch">
+    <div><kbd>왼쪽 스틱</kbd>이동 (끝까지 밀면 달리기) · 우주선 추력/롤</div>
+    <div><kbd>오른쪽 드래그</kbd>시점 · 비행 중에는 조종간</div>
+    <div><kbd>채굴</kbd>누르고 있으면 채굴 빔</div>
+    <div><kbd>점프</kbd>점프 · 누르고 있으면 제트팩</div>
+    <div><kbd>탑승 · 하선 · 착륙</kbd>상황에 맞게 나타납니다</div>
+    <div><kbd>이륙</kbd>착륙한 우주선에서 이륙</div>
+    <div><kbd>부스트 · 펄스</kbd>누르고 있는 동안 가속</div>
+    <div><kbd>목표</kbd>가장 가까운 행성 조준 · 누르고 있으면 기수 정렬</div>
+    <div><kbd>스캔</kbd>지형 스캔 · 궤도에서 행성 스캔</div>
+    <div><kbd>지도 · 제작 · ☰</kbd>은하 지도 · 장비와 제작 · 일시 정지</div>
+  </div>
   <div class="row-btn"><button class="pri" id="helpClose">닫기</button></div>
 </div></div>
 
 <div id="map" hidden>
   <canvas id="mapc"></canvas>
-  <div class="hdr"><h2>은하 지도</h2><p>드래그해서 돌리고, 별을 눌러 선택하세요. 휠로 확대합니다.</p></div>
+  <div class="hdr"><h2>은하 지도</h2><p id="mapHint">드래그해서 돌리고, 별을 눌러 선택하세요. 휠로 확대합니다.</p></div>
   <div class="info panel" id="mapInfo"></div>
   <div class="close"><button id="mapClose">닫기 <span class="num">(M)</span></button></div>
 </div>

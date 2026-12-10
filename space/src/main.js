@@ -13,6 +13,7 @@ import { buildShipModel, Ship, SpeedDust } from './game/ship.js';
 import { Player, buildTool, Beam } from './game/player.js';
 import { Audio } from './game/audio.js';
 import { GalaxyMap } from './ui/galaxymap.js';
+import { TouchControls } from './ui/touch.js';
 
 /* global __WORKER_SRC__ */
 const $ = (id) => document.getElementById(id);
@@ -25,11 +26,15 @@ const PRESETS = {
   low: { ao: 0, renderScale: 0.62, msaa: 0, atmoSteps: 12, cloudSteps: 14, shadow: 1024, treeDist: 1300, grassDist: 28, grass: 0.45, detail: 0.7, dpr: 1 },
   medium: { ao: 8, renderScale: 0.8, msaa: 2, atmoSteps: 16, cloudSteps: 22, shadow: 2048, treeDist: 1900, grassDist: 42, grass: 0.75, detail: 0.85, dpr: 1 },
   high: { ao: 12, renderScale: 1, msaa: 4, atmoSteps: 20, cloudSteps: 30, shadow: 2048, treeDist: 2500, grassDist: 55, grass: 1, detail: 1, dpr: 1.25 },
+  mobile: { ao: 0, renderScale: 0.55, msaa: 0, atmoSteps: 10, cloudSteps: 10, shadow: 1024, treeDist: 900, grassDist: 18, grass: 0.3, detail: 0.6, dpr: 1 },
   ultra: { ao: 16, renderScale: 1, msaa: 4, atmoSteps: 28, cloudSteps: 44, shadow: 4096, treeDist: 3200, grassDist: 70, grass: 1.2, detail: 1.25, dpr: 2 },
 };
 
-const S = { quality: 'high', sens: 1, invertY: 0, fov: 72, vol: 0.8, music: 0.5 };
+// phones and tablets: touch controls and a lighter default preset
+const COARSE = (() => { try { return matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 1 && !matchMedia('(pointer: fine)').matches); } catch (e) { return false; } })();
+const S = { quality: COARSE ? 'mobile' : 'high', sens: 1, invertY: 0, fov: 72, vol: 0.8, music: 0.5 };
 try { Object.assign(S, JSON.parse(localStorage.getItem(SET_KEY) || '{}')); } catch (e) { /* ignore */ }
+if (!PRESETS[S.quality]) S.quality = 'medium';
 const params = new URLSearchParams(location.search);
 if (params.get('q') && PRESETS[params.get('q')]) S.quality = params.get('q');
 let Q = { ...PRESETS[S.quality] };
@@ -315,6 +320,17 @@ function applySave(d) {
 const keys = new Set();
 const input = { mdx: 0, mdy: 0, lmb: false, stickX: 0, stickY: 0 };
 let locked = false, dragLook = false;
+const touch = new TouchControls({
+  key: (code, down) => dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code })),
+  mine: (down) => { input.lmb = down; },
+  gesture: () => audio.start(),
+});
+touch.enable(COARSE);
+// a touch anywhere switches a hybrid device to touch controls; a real mouse click switches back
+addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'touch' && !touch.enabled) { touch.enable(true); applyTouchText(); }
+  else if (e.pointerType === 'mouse' && touch.enabled && !COARSE) { touch.enable(false); applyTouchText(); }
+}, true);
 addEventListener('keydown', (e) => {
   if (e.repeat) { if (e.code === 'Tab') e.preventDefault(); return; }
   keys.add(e.code);
@@ -334,10 +350,10 @@ addEventListener('keydown', (e) => {
   }
 });
 addEventListener('keyup', (e) => keys.delete(e.code));
-addEventListener('blur', () => { keys.clear(); input.lmb = false; });
+addEventListener('blur', () => { keys.clear(); input.lmb = false; touch.releaseAll(); });
 canvas.addEventListener('mousedown', (e) => {
   audio.start();
-  if (G.state !== 'play') return;
+  if (G.state !== 'play' || touch.enabled) return;
   if (!locked) {
     try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => { dragLook = true; }); } catch (err) { dragLook = true; }
   }
@@ -358,7 +374,21 @@ canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 function key(c) { return keys.has(c) ? 1 : 0; }
 
 // ---------------------------------------------------------------- actions
+// key hints written for the keyboard, reworded for the on-screen buttons
+const TOUCH_TEXT = [
+  ['<b>왼쪽 클릭</b>을 누르고 있으면 채굴 · <b>C</b> 스캔 · <b>Tab</b> 제작', '<b>채굴</b> 버튼을 누르고 있으면 채굴 · <b>스캔</b> · <b>제작</b>'],
+  ['<b>Space</b> 이륙', '<b>이륙</b> 버튼'], ['<b>E</b> 하선', '<b>하선</b> 버튼'], ['<b>Tab</b>에서', '<b>제작</b>에서'],
+  ['<b>T</b>를 누르고 있으면', '<b>목표</b> 버튼을 누르고 있으면'],
+  ['우주선에 다가가 E를 누르면 탑승합니다.', '우주선에 다가가 탑승 버튼을 누르세요.'],
+];
+function tt(html) { if (!touch.enabled) return html; for (const [a, b] of TOUCH_TEXT) html = html.split(a).join(b); return html; }
+function applyTouchText() {
+  $('titleFoot').textContent = touch.enabled ? '왼쪽 엄지로 이동하고 오른쪽을 드래그해 둘러봅니다 · 가로 화면을 권장합니다' : '키보드와 마우스로 플레이합니다 · 화면을 클릭하면 마우스가 고정됩니다';
+  $('mapHint').textContent = touch.enabled ? '드래그해서 돌리고, 별을 눌러 선택하세요. 두 손가락으로 확대합니다.' : '드래그해서 돌리고, 별을 눌러 선택하세요. 휠로 확대합니다.';
+}
+applyTouchText();
 function toast(html, big = false, ms = 3800) {
+  html = tt(html);
   const el = document.createElement('div');
   el.className = 'toast panel' + (big ? ' big' : '');
   el.innerHTML = html;
@@ -367,7 +397,7 @@ function toast(html, big = false, ms = 3800) {
   setTimeout(() => el.remove(), ms);
 }
 let subT = 0;
-function subtitle(text, ms = 5000) { $('subtitle').textContent = text; $('subtitle').style.opacity = 1; subT = performance.now() + ms; }
+function subtitle(text, ms = 5000) { $('subtitle').textContent = tt(text); $('subtitle').style.opacity = 1; subT = performance.now() + ms; }
 
 function onUse() {
   if (G.mode === 'foot') {
@@ -488,7 +518,10 @@ function toggleInv() {
   else if (G.state === 'play') { $('inv').hidden = false; G.state = 'inv'; renderInv(); unlock(); }
 }
 $('invClose').onclick = () => toggleInv();
-function requestLock() { try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) { /* not allowed */ } }
+// tapping outside a sheet closes it (handy on touch screens)
+$('inv').addEventListener('click', (e) => { if (e.target === $('inv')) toggleInv(); });
+$('help').addEventListener('click', (e) => { if (e.target === $('help')) $('help').hidden = true; });
+function requestLock() { if (touch.enabled) return; try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) { /* not allowed */ } }
 function unlock() { if (document.pointerLockElement) document.exitPointerLock(); }
 
 function openPause() {
@@ -533,6 +566,17 @@ $('bNew').onclick = async () => {
   startPlay(true);
 };
 $('bContinue').onclick = () => { audio.start(); startPlay(false); };
+// fullscreen (and landscape lock where the browser allows it) for phones
+try { if (document.fullscreenEnabled || document.webkitFullscreenEnabled) document.body.classList.add('canfs'); } catch (e) { /* ignore */ }
+$('bFull').onclick = async () => {
+  const el = document.documentElement;
+  try {
+    if (document.fullscreenElement || document.webkitFullscreenElement) { await (document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen()); return; }
+    await (el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : el.webkitRequestFullscreen());
+    try { await screen.orientation.lock('landscape'); } catch (e) { /* not supported */ }
+  } catch (e) { $('bFull').textContent = '전체 화면을 사용할 수 없습니다'; }
+};
+addEventListener('fullscreenchange', () => { $('bFull').textContent = document.fullscreenElement ? '전체 화면 끝내기' : '전체 화면'; });
 function startPlay(fresh) {
   $('title').hidden = true;
   $('hud').hidden = false;
@@ -651,14 +695,18 @@ function gameUpdate(dt) {
   G.time += dt;
   for (const P of planets) P.updateRotation(G.time);
   const sens = 0.0022 * S.sens;
+  const tj = touch.joy;
+  if (touch.enabled) { const l = touch.takeLook(); input.mdx += l.x * 1.7; input.mdy += l.y * 1.7; }
   const dy = input.mdy * (S.invertY ? -1 : 1);
+  const clamp1 = (v) => Math.max(-1, Math.min(1, v));
 
   if (G.mode === 'foot') {
     const P = player.planet;
     const pin = {
       lookX: input.mdx * sens, lookY: dy * sens,
-      moveF: key('KeyW') - key('KeyS'), moveR: key('KeyD') - key('KeyA'),
-      sprint: keys.has('ShiftLeft') || keys.has('ShiftRight'),
+      moveF: clamp1(key('KeyW') - key('KeyS') - tj.y), moveR: clamp1(key('KeyD') - key('KeyA') + tj.x),
+      // pushing the touch stick to its rim runs
+      sprint: keys.has('ShiftLeft') || keys.has('ShiftRight') || Math.hypot(tj.x, tj.y) > 0.93,
       jump: keys.has('Space') && !G.jumpWas, jumpHeld: keys.has('Space'),
     };
     G.jumpWas = keys.has('Space');
@@ -675,14 +723,18 @@ function gameUpdate(dt) {
       input.stickY = Math.max(-1, Math.min(1, input.stickY + dy * 0.0035 * S.sens));
       const l = Math.hypot(input.stickX, input.stickY); if (l > 1) { input.stickX /= l; input.stickY /= l; }
       const dz = (v) => (Math.abs(v) < 0.04 ? 0 : v);
+      if (touch.stick.on) { input.stickX = touch.stick.x; input.stickY = touch.stick.y * (S.invertY ? -1 : 1); }
+      else if (touch.stickWas) { input.stickX = input.stickY = 0; } // a released touch stick centres at once
+      touch.stickWas = touch.stick.on;
       shipIn.yaw = dz(input.stickX); shipIn.pitch = dz(input.stickY);
       input.stickX *= Math.exp(-dt * 1.2); input.stickY *= Math.exp(-dt * 1.2);
     }
-    shipIn.roll = key('KeyD') - key('KeyA');
-    shipIn.throttle = key('KeyW') - key('KeyS');
+    const dzt = (v) => (Math.abs(v) < 0.12 ? 0 : v);
+    shipIn.roll = clamp1(key('KeyD') - key('KeyA') + dzt(tj.x));
+    shipIn.throttle = clamp1(key('KeyW') - key('KeyS') - dzt(tj.y));
     shipIn.boost = keys.has('ShiftLeft') || keys.has('ShiftRight');
     shipIn.pulse = keys.has('Space') && ship.mode === 'flying';
-    if (ship.mode === 'landed' && key('KeyW')) doTakeoff();
+    if (ship.mode === 'landed' && (key('KeyW') || tj.y < -0.8)) doTakeoff();
     // target alignment
     if (G.target && keys.has('KeyT') && ship.mode === 'flying') {
       const tgtLocal = ship.frame ? G.target.pos.clone().sub(ship.frame.pos).applyQuaternion(ship.frame.quatInv) : G.target.pos.clone();
@@ -1252,7 +1304,7 @@ function autoQuality(ms) {
   if (AQ.n < 90) return;
   const avg = AQ.acc / AQ.n;
   AQ.acc = 0; AQ.n = 0; AQ.skip = 45;
-  const order = ['ultra', 'high', 'medium', 'low'];
+  const order = ['ultra', 'high', 'medium', 'low', 'mobile'];
   const i = order.indexOf(S.quality);
   if (avg > 36 && i < order.length - 1) {
     S.quality = order[i + 1];
@@ -1270,6 +1322,20 @@ function resize() {
 }
 addEventListener('resize', resize);
 resize();
+
+function updateTouch() {
+  const play = G.state === 'play';
+  document.body.classList.toggle('playing', play);
+  if (!touch.enabled) { touch.setContext([], false); return; }
+  const f = [];
+  if (G.mode === 'foot') { f.push('foot'); if (nearShip()) f.push('board'); }
+  else if (ship.mode === 'landed') f.push('landed');
+  else {
+    f.push('fly');
+    if (ship.mode === 'flying' && ship.frame && ship.alt < 320 && ship.vel.length() < 160) f.push('land');
+  }
+  touch.setContext(f, play);
+}
 
 function loop(now) {
   if (!DBG.manual) requestAnimationFrame(loop);
@@ -1290,6 +1356,7 @@ function loop(now) {
   updateViewmodel(dt);
   if (G.state !== 'map') render(dt, info);
   if (G.state === 'play' || G.state === 'inv') updateHUD(dt);
+  updateTouch();
   // audio
   const NP = G.near ? G.near.P : null;
   const dens = NP && NP.params.atmo ? Math.exp(-Math.max(0, G.near.surf) / NP.params.atmo.Hr) : 0;
@@ -1307,6 +1374,6 @@ addEventListener('beforeunload', saveGame);
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
 
 // debug/screenshot hooks
-window.__game = { G, keys, frames: (n = 1, dt = 1 / 30) => { for (let i = 0; i < n; i++) { last -= dt * 1000; loop(last + dt * 1000); last = performance.now() - 0; } },  openMap, onMapSelect, warpTo, gmap: () => gmap, currentStar: () => currentStar, doTakeoff, disembark, input, get ship() { return ship; }, get player() { return player; }, get planets() { return planets; }, get cam() { return cam; }, pipeline, scatter: () => scatter, startPlay, newGameSetup, board, setTime: (t) => { G.time = t; } };
+window.__game = { G, keys, touch, frames: (n = 1, dt = 1 / 30) => { for (let i = 0; i < n; i++) { last -= dt * 1000; loop(last + dt * 1000); last = performance.now() - 0; } },  openMap, onMapSelect, warpTo, gmap: () => gmap, currentStar: () => currentStar, doTakeoff, disembark, input, get ship() { return ship; }, get player() { return player; }, get planets() { return planets; }, get cam() { return cam; }, pipeline, scatter: () => scatter, startPlay, newGameSetup, board, setTime: (t) => { G.time = t; } };
 
 boot().catch((e) => { console.error(e); $('bootmsg').textContent = '시작하는 중 오류가 발생했습니다: ' + e.message; });
