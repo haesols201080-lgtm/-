@@ -640,6 +640,26 @@ async function tex(key, make) {
   await frameWait();
   return t;
 }
+/* photo-scanned CC0 textures (Poly Haven), shipped in tex/ next to index.html. Browsers refuse
+   file:// images as WebGL textures, so a page opened straight from disk keeps the procedural ones. */
+const PHOTO = location.protocol !== 'file:' && !params.has('nophoto');
+const texLoader = new THREE.TextureLoader();
+async function photo(key, size) {
+  if (!PHOTO) return null;
+  const ck = 'photo:' + key;
+  if (TEXCACHE.has(ck)) return TEXCACHE.get(ck);
+  const load = (f, srgb) => texLoader.loadAsync(`tex/${key}_${f}.jpg`).then(t => {
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = Math.min(16, MAX_ANISO);
+    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  });
+  try {
+    const [map, normalMap, roughnessMap] = await Promise.all([load('diff', true), load('nor'), load('rough')]);
+    const out = setRepeat({ map, normalMap, roughnessMap }, size);
+    TEXCACHE.set(ck, out); LOAD.tick();
+    return out;
+  } catch (e) { console.warn('photo texture unavailable, using procedural:', key); return null; }
+}
 function disposeTextures() {
   for (const t of TEXCACHE.values()) for (const k in t) if (t[k] && t[k].isTexture) t[k].dispose();
   TEXCACHE.clear();
@@ -1144,7 +1164,7 @@ async function buildCh1() {
   ch.title = 'B3 · 노란 방'; ch.sub = '지하 3층. 아무도 없다.';
   const N = Q.tex;
   LOAD.start(7);
-  const tCarpet = await tex('c1carpet' + N, () => TG.carpet(N, { seed: 3, base: [178, 157, 99], stain: [140, 117, 70], sk: 0.1, size: 2.4 }));
+  const tCarpet = await photo('carpet', 0.6) || await tex('c1carpet' + N, () => TG.carpet(N, { seed: 3, base: [178, 157, 99], stain: [140, 117, 70], sk: 0.1, size: 2.4 }));
   const tWall = await tex('c1wall' + N, () => TG.wallpaper(N, { seed: 5, base: [210, 193, 124], size: 0.75 }));
   const tCeil = await tex('c1ceil' + N, () => TG.ceiling(N, { seed: 8 }));
   const tTrof = await tex('trof', () => TG.troffer());
@@ -1290,6 +1310,7 @@ async function buildCh2() {
   const tMos = await tex('c2mos' + N, () => TG.tiles(N, { seed: 23, n: 20, col: [150, 206, 216], cv: 0.06, grout: [130, 160, 165], dirt: 0.3, gw: 0.05, bev: 0.1, tilt: 0.3, rough: 0.12, smudge: 0.1, ns: 2.5, size: 1 }));
   const tCeil = await tex('c2ceil' + N, () => TG.tiles(N, { seed: 24, n: 6, col: [232, 234, 232], cv: 0.015, grout: [200, 204, 202], dirt: 0.2, gw: 0.022, bev: 0.05, tilt: 0.1, rough: 0.25, smudge: 0.2, ns: 2, size: 1.2 }));
   const tFoam = await tex('c2foam', () => TG.plaster(256, { seed: 9, base: [70, 150, 220], size: 1, rough: 0.55 }));
+  const tGlazed = await photo('glazed', 1.27);
   const C = commonMats(ch);
   const fx = { paint: 1, water: 1 };
   const M = {
@@ -1312,6 +1333,7 @@ async function buildCh2() {
     vinylB: ch.m({ color: 0xf2f0ea, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.12 }, { physical: 1 })
   };
   ch.mats.push(M.sky, M.shaft);
+  M.wtile = tGlazed ? ch.m({ ...tGlazed, normalScale: new THREE.Vector2(0.8, 0.8) }, fx) : M.tile;
   const WY = -0.3;
   ch.U.uWaterY.value = WY; ch.U.uCaustI.value = 0.9;
   const pools = [
@@ -1338,10 +1360,10 @@ async function buildCh2() {
     ch.bake(new THREE.PlaneGeometry(2.4, 2.4).rotateX(Math.PI / 2), M.sky, (s[0] + s[2]) / 2, 7.55, (s[1] + s[3]) / 2, { cast: false });
     ch.fixture({ x: (s[0] + s[2]) / 2, y: 6.45, z: (s[1] + s[3]) / 2, w: 2.4, d: 2.4, I: 3.2, color: 0xe4eeff });
   }
-  ch.wall('x', -0.3, 28.3, -0.3, 0, -3.6, 6.5, M.tile);
-  ch.wall('x', -0.3, 28.3, 40, 40.3, -3.6, 6.5, M.tile, [[22.6, 24.2, 3.6, 5.8]]);
-  ch.wall('z', 0, 40, -0.3, 0, -3.6, 6.5, M.tile);
-  ch.wall('z', 0, 40, 28, 28.3, -3.6, 6.5, M.tile);
+  ch.wall('x', -0.3, 28.3, -0.3, 0, -3.6, 6.5, M.wtile);
+  ch.wall('x', -0.3, 28.3, 40, 40.3, -3.6, 6.5, M.wtile, [[22.6, 24.2, 3.6, 5.8]]);
+  ch.wall('z', 0, 40, -0.3, 0, -3.6, 6.5, M.wtile);
+  ch.wall('z', 0, 40, 28, 28.3, -3.6, 6.5, M.wtile);
   for (const c of [[7, 29], [14, 29], [25.5, 27.5], [17, 18.25], [22, 18.25], [6, 21], [16.5, 35.5], [26, 35.5]]) {
     const pool = pools.find(p => c[0] > p.x0 && c[0] < p.x1 && c[1] > p.z0 && c[1] < p.z1);
     ch.box(c[0] - 0.5, pool ? pool.f : 0, c[1] - 0.5, c[0] + 0.5, 6.5, c[1] + 0.5, M.tile);
@@ -1454,19 +1476,21 @@ async function buildCh3() {
   LOAD.start(6);
   const tCarpet = await tex('c3carpet' + N, () => TG.hotelCarpet(N, { seed: 31, size: 1.2 }));
   const tWall = await tex('c3wall' + N, () => TG.damask(N, { seed: 32, base: [170, 160, 126], size: 0.53 }));
-  const tWains = await tex('c3wains', () => TG.wood(512, { seed: 33, planks: 4, base: [92, 58, 34], cv: 0.08, rf: 9, rough: 0.42, size: 1.0 }));
-  const tCeil = await tex('c3ceil', () => TG.plaster(512, { seed: 34, base: [214, 208, 194], size: 2 }));
+  const pVen = await photo('veneer', 0.5);
+  const tWains = pVen || await tex('c3wains', () => TG.wood(512, { seed: 33, planks: 4, base: [92, 58, 34], cv: 0.08, rf: 9, rough: 0.42, size: 1.0 }));
+  const pCeil = await photo('ceilpl', 2);
+  const tCeil = pCeil || await tex('c3ceil', () => TG.plaster(512, { seed: 34, base: [214, 208, 194], size: 2 }));
   const tSteel = await tex('c3steel', () => TG.brushed(512, { seed: 35, base: [196, 198, 200] }));
-  const tLeaf = await tex('c3leaf', () => TG.wood(512, { seed: 36, planks: 1, base: [84, 52, 32], cv: 0.04, rf: 6, rough: 0.4 }));
+  const tLeaf = pVen || await tex('c3leaf', () => TG.wood(512, { seed: 36, planks: 1, base: [84, 52, 32], cv: 0.04, rf: 6, rough: 0.4 }));
   const C = commonMats(ch);
   const M = {
     carpet: ch.m({ ...tCarpet, normalScale: new THREE.Vector2(0.8, 0.8) }),
     wall: ch.m({ ...tWall, normalScale: new THREE.Vector2(0.4, 0.4) }, { grime: 0.5, gcol: 0xa08a62, floorY: 0.92 }),
-    wains: ch.m({ ...tWains, normalScale: new THREE.Vector2(0.5, 0.5) }),
+    wains: ch.m({ ...tWains, normalScale: new THREE.Vector2(0.5, 0.5), color: pVen ? 0x9c6a4e : 0xffffff }),
     trim: ch.m({ color: 0xe8e2d3, roughness: 0.38 }),
-    ceil: ch.m({ ...tCeil, normalScale: new THREE.Vector2(0.3, 0.3) }, { grime: 0.35, gcol: 0xa89470, floorY: -10 }),
+    ceil: ch.m({ ...tCeil, normalScale: pCeil ? new THREE.Vector2(0.55, 0.55) : new THREE.Vector2(0.3, 0.3), color: pCeil ? 0xe2d8c4 : 0xffffff }, { grime: 0.35, gcol: 0xa89470, floorY: -10 }),
     steel: ch.m({ ...tSteel, metalness: 1 }),
-    leaf: ch.m({ ...tLeaf }),
+    leaf: ch.m({ ...tLeaf, color: pVen ? 0x8e5c42 : 0xffffff }),
     shade: ch.m({ color: 0xf3e6cc, emissive: new THREE.Color(1, 0.72, 0.42), emissiveIntensity: 1.9, roughness: 0.9, side: THREE.DoubleSide }),
     bulb: new THREE.MeshBasicMaterial({ color: new THREE.Color(6, 4.2, 2.4) }),
     led: new THREE.MeshBasicMaterial({ color: new THREE.Color(3.5, 0.15, 0.1) }),
@@ -1615,18 +1639,20 @@ async function buildCh4() {
   ch.title = '새벽'; ch.sub = '';
   const N = Q.tex;
   LOAD.start(4);
-  const tFloor = await tex('c4floor' + N, () => TG.wood(N, { seed: 41, planks: 10, len: 1.2, base: [166, 118, 72], cv: 0.1, rf: 10, rough: 0.42, size: 1.6 }));
-  const tWall = await tex('c4wall', () => TG.plaster(512, { seed: 42, base: [228, 222, 210], size: 2 }));
-  const tFab = await tex('c4fab', () => TG.fabric(256, { seed: 43, base: [214, 206, 192], w: 70 }));
-  const tSheet = await tex('c4sheet', () => TG.fabric(256, { seed: 44, base: [182, 192, 204], w: 60 }));
+  const tFloor = await photo('woodfl', 1.7) || await tex('c4floor' + N, () => TG.wood(N, { seed: 41, planks: 10, len: 1.2, base: [166, 118, 72], cv: 0.1, rf: 10, rough: 0.42, size: 1.6 }));
+  const tWall = await photo('plaster', 2) || await tex('c4wall', () => TG.plaster(512, { seed: 42, base: [228, 222, 210], size: 2 }));
+  const pCeil = await photo('ceilpl', 2);
+  const pLinen = await photo('linen', 0.27);
+  const tFab = pLinen || await tex('c4fab', () => TG.fabric(256, { seed: 43, base: [214, 206, 192], w: 70 }));
+  const tSheet = pLinen || await tex('c4sheet', () => TG.fabric(256, { seed: 44, base: [182, 192, 204], w: 60 }));
   const C = commonMats(ch);
   const M = {
     floor: ch.m({ ...tFloor, normalScale: new THREE.Vector2(0.5, 0.5) }),
     wall: ch.m({ ...tWall }, { grime: 0.25, gcol: 0xb4a283, floorY: 0 }),
-    ceil: ch.m({ ...tWall, normalScale: new THREE.Vector2(0.3, 0.3) }),
+    ceil: ch.m({ ...(pCeil || tWall), normalScale: new THREE.Vector2(0.3, 0.3) }),
     trim: ch.m({ color: 0xefebe2, roughness: 0.4 }),
-    fab: ch.m({ map: tFab.map, normalMap: tFab.normalMap, roughness: 0.95 }),
-    sheet: ch.m({ map: tSheet.map, normalMap: tSheet.normalMap, roughness: 0.95, side: THREE.DoubleSide }),
+    fab: ch.m({ map: tFab.map, normalMap: tFab.normalMap, roughness: 0.95, color: pLinen ? 0xddd4c4 : 0xffffff }),
+    sheet: ch.m({ map: tSheet.map, normalMap: tSheet.normalMap, roughness: 0.95, side: THREE.DoubleSide, color: pLinen ? 0xb9c3cf : 0xffffff }),
     glass: ch.m({ color: 0xffffff, transparent: true, opacity: 0.1, roughness: 0.03, metalness: 0 }),
     curtain: ch.m({ color: 0xf6f2ea, emissive: new THREE.Color(1, 0.86, 0.66), emissiveIntensity: 0.22, transparent: true, opacity: 0.88, roughness: 0.9, side: THREE.DoubleSide, depthWrite: false })
   };
