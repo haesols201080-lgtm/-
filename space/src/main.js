@@ -979,7 +979,7 @@ function updateWorld(dt, force) {
   let inAtm = 0;
   if (NP) { const top = NP.params.atmo ? NP.params.atmo.height : 0; inAtm = 1 - smoothstep(top * 0.4, top * 1.1, near.surf); }
   const dayEye = NP ? smoothstep(-0.2, 0.1, relNP.clone().normalize().dot(sdNP)) : 0;
-  const atmMax = Math.log(4) * dayEye + Math.log(40) * (1 - dayEye);
+  const atmMax = Math.log(9) * dayEye + Math.log(40) * (1 - dayEye);
   // scale the ceiling by the local stellar irradiance so dim outer worlds still read in daylight
   const eK = Math.min(40, Math.max(0.3, E0 / Ecam));
   pipeline.maxExposure = Math.exp(Math.log(1.7) * (1 - inAtm) + atmMax * inAtm) * eK;
