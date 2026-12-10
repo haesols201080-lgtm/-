@@ -585,7 +585,7 @@ function grassMaterial(U, colsU) {
     vertexNormal: 'objectNormal = normalize(mix(objectNormal, vec3(0.,1.,0.), .55));',
     fragmentPars: 'uniform vec3 uG0, uG1; varying float vT; varying float vVar; varying float vClump;',
     fragmentColor: /* glsl */`
-      vec3 tipC = mix(uG1, uG1*vec3(1.25, 1.08, .62), smoothstep(.55, 1., vVar)*.8 + vClump*.25);
+      vec3 tipC = mix(uG1, uG1*vec3(1.3, 1.1, .6), smoothstep(.74, 1., vVar)*.75 + vClump*.12);
       diffuseColor.rgb = mix(uG0*.32, tipC, smoothstep(0., .9, vT)) * (.78 + vVar*.38) * (.85 + vClump*.3);
       #ifdef USE_INSTANCING_COLOR
       #endif
@@ -746,7 +746,7 @@ export class ScatterSystem {
     set(C.leaf, pal.leaf, 2.3); set(C.leaf2, pal.leaf2, 2.3); set(C.bark, pal.bark, 1.4);
     set(C.rockA, pal.rockA); set(C.rockB, pal.rockB);
     set(C.bush, pal.leaf2, 2.0); set(C.fern, pal.grassLush, 2.6);
-    set(C.g0, pal.grassLush, 1.0); set(C.g1, pal.grassLush.map((c, i) => c * 0.6 + pal.grassDry[i] * 0.4), 1.45);
+    set(C.g0, pal.grassLush, 1.0); set(C.g1, pal.grassLush.map((c, i) => c * 0.8 + pal.grassDry[i] * 0.2), 1.35);
     if (P.type === 'frozen') { set(C.top, pal.snow); C.topAmt.value = 1; }
     else if (P.type === 'arid' || P.type === 'barren') { set(C.top, pal.sand); C.topAmt.value = 0.6; }
     else if (P.type === 'volcanic') { set(C.top, [0.05, 0.045, 0.04]); C.topAmt.value = 0.5; }
