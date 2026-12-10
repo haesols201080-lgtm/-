@@ -4,7 +4,7 @@ import { bakeTerrainTextures, bakeNoiseVolume, makeFoliageTextures, bakePanelTex
 import { Pipeline } from './render/pipeline.js';
 import { bakeMilkyWay, makeBackground, makeStars, makeSun, EnvProbe } from './render/sky.js';
 import { sunTransmittanceCPU } from './render/atmosphere.js';
-import { makeLightUniforms, CSM } from './render/materials.js';
+import { makeLightUniforms, CSM, TERRAIN_Q } from './render/materials.js';
 import { Planet, WorkerPool } from './world/planet.js';
 import { ScatterSystem, KINDS, ST } from './world/scatter.js';
 import { buildSystem, HOME_STAR, starById } from './world/galaxy.js';
@@ -519,6 +519,7 @@ function applyQualityToWorld() {
     l.shadow.mapSize.set(ms, ms);
     if (l.shadow.map) { l.shadow.map.dispose(); l.shadow.map = null; }
   }
+  TERRAIN_Q.uTreeDist.value = Q.treeDist;
   if (scatter) { scatter.quality.treeDist = Q.treeDist; scatter.quality.grassDist = Q.grassDist; scatter.quality.density = Q.grass; scatter.mats.grass.userData.fadeU.value = Q.grassDist; scatter.dirty = true; }
 }
 

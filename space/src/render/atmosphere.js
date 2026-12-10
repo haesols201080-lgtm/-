@@ -49,10 +49,15 @@ float cloudDensity(vec3 p, bool detail){
   float r = length(p);
   float hn = (r - uCloudBase)/(uCloudTop - uCloudBase);
   if(hn < 0. || hn > 1.) return 0.;
-  vec3 q = uPlanetRotInv * p + uWind;
+  vec3 ql = uPlanetRotInv * p;
+  vec3 q = ql + uWind;
   vec4 cv = texture(uNoise3D, q*(1./97000.) + .31);
-  vec4 sh = texture(uNoise3D, q*(1./15500.));
-  float cov = clamp(uCloudCov + (cv.b-.5)*1.1 + (cv.r-.5)*.5, 0., 1.);
+  // the weather field shears the cloud shapes into fronts and swirls (no extra fetch)
+  vec4 sh = texture(uNoise3D, q*(1./15500.) + (cv.rga - .5)*vec3(1.6, .5, 1.6));
+  // circulation bands: wet equator, dry subtropics, stormy mid-latitudes
+  float ls = abs(ql.y)/r;
+  float bands = .1*exp(-ls*ls*70.) - .17*exp(-pow((ls-.45)/.15, 2.)) + .13*exp(-pow((ls-.78)/.14, 2.));
+  float cov = clamp(uCloudCov + (cv.b-.5)*1.35 + (cv.r-.5)*.55 + bands, 0., 1.);
   float prof = smoothstep(0., .12, hn) * smoothstep(1., .5 - cov*.25, hn);
   float base = (sh.r*.75 + sh.a*.25);
   float d = remap(base*prof, 1.-cov, 1., 0., 1.);

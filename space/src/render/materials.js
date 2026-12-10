@@ -118,6 +118,7 @@ export function patchLit(material, U, ext = {}) {
 }
 
 // ---------------- terrain ----------------
+export const TERRAIN_Q = { uTreeDist: { value: 2500 } };
 export function createTerrainMaterial(planet, tex, U) {
   const P = planet.params;
   const pal = P.pal;
@@ -133,6 +134,9 @@ export function createTerrainMaterial(planet, tex, U) {
     uIce: { value: P.sea === 'ice' ? 1 : 0 }, uLava: { value: P.type === 'volcanic' ? 1 : 0 },
     uDesert: { value: isDesert }, uBarren: { value: isBarren },
     uScan: { value: new THREE.Vector4(0, 0, 0, -1) },
+    // far-field forest canopy: beyond the drawn trees the ground takes on the colour of the canopy
+    uCanopy: { value: v3(pal.leaf).multiplyScalar(1.25) }, uTreeK: { value: Math.min(1, (P.veg ? P.veg.tree : 0) * (P.veg && P.veg.treeKinds.length ? 1 : 0)) },
+    uTreeDist: TERRAIN_Q.uTreeDist,
   };
   const m = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, envMapIntensity: 1 });
   patchLit(m, U, {
@@ -143,7 +147,8 @@ export function createTerrainMaterial(planet, tex, U) {
     fragmentPars: /* glsl */`
       uniform sampler2D tRock, tRockN, tGround, tGroundN;
       uniform vec3 uRockA, uRockB, uSoil, uGrassDry, uGrassLush, uSand, uSnow;
-      uniform float uSeaLevel, uHasSea, uIce, uLava, uDesert, uBarren;
+      uniform float uSeaLevel, uHasSea, uIce, uLava, uDesert, uBarren, uTreeK, uTreeDist;
+      uniform vec3 uCanopy;
       varying vec4 vData; varying vec3 vTex; varying vec3 vObjN;
       vec3 tN; float tRoughV; vec3 tEmis; float tRockW;
       vec3 whiteout(vec2 nX, vec2 nY, vec2 nZ, vec3 n, vec3 w, vec3 s){
@@ -194,7 +199,7 @@ export function createTerrainMaterial(planet, tex, U) {
         vec3 sandCol = uSand * (.78 + gr.b*.45) * (.92 + (mac-.5)*.25);
         vec3 snowCol = uSnow * (.86 + gr.a*.18);
 
-        float veg = smoothstep(.22, .55, moist + (mac - .5)*.45 + (mac3 - .5)*.25) * smoothstep(-8., 3., temp) * (1. - uDesert*.85) * (1. - uBarren);
+        float veg = smoothstep(.18, .5, moist + (mac - .5)*.45 + (mac3 - .5)*.25) * smoothstep(-8., 3., temp) * (1. - uDesert*.85) * (1. - uBarren);
         vec3 base = mix(soilCol, grassCol, veg);
         float rough = mix(.97, .93, veg);
         float sandW = uDesert*(.75 + .25*smoothstep(.3, .7, mac)) + uBarren*.55*smoothstep(.35,.7,mac2);
@@ -215,6 +220,17 @@ export function createTerrainMaterial(planet, tex, U) {
         rough = mix(rough, .82 - rk.b*.1, rw);
         // snow: cold and not too steep; collects in rock crevices first
         float snow = smoothstep(1., -7., temp + (mac - .5)*10.) * smoothstep(.55, .78, slope + (gr.a-.5)*.2 - (rk.a-.5)*.25*rw) * (1. - uBarren*.85);
+        // distant forests: same density rule the worker uses to place trees, shown as canopy colour
+        // where individual trees are no longer drawn (and, from orbit, as the green of wooded land)
+        if(uTreeK > 0.){
+          float wetT = smoothstep(.28, .72, moist + (mac2 - .5)*.2), warmT = smoothstep(-10., 4., temp);
+          float dryT = uHasSea > .5 ? smoothstep(1.5, 4., h - uSeaLevel) : 1.;
+          float forest = wetT * warmT * uTreeK * dryT * smoothstep(.84, .9, slope);
+          float cov = clamp(forest * 2.2, 0., .92) * smoothstep(uTreeDist*.45, uTreeDist, dist);
+          vec3 canopy = uCanopy * (.55 + mac3*.5) * (.8 + (mac2 - .5)*.5);
+          col = mix(col, canopy, cov * (1. - snow) * (1. - rw));
+          rough = mix(rough, .95, cov);
+        }
         col = mix(col, snowCol, snow);
         rough = mix(rough, .55, snow);
         tEmis = vec3(0.);
@@ -309,20 +325,23 @@ export function createLiquidMaterial(planet, tex, U) {
         float dist = length(vWPos);
         vec2 nacc = vec2(0.);
         vec3 nn = vec3(0.);
-        for(int i=0;i<3;i++){
-          float sc = i==0 ? 9. : (i==1 ? 27. : 3.1);
-          vec2 fl = (i==0 ? vec2(.8,.3) : (i==1 ? vec2(-.4,.7) : vec2(.2,-.9))) * uTime * (i==2 ? .18 : .05);
+        // five octaves of drifting wave normals: ripples near the viewer, swell patterns far away
+        float farW = smoothstep(150., 900., dist);
+        for(int i=0;i<5;i++){
+          float sc = i==0 ? 9. : (i==1 ? 27. : (i==2 ? 3.1 : (i==3 ? 85. : 310.)));
+          vec2 fl = (i==0 ? vec2(.8,.3) : (i==1 ? vec2(-.4,.7) : (i==2 ? vec2(.2,-.9) : (i==3 ? vec2(.5,.55) : vec2(-.3,.2))))) * uTime * (i==2 ? .18 : (i>2 ? .012 : .05));
+          float wt = i==2 ? 1. - smoothstep(20.,120.,dist) : (i>2 ? farW : 1.);
           vec3 p = vTex/sc;
           vec2 a = (texture2D(tWaterN, p.zy + fl).rg*2.-1.);
           vec2 b = (texture2D(tWaterN, p.xz + fl).rg*2.-1.);
           vec2 c = (texture2D(tWaterN, p.xy + fl).rg*2.-1.);
-          float amp = i==2 ? .45 : 1.;
+          float amp = i==2 ? .45 : (i>2 ? .75 : 1.);
           vec3 tX = vec3(a*s.x*amp + n.zy, abs(n.x)); vec3 tY = vec3(b*s.y*amp + n.xz, abs(n.y)); vec3 tZ = vec3(c*s.z*amp + n.xy, abs(n.z));
           tX.z *= s.x; tY.z *= s.y; tZ.z *= s.z;
-          nn += (tX.zyx*w.x + tY.xzy*w.y + tZ.xyz*w.z) * (i==2 ? 1. - smoothstep(20.,120.,dist) : 1.);
+          nn += (tX.zyx*w.x + tY.xzy*w.y + tZ.xyz*w.z) * wt;
         }
-        float flat0 = smoothstep(300., 4000., dist);
-        wN = normalize(mix(normalize(nn), n, flat0*.85));
+        float flat0 = smoothstep(1500., 30000., dist);
+        wN = normalize(mix(normalize(nn), n, flat0*.8));
         float d = max(vDepth, 0.);
         vec3 wc = mix(uShallow, uDeep, 1. - exp(-d*.12));
         diffuseColor.rgb = wc * .35;
@@ -330,7 +349,7 @@ export function createLiquidMaterial(planet, tex, U) {
         float foam = smoothstep(.7, 0., d) * (.5 + .5*texture2D(tWaterN, vTex.xz/2. + uTime*.03).g) * .6;
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.75), foam*.6);
         diffuseColor.a = clamp(smoothstep(0., 1.2, d) * .8 + .2*smoothstep(0.,4.,d) + foam*.3, 0., 1.);
-        wRough = mix(.03, .14, flat0) + foam*.5;
+        wRough = mix(.03, .1, farW) + flat0*.12 + foam*.5;
         wEmis = vec3(0.);
       }`,
     fragmentRough: 'roughnessFactor = wRough;',

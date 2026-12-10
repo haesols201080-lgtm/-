@@ -57,7 +57,7 @@ const EARTH_O3 = [0.65e-6, 1.881e-6, 0.085e-6];
 
 const ARCH = {
   temperate: {
-    radius: [165e3, 215e3], temp: 25, gravity: 1,
+    radius: [165e3, 215e3], temp: 30, gravity: 1,
     pal: { rockA: '#6d655c', rockB: '#8f877c', soil: '#4e3d2c', grassDry: '#7f7a3c', grassLush: '#3b5221', sand: '#bfae86', snow: '#eef2f6', leaf: '#3a5420', leaf2: '#56702a', bark: '#4a3b2e', waterDeep: '#06202c', waterShallow: '#1b6866', flower: '#d8d0c0' },
     atmo: { r: 1, m: 4.5e-6, mAbs: [0.4e-6, 0.4e-6, 0.4e-6], g: 0.78, ozone: 1 },
     clouds: { cov: 0.5, dens: 1, col: '#ffffff' },
@@ -66,7 +66,7 @@ const ARCH = {
     veg: { tree: 1, grass: 1, bush: 1, treeKinds: ['broad', 'conifer'] },
   },
   lush: {
-    radius: [150e3, 200e3], temp: 33, gravity: 1,
+    radius: [150e3, 200e3], temp: 37, gravity: 1,
     pal: { rockA: '#56504a', rockB: '#6d665c', soil: '#3c2c1f', grassDry: '#5f7a2c', grassLush: '#2b5a1a', sand: '#dccca2', snow: '#eef2f6', leaf: '#2a5218', leaf2: '#3f6d1f', bark: '#3d3127', waterDeep: '#03222a', waterShallow: '#178a80', flower: '#e05a7a' },
     atmo: { r: 1, m: 9e-6, mAbs: [0.6e-6, 0.6e-6, 0.6e-6], g: 0.76, ozone: 1 },
     clouds: { cov: 0.6, dens: 1.15, col: '#ffffff' },
@@ -366,7 +366,7 @@ export function createHeightSampler(P) {
       const ms2 = 1 / 26000;
       const lat = Math.abs(dy);
       this.moist = clamp01(0.55 + 0.55 * fbm(nMoist, px * ms2, py * ms2, pz * ms2, 4, 1e9) - lat * 0.25);
-      this.temp = P.temp - 36 * Math.pow(lat, 1.7) - Math.max(0, h) * 0.0068;
+      this.temp = P.temp - 36 * Math.pow(lat, 1.7) - Math.max(0, h) * 0.0058;
       return h;
     },
   };
