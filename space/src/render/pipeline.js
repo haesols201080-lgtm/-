@@ -99,7 +99,9 @@ export class Pipeline {
         uniform sampler2D tLum, tPrev; uniform float dt, minE, maxE, reset;
         void main(){
           float L = texture2D(tLum, vec2(.5)).r;
-          float target = clamp(.13/max(L, 1e-5), minE, maxE);
+          // brighter scenes (snow, sand, cloud tops) are exposed a little higher, like a photographer's +EV
+          float key = .13 * clamp(pow(max(L, 1e-5)/.08, .35), 1., 2.2);
+          float target = clamp(key/max(L, 1e-5), minE, maxE);
           float prev = texture2D(tPrev, vec2(.5)).r;
           if(reset > .5 || prev <= 0.) { gl_FragColor = vec4(target,0.,0.,1.); return; }
           float up = target > prev ? 1.3 : 2.4;
