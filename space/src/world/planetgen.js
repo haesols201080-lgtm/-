@@ -86,7 +86,7 @@ const ARCH = {
   frozen: {
     radius: [130e3, 190e3], temp: -38, gravity: 1,
     pal: { rockA: '#4a535c', rockB: '#6c7580', soil: '#565b62', grassDry: '#6a6c60', grassLush: '#4f5a4a', sand: '#b9c2ca', snow: '#eaf0f7', leaf: '#3b4a3e', leaf2: '#4b5a4b', bark: '#3a3a3a', waterDeep: '#0a2233', waterShallow: '#89b8cf', flower: '#c0d8f0' },
-    atmo: { r: 0.75, m: 2.5e-6, mAbs: [0.2e-6, 0.2e-6, 0.2e-6], g: 0.8, ozone: 0.6 },
+    atmo: { r: 0.95, m: 2.5e-6, mAbs: [0.2e-6, 0.2e-6, 0.2e-6], g: 0.8, ozone: 0.6 },
     clouds: { cov: 0.4, dens: 0.8, col: '#ffffff' },
     sea: 'ice',
     t: { contAmp: 1400, contScale: 70e3, contBias: 0.05, mtnAmp: 3600, mtnScale: 13e3, mtnMask: -0.05, hillAmp: 140, hillScale: 3000, detailAmp: 9, erosion: 0.8, craterAmp: 0 },
