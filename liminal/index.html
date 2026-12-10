@@ -671,7 +671,8 @@ async function model(name) {
   if (MODELS.has(name)) return MODELS.get(name);
   let g = null;
   try {
-    g = (await gltfLoader.loadAsync(`models/${name.toLowerCase()}.glb`)).scene;
+    const key = name.toLowerCase(), url = (window.__LIMEN_MODELS || {})[key] || `models/${key}.glb`;
+    g = (await gltfLoader.loadAsync(url)).scene;
     g.traverse(o => {
       if (!o.isMesh) return;
       o.castShadow = o.receiveShadow = true;
