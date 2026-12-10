@@ -650,6 +650,7 @@ export class ScatterSystem {
     this.group.name = 'scatter';
     this.nodes = new Map(); // key -> {center, data, mats, cols, kindCount}
     this.removed = new Set();
+    this.clearings = []; // [{p: planet-local Vector3, r}] kept free of trees and bushes (e.g. around the landed ship)
     this.anchor = new THREE.Vector3(1e30, 0, 0);
     this.lastBuild = -1;
     this.dirty = true;
@@ -657,7 +658,7 @@ export class ScatterSystem {
     this.quality = { treeDist: 2600, grassDist: 55, density: 1 };
     // colour uniforms (per planet)
     this.colU = {
-      leaf: { value: new THREE.Vector3() }, leaf2: { value: new THREE.Vector3() }, bark: { value: new THREE.Vector3() },
+      leaf: { value: new THREE.Vector3() }, leaf2: { value: new THREE.Vector3() }, conifer: { value: new THREE.Vector3() }, bark: { value: new THREE.Vector3() },
       rockA: { value: new THREE.Vector3() }, rockB: { value: new THREE.Vector3() }, top: { value: new THREE.Vector3() }, topAmt: { value: 0 },
       g0: { value: new THREE.Vector3() }, g1: { value: new THREE.Vector3() }, cry: { value: new THREE.Vector3(0.25, 0.7, 1.6) },
       bush: { value: new THREE.Vector3() }, fern: { value: new THREE.Vector3() },
@@ -671,7 +672,7 @@ export class ScatterSystem {
     this.mats = {
       bark,
       broad: foliageMaterial(U, fol.broad, C.leaf, { key: 'b' }),
-      conifer: foliageMaterial(U, fol.conifer, C.leaf, { key: 'c', sway: '.5' }),
+      conifer: foliageMaterial(U, fol.conifer, C.conifer, { key: 'c', sway: '.5' }),
       palm: foliageMaterial(U, fol.palm, C.leaf2, { key: 'p', sway: '.7' }),
       alien: foliageMaterial(U, fol.alien, C.leaf, { key: 'a', glow: 0.6 }),
       bush: foliageMaterial(U, fol.broad, C.bush, { key: 'bu', sway: '3.' }),
@@ -745,7 +746,8 @@ export class ScatterSystem {
     const P = planet.params;
     const pal = P.pal, C = this.colU;
     const set = (u, c, k = 1) => u.value.set(c[0] * k, c[1] * k, c[2] * k);
-    set(C.leaf, pal.leaf, 2.3); set(C.leaf2, pal.leaf2, 2.3); set(C.bark, pal.bark, 1.4);
+    set(C.leaf, pal.leaf, 2.3); set(C.leaf2, pal.leaf2, 2.3);
+    set(C.conifer, pal.leaf.map((c, i) => c * [0.78, 0.92, 1.25][i]), 1.55); set(C.bark, pal.bark, 1.4);
     set(C.rockA, pal.rockA); set(C.rockB, pal.rockB);
     set(C.bush, pal.leaf.map((c, i) => c * 0.6 + pal.leaf2[i] * 0.4), 2.1); set(C.fern, pal.grassLush, 2.6);
     set(C.g0, pal.grassLush, 1.0); set(C.g1, pal.grassLush.map((c, i) => c * 0.8 + pal.grassDry[i] * 0.2), 1.35);
@@ -760,7 +762,7 @@ export class ScatterSystem {
     for (const id of [ST.BROAD, ST.CONIFER, ST.PALM, ST.ALIEN, ST.DEAD]) {
       const T = this.T[id];
       if (T.imp) { T.imp.mat.map.dispose(); T.imp.mat.dispose(); }
-      const lc = id === ST.PALM ? C.leaf2.value : C.leaf.value;
+      const lc = id === ST.PALM ? C.leaf2.value : id === ST.CONIFER ? C.conifer.value : C.leaf.value;
       // unlit albedo (with the baked crown AO): the impostor is lit in the scene like everything else
       const bakeParts = T.parts.map((p) => {
         const isBark = p.mat === this.mats.bark;
@@ -854,12 +856,23 @@ export class ScatterSystem {
       plan.push([nd, ox, oy, oz, dn]);
     }
     const decisions = [];
+    const cl = this.clearings.map((c) => [c.p.x - this.anchor.x, c.p.y - this.anchor.y, c.p.z - this.anchor.z, c.r]);
     for (const [nd, ox, oy, oz, dn] of plan) {
       const d = nd.data, n = nd.n;
       const dec = new Uint8Array(n); // 0 skip, 1 hi, 2 lo
+      const near = cl.filter((c) => Math.hypot(ox - c[0], oy - c[1], oz - c[2]) < c[3] + 700);
       for (let i = 0; i < n; i++) {
         const o = i * 8, t = d[o];
         if (this.removed.size && this.removed.has(nd.key + ':' + i)) continue;
+        if (near.length && t !== ST.PEBBLE) {
+          let blocked = false;
+          for (const c of near) {
+            const r = t === ST.GRASS || t === ST.PLANT ? c[3] * 0.45 : t <= ST.DEAD ? c[3] + 3 : c[3];
+            const ex = ox + d[o + 1] - c[0], ey = oy + d[o + 2] - c[1], ez = oz + d[o + 3] - c[2];
+            if (ex * ex + ey * ey + ez * ez < r * r) { blocked = true; break; }
+          }
+          if (blocked) continue;
+        }
         const x = ox + d[o + 1] - cx, y = oy + d[o + 2] - cy, z = oz + d[o + 3] - cz;
         const dist = Math.sqrt(x * x + y * y + z * z);
         let v = 0;
@@ -935,6 +948,7 @@ export class ScatterSystem {
         const th = tca - thc;
         if (th > maxDist) continue;
         if (this.removed.has(nd.key + ':' + i)) continue;
+        if (this.clearings.length && this.inClearing(px, py, pz, t)) continue;
         if (!best || th < best.dist) best = { key: nd.key, index: i, type: t, dist: Math.max(0, th), pos: new THREE.Vector3(px, py, pz), scale: sc, lift };
       }
     }
@@ -942,6 +956,13 @@ export class ScatterSystem {
   }
 
   remove(hit) { this.removed.add(hit.key + ':' + hit.index); this.dirty = true; }
+  inClearing(x, y, z, t) {
+    for (const c of this.clearings) {
+      const r = t === ST.GRASS || t === ST.PLANT ? c.r * 0.45 : t <= ST.DEAD ? c.r + 3 : c.r;
+      if ((x - c.p.x) ** 2 + (y - c.p.y) ** 2 + (z - c.p.z) ** 2 < r * r) return true;
+    }
+    return false;
+  }
 
   // collision circles near a planet-space position
   colliders(p, radius, out) {
@@ -959,6 +980,7 @@ export class ScatterSystem {
         const r = K.col * (t <= ST.DEAD ? Math.max(0.8, d[k + 4]) : d[k + 4]);
         if (ex * ex + ey * ey + ez * ez > (radius + r) ** 2) continue;
         if (this.removed.has(nd.key + ':' + i)) continue;
+        if (this.clearings.length && this.inClearing(x, y, z, t)) continue;
         out.push({ x, y, z, r, h: t <= ST.DEAD ? 20 : r * 1.4 });
       }
     }
@@ -978,6 +1000,7 @@ export class ScatterSystem {
         const x = nd.center.x + d[k + 1], y = nd.center.y + d[k + 2], z = nd.center.z + d[k + 3];
         const e = Math.hypot(x - p.x, y - p.y, z - p.z);
         if (e > radius || this.removed.has(nd.key + ':' + i)) continue;
+        if (this.clearings.length && this.inClearing(x, y, z, t)) continue;
         found.push({ type: t, pos: new THREE.Vector3(x, y, z), dist: e });
       }
     }

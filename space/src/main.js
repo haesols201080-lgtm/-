@@ -923,7 +923,16 @@ function updateWorld(dt, force) {
   // scatter lives on the planet we are closest to (when close enough)
   const scatterP = near && near.surf < 30000 ? near.P : null;
   setScatterPlanet(scatterP);
-  if (scatterP) scatter.update(near.rel.clone().applyQuaternion(scatterP.quatInv));
+  if (scatterP) {
+    // keep a clearing around the landed ship so trees never grow through it
+    const want = ship.mode === 'landed' && ship.frame === scatterP ? ship.pos : null;
+    const cur = scatter.clearings[0];
+    if ((!!want !== !!cur) || (want && cur.p.distanceToSquared(want) > 0.25)) {
+      scatter.clearings = want ? [{ p: want.clone(), r: 9 }] : [];
+      scatter.dirty = true;
+    }
+    scatter.update(near.rel.clone().applyQuaternion(scatterP.quatInv));
+  }
 
   // ---- shared light uniforms (nearest planet) ----
   const NP = near ? near.P : null;
