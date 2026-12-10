@@ -359,11 +359,13 @@ function buildBush(seed) {
   const r = mulberry32(seed);
   const gb = new GB();
   const C = new THREE.Vector3(0, 0.45, 0), Rr = new THREE.Vector3(0.95, 0.7, 0.95);
-  for (let k = 0; k < 34; k++) {
+  // many smaller sprays read as a dense shrub rather than a few oversized leaves
+  for (let k = 0; k < 72; k++) {
     const d = randUnit(r); d.y = Math.abs(d.y) * 0.9 - 0.1;
-    const c = new THREE.Vector3(C.x + d.x * Rr.x * (0.3 + r() * 0.7), C.y + d.y * Rr.y * (0.3 + r() * 0.7), C.z + d.z * Rr.z * (0.3 + r() * 0.7));
+    const rr = Math.pow(r(), 0.6);
+    const c = new THREE.Vector3(C.x + d.x * Rr.x * (0.25 + rr * 0.8), C.y + d.y * Rr.y * (0.25 + rr * 0.8), C.z + d.z * Rr.z * (0.25 + rr * 0.8));
     const ax = randUnit(r), bx = randUnit(r).cross(ax).normalize();
-    const s = 0.42 + r() * 0.2;
+    const s = 0.26 + r() * 0.14;
     crownCard(gb, c, ax.multiplyScalar(s), bx.multiplyScalar(s), C, Rr, r);
   }
   return gb.build();
@@ -745,7 +747,7 @@ export class ScatterSystem {
     const set = (u, c, k = 1) => u.value.set(c[0] * k, c[1] * k, c[2] * k);
     set(C.leaf, pal.leaf, 2.3); set(C.leaf2, pal.leaf2, 2.3); set(C.bark, pal.bark, 1.4);
     set(C.rockA, pal.rockA); set(C.rockB, pal.rockB);
-    set(C.bush, pal.leaf2, 2.0); set(C.fern, pal.grassLush, 2.6);
+    set(C.bush, pal.leaf.map((c, i) => c * 0.6 + pal.leaf2[i] * 0.4), 2.1); set(C.fern, pal.grassLush, 2.6);
     set(C.g0, pal.grassLush, 1.0); set(C.g1, pal.grassLush.map((c, i) => c * 0.8 + pal.grassDry[i] * 0.2), 1.35);
     if (P.type === 'frozen') { set(C.top, pal.snow); C.topAmt.value = 1; }
     else if (P.type === 'arid' || P.type === 'barren') { set(C.top, pal.sand); C.topAmt.value = 0.6; }
