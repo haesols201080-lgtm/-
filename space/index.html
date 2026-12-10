@@ -4868,6 +4868,13 @@ vec3 plT = plSunT(vWPos);
         vec4 rk = texture2D(tRock, rxs)*w.x + texture2D(tRock, rys)*w.y + texture2D(tRock, rzs)*w.z;
         vec4 rkL = texture2D(tRock, rxl)*w.x + texture2D(tRock, ryl)*w.y + texture2D(tRock, rzl)*w.z;
         vec4 gr = texture2D(tGround, gxs)*w.x + texture2D(tGround, gys)*w.y + texture2D(tGround, gzs)*w.z;
+        // a second, rotated and larger copy of the ground texture hides tiling in the middle distance
+        {
+          vec3 pq = vTex/17.3 + 3.7;
+          const mat2 RT = mat2(.8, -.6, .6, .8);
+          vec4 grL = texture2D(tGround, RT*vec2(pq.z*s.x, pq.y))*w.x + texture2D(tGround, RT*vec2(pq.x*s.y, pq.z))*w.y + texture2D(tGround, RT*vec2(-pq.x*s.z, pq.y))*w.z;
+          gr = mix(grL, gr, .4 + .45*fadeN);
+        }
         float mac = texture(uNoise3D, vTex/1024.).a;
         float mac2 = texture(uNoise3D, vTex/192.).a;
         rk = mix(rkL, rk, .55 + .25*fadeN);
