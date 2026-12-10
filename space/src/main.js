@@ -4,7 +4,7 @@ import { bakeTerrainTextures, bakeNoiseVolume, makeFoliageTextures, bakePanelTex
 import { Pipeline } from './render/pipeline.js';
 import { bakeMilkyWay, makeBackground, makeStars, makeSun, EnvProbe } from './render/sky.js';
 import { sunTransmittanceCPU } from './render/atmosphere.js';
-import { makeLightUniforms } from './render/materials.js';
+import { makeLightUniforms, CSM } from './render/materials.js';
 import { Planet, WorkerPool } from './world/planet.js';
 import { ScatterSystem, KINDS, ST } from './world/scatter.js';
 import { buildSystem, HOME_STAR, starById } from './world/galaxy.js';
@@ -22,10 +22,10 @@ const DBG = Object.fromEntries((new URLSearchParams(location.search).get('dbg') 
 const SET_KEY = 'lumen-drift-settings-v1';
 
 const PRESETS = {
-  low: { renderScale: 0.62, msaa: 0, atmoSteps: 12, cloudSteps: 14, shadow: 1024, treeDist: 1300, grassDist: 28, grass: 0.45, detail: 0.7, dpr: 1 },
-  medium: { renderScale: 0.8, msaa: 2, atmoSteps: 16, cloudSteps: 22, shadow: 2048, treeDist: 1900, grassDist: 42, grass: 0.75, detail: 0.85, dpr: 1 },
-  high: { renderScale: 1, msaa: 4, atmoSteps: 20, cloudSteps: 30, shadow: 2048, treeDist: 2500, grassDist: 55, grass: 1, detail: 1, dpr: 1.25 },
-  ultra: { renderScale: 1, msaa: 4, atmoSteps: 28, cloudSteps: 44, shadow: 4096, treeDist: 3200, grassDist: 70, grass: 1.2, detail: 1.25, dpr: 2 },
+  low: { ao: 0, renderScale: 0.62, msaa: 0, atmoSteps: 12, cloudSteps: 14, shadow: 1024, treeDist: 1300, grassDist: 28, grass: 0.45, detail: 0.7, dpr: 1 },
+  medium: { ao: 8, renderScale: 0.8, msaa: 2, atmoSteps: 16, cloudSteps: 22, shadow: 2048, treeDist: 1900, grassDist: 42, grass: 0.75, detail: 0.85, dpr: 1 },
+  high: { ao: 12, renderScale: 1, msaa: 4, atmoSteps: 20, cloudSteps: 30, shadow: 2048, treeDist: 2500, grassDist: 55, grass: 1, detail: 1, dpr: 1.25 },
+  ultra: { ao: 16, renderScale: 1, msaa: 4, atmoSteps: 28, cloudSteps: 44, shadow: 4096, treeDist: 3200, grassDist: 70, grass: 1.2, detail: 1.25, dpr: 2 },
 };
 
 const S = { quality: 'high', sens: 1, invertY: 0, fov: 72, vol: 0.8, music: 0.5 };
@@ -56,13 +56,19 @@ const vmCam = new THREE.PerspectiveCamera(60, 1, 0.01, 50);
 const pipeline = new Pipeline(renderer, Q);
 const audio = new Audio();
 
-const sunLight = new THREE.DirectionalLight(0xffffff, 3);
-sunLight.castShadow = true;
-sunLight.shadow.mapSize.set(Q.shadow, Q.shadow);
-sunLight.shadow.bias = -0.0003;
-sunLight.shadow.normalBias = 0.05;
-sunLight.shadow.camera.near = 1; sunLight.shadow.camera.far = 6000;
-scene.add(sunLight, sunLight.target);
+// two shadow cascades of the same sun: a sharp near map and a wide far map, blended in the shaders
+function makeSunLight(bias, nbias) {
+  const l = new THREE.DirectionalLight(0xffffff, 3);
+  l.castShadow = true;
+  l.shadow.mapSize.set(Q.shadow, Q.shadow);
+  l.shadow.bias = bias;
+  l.shadow.normalBias = nbias;
+  l.shadow.camera.near = 1; l.shadow.camera.far = 9000;
+  scene.add(l, l.target);
+  return l;
+}
+const sunLight = makeSunLight(-0.00025, 0.035);
+const sunFar = makeSunLight(-0.0006, 0.3);
 const flash = new THREE.SpotLight(0xfff0dc, 0, 90, 0.5, 0.55, 2);
 flash.castShadow = false;
 scene.add(flash, flash.target);
@@ -255,7 +261,8 @@ function newGameSetup() {
   const spot = findStartSpot(P);
   const up = spot.dir;
   const sun = sunLocalDir(P, G.time, new V3());
-  const fwd = sun.clone().addScaledVector(up, -sun.dot(up)).normalize();
+  // face away from the low morning sun (sun behind-left): front/side lit first view
+  const fwd = sun.clone().addScaledVector(up, -sun.dot(up)).normalize().applyAxisAngle(up, 2.45);
   const right = fwd.clone().cross(up).normalize();
   const pPos = up.clone().multiplyScalar(P.radius + spot.h);
   player.place(P, pPos, fwd);
@@ -507,8 +514,11 @@ function onSettings() {
   if (prevQ !== S.quality) { Q = { ...PRESETS[S.quality] }; pipeline.setQuality(Q); renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, Q.dpr)); applyQualityToWorld(); resize(); }
 }
 function applyQualityToWorld() {
-  sunLight.shadow.mapSize.set(Q.shadow, Q.shadow);
-  if (sunLight.shadow.map) { sunLight.shadow.map.dispose(); sunLight.shadow.map = null; }
+  for (const l of [sunLight, sunFar]) {
+    const ms = l === sunFar ? Math.min(Q.shadow, 2048) : Q.shadow;
+    l.shadow.mapSize.set(ms, ms);
+    if (l.shadow.map) { l.shadow.map.dispose(); l.shadow.map = null; }
+  }
   if (scatter) { scatter.quality.treeDist = Q.treeDist; scatter.quality.grassDist = Q.grassDist; scatter.quality.density = Q.grass; scatter.mats.grass.userData.fadeU.value = Q.grassDist; scatter.dirty = true; }
 }
 
@@ -926,26 +936,11 @@ function updateWorld(dt, force) {
 
   // ---- sun light + shadows ----
   const sc = star.color;
-  sunLight.color.setRGB(sc[0], sc[1], sc[2]);
-  sunLight.intensity = Ecam;
-  const shadowHalf = G.mode === 'foot' ? 48 : 170;
-  const cam_ = sunLight.shadow.camera;
-  if (cam_.right !== shadowHalf) { cam_.left = -shadowHalf; cam_.right = shadowHalf; cam_.top = shadowHalf; cam_.bottom = -shadowHalf; cam_.updateProjectionMatrix(); }
-  // texel snapping relative to the planet centre to stop shimmering
-  const center = new V3();
-  if (NP) {
-    const pc = NP.group.position;
-    const ts = (shadowHalf * 2) / sunLight.shadow.mapSize.x;
-    const r = new V3(0, 1, 0).cross(sunDir); if (r.lengthSq() < 1e-6) r.set(1, 0, 0); r.normalize();
-    const u = sunDir.clone().cross(r).normalize();
-    const a = Math.round(-pc.dot(r) / ts) * ts, b = Math.round(-pc.dot(u) / ts) * ts;
-    center.copy(pc).addScaledVector(r, a + pc.dot(r)).addScaledVector(u, b + pc.dot(u)).addScaledVector(sunDir, 0);
-    center.copy(pc).addScaledVector(r, a).addScaledVector(u, b).addScaledVector(sunDir, -pc.dot(sunDir));
-    // center is now a snapped point near the camera
-  }
-  sunLight.target.position.copy(center);
-  sunLight.position.copy(center).addScaledVector(sunDir, 3000);
-  sunLight.target.updateMatrixWorld();
+  const camFwd = new V3(0, 0, -1).applyQuaternion(cam.quat);
+  const nearHalf = G.mode === 'foot' ? 26 : 110, farHalf = G.mode === 'foot' ? 380 : 1600;
+  const cn = placeCascade(sunLight, nearHalf, camFwd.clone().multiplyScalar(nearHalf * 0.55), sunDir, NP, sc, Ecam);
+  placeCascade(sunFar, farHalf, camFwd.clone().multiplyScalar(farHalf * 0.45), sunDir, NP, sc, Ecam);
+  CSM.uCsmC.value.copy(cn); CSM.uCsmR.value = nearHalf;
 
   // flashlight
   flash.intensity = G.flashlight && G.mode === 'foot' ? 140 : 0;
@@ -989,6 +984,28 @@ function updateWorld(dt, force) {
   const eK = Math.min(40, Math.max(0.3, E0 / Ecam));
   pipeline.maxExposure = Math.exp(Math.log(1.7) * (1 - inAtm) + atmMax * inAtm) * eK;
   return { sunDir, near };
+}
+
+// aim one shadow cascade: an orthographic box of half-size `half` around point D (camera-relative),
+// snapped to whole texels in a frame fixed to the planet so the shadows do not shimmer
+function placeCascade(l, half, D, sunDir, NP, sc, E) {
+  l.color.setRGB(sc[0], sc[1], sc[2]);
+  l.intensity = E;
+  const c = l.shadow.camera;
+  if (c.right !== half) { c.left = -half; c.right = half; c.top = half; c.bottom = -half; c.updateProjectionMatrix(); }
+  const center = D.clone();
+  if (NP) {
+    const pc = NP.group.position;
+    const ts = (half * 2) / l.shadow.mapSize.x;
+    const r = new V3(0, 1, 0).cross(sunDir); if (r.lengthSq() < 1e-6) r.set(1, 0, 0); r.normalize();
+    const u = sunDir.clone().cross(r).normalize();
+    const a = Math.round((D.dot(r) - pc.dot(r)) / ts) * ts, b = Math.round((D.dot(u) - pc.dot(u)) / ts) * ts;
+    center.copy(pc).addScaledVector(r, a).addScaledVector(u, b).addScaledVector(sunDir, D.dot(sunDir) - pc.dot(sunDir));
+  }
+  l.target.position.copy(center);
+  l.position.copy(center).addScaledVector(sunDir, 4500);
+  l.target.updateMatrixWorld();
+  return center;
 }
 
 function smoothstep(a, b, x) { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
@@ -1245,7 +1262,7 @@ addEventListener('resize', resize);
 resize();
 
 function loop(now) {
-  requestAnimationFrame(loop);
+  if (!DBG.manual) requestAnimationFrame(loop);
   let dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   if (G.state === 'boot') return;
@@ -1280,6 +1297,6 @@ addEventListener('beforeunload', saveGame);
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
 
 // debug/screenshot hooks
-window.__game = { G, keys, openMap, onMapSelect, warpTo, gmap: () => gmap, currentStar: () => currentStar, doTakeoff, disembark, input, get ship() { return ship; }, get player() { return player; }, get planets() { return planets; }, get cam() { return cam; }, pipeline, scatter: () => scatter, startPlay, newGameSetup, board, setTime: (t) => { G.time = t; } };
+window.__game = { G, keys, frames: (n = 1, dt = 1 / 30) => { for (let i = 0; i < n; i++) { last -= dt * 1000; loop(last + dt * 1000); last = performance.now() - 0; } },  openMap, onMapSelect, warpTo, gmap: () => gmap, currentStar: () => currentStar, doTakeoff, disembark, input, get ship() { return ship; }, get player() { return player; }, get planets() { return planets; }, get cam() { return cam; }, pipeline, scatter: () => scatter, startPlay, newGameSetup, board, setTime: (t) => { G.time = t; } };
 
 boot().catch((e) => { console.error(e); $('bootmsg').textContent = '시작하는 중 오류가 발생했습니다: ' + e.message; });

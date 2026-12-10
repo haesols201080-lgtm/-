@@ -131,20 +131,47 @@ export function bakeTerrainTextures(renderer) {
     }`);
   const rockN = bakeNormals(renderer, rock, [S, S], 9.0, 3.0, 'a', 'r');
 
-  // ground: r = grass/vegetated soil, g = soil/pebbles, b = sand, a = snow  (luminance/height)
+  // ground: r = grass (blade strokes), g = soil with pebbles (height), b = sand ripples, a = snow
   const ground = bake(renderer, [S, S], /* glsl */`
     varying vec2 vUv;
+    float strokes(vec2 x, float P, float len, float wid, float seed){
+      vec2 i = floor(x), f = fract(x); float m = 0.;
+      for(int y=-1;y<=1;y++) for(int xx=-1;xx<=1;xx++){
+        vec2 c = vec2(float(xx), float(y));
+        vec2 id = mod(i + c, P);
+        vec2 h = hash22(id + seed);
+        float a = 1.2 + (hash12(id + seed + 7.) - .5)*1.6;
+        vec2 d = vec2(cos(a), sin(a));
+        vec2 p = f - (c + h);
+        float t = clamp(dot(p, d), 0., len);
+        float dist = length(p - d*t);
+        float w = wid*(1. - t/len*.8);
+        float shade = .45 + .55*hash12(id + seed + 3.);
+        m = max(m, (1. - smoothstep(w*.4, w, dist)) * shade * (.55 + .45*t/len));
+      }
+      return m;
+    }
     void main(){
       vec2 uv = vUv;
       float clump = pfbm(uv*8., 8., 4)*.5+.5;
-      float blades = pfbm(uv*vec2(96.,96.), 96., 3)*.5+.5;
-      float grass = clamp(.45 + (blades-.5)*.7 + (clump-.5)*.45, 0., 1.);
-      vec2 w = pworley(uv*28., 28.);
-      float peb = smoothstep(.55, .1, w.x);
-      float soil = clamp(.45 + peb*.35 + (pfbm(uv*48.,48.,4))*.35 - smoothstep(0.,.05,w.y-w.x)*.0, 0., 1.);
+      float g1 = strokes(uv*72., 72., .9, .09, 0.);
+      float g2 = strokes(uv*128., 128., .85, .1, 11.);
+      float g3 = strokes(uv*190., 190., .8, .12, 23.);
+      float grass = clamp(.16 + max(g1*.95, max(g2*.8, g3*.6)) + (clump-.5)*.3, 0., 1.);
+      // soil: fine grain, a few cracks and rounded pebbles that sit proud of the dirt
+      float grain = pfbm(uv*96., 96., 4)*.5+.5;
+      vec2 cw = pworley(uv*14. + pfbm(uv*6.,6.,3)*.4, 14.);
+      float crack = 1. - smoothstep(.0, .045, cw.y - cw.x);
+      vec2 pw = pworley(uv*44., 44.);
+      float pr = .23 + hash12(floor(mod(uv*44., 44.)))*.0;
+      float peb = smoothstep(.36, .2, pw.x);
+      float pebH = sqrt(max(0., 1. - pw.x*pw.x/.13));
+      vec2 pw2 = pworley(uv*110. + 3.1, 110.);
+      float peb2 = smoothstep(.3, .15, pw2.x);
+      float soil = clamp(.36 + (grain-.5)*.35 - crack*.22 + peb*(.25 + pebH*.3) + peb2*.12, 0., 1.);
       float rip = sin((uv.x*36. + pfbm(uv*6.,6.,3)*2.5)*6.2831853)*.5+.5;
-      float sand = clamp(.5 + (pfbm(uv*160.,160.,2))*.35 + (rip-.5)*.18, 0., 1.);
-      float snow = clamp(.6 + pfbm(uv*12.,12.,5)*.35 + (rip-.5)*.05, 0., 1.);
+      float sand = clamp(.5 + (pfbm(uv*160.,160.,2))*.3 + (rip-.5)*.2 + peb2*.05, 0., 1.);
+      float snow = clamp(.62 + pfbm(uv*12.,12.,5)*.3 + (rip-.5)*.04, 0., 1.);
       gl_FragColor = vec4(grass, soil, sand, snow);
     }`);
   const groundN = bakeNormals(renderer, ground, [S, S], 5.0, 3.5, 'g', 'b');
@@ -257,76 +284,159 @@ function canvasTex(w, h, draw, srgb = true) {
 
 function rng(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
 
-function leaf(g, x, y, len, wid, ang, shade) {
+// near-white leaf colours; the planet's foliage tint is multiplied in the shader
+function lcol(l, hue, a = 1) {
+  const r = Math.min(255, l * (0.86 + hue * 0.3) * 255), g = Math.min(255, l * 255), b = Math.min(255, l * (0.74 - hue * 0.18) * 255);
+  return `rgba(${r | 0},${g | 0},${b | 0},${a})`;
+}
+
+function leaf(g, x, y, len, wid, ang, tone, hue = 0) {
   g.save(); g.translate(x, y); g.rotate(ang);
-  g.beginPath();
-  g.moveTo(0, 0);
-  g.quadraticCurveTo(len * 0.45, -wid, len, 0);
-  g.quadraticCurveTo(len * 0.45, wid, 0, 0);
-  const l = Math.round(150 + shade * 90);
-  g.fillStyle = `rgb(${l * 0.86 | 0},${l | 0},${l * 0.78 | 0})`;
+  g.strokeStyle = 'rgba(70,58,38,0.9)'; g.lineWidth = Math.max(1, wid * 0.1);
+  g.beginPath(); g.moveTo(-len * 0.16, 0); g.lineTo(0, 0); g.stroke();
+  const grd = g.createLinearGradient(0, 0, len, 0);
+  grd.addColorStop(0, lcol(tone * 0.72, hue)); grd.addColorStop(0.55, lcol(tone, hue)); grd.addColorStop(1, lcol(tone * 1.06, hue + 0.05));
+  g.fillStyle = grd;
+  g.beginPath(); g.moveTo(0, 0);
+  g.bezierCurveTo(len * 0.22, -wid * 1.08, len * 0.68, -wid * 0.86, len, 0);
+  g.bezierCurveTo(len * 0.68, wid * 0.86, len * 0.22, wid * 1.08, 0, 0);
   g.fill();
-  g.strokeStyle = `rgba(40,40,30,0.35)`; g.lineWidth = Math.max(1, wid * 0.12);
-  g.beginPath(); g.moveTo(len * 0.05, 0); g.lineTo(len * 0.9, 0); g.stroke();
+  // one half folded away from the light
+  g.fillStyle = 'rgba(0,0,0,0.13)';
+  g.beginPath(); g.moveTo(0, 0); g.lineTo(len, 0); g.bezierCurveTo(len * 0.68, wid * 0.86, len * 0.22, wid * 1.08, 0, 0); g.fill();
+  // midrib and veins
+  g.strokeStyle = lcol(Math.min(1, tone * 1.25), hue, 0.45); g.lineWidth = Math.max(0.8, wid * 0.07);
+  g.beginPath(); g.moveTo(0, 0); g.lineTo(len * 0.93, 0); g.stroke();
+  g.lineWidth = Math.max(0.5, wid * 0.035);
+  for (let i = 1; i < 6; i++) {
+    const t = i / 6.5, w = Math.sin(Math.PI * Math.min(1, t * 1.15)) * wid * 0.8;
+    for (const sd of [-1, 1]) { g.beginPath(); g.moveTo(len * t, 0); g.quadraticCurveTo(len * (t + 0.07), sd * w * 0.5, len * (t + 0.16), sd * w * 0.85); g.stroke(); }
+  }
+  // edge darkening
+  g.strokeStyle = lcol(tone * 0.6, hue, 0.35); g.lineWidth = 1;
+  g.beginPath(); g.moveTo(0, 0);
+  g.bezierCurveTo(len * 0.22, -wid * 1.08, len * 0.68, -wid * 0.86, len, 0);
+  g.bezierCurveTo(len * 0.68, wid * 0.86, len * 0.22, wid * 1.08, 0, 0); g.stroke();
   g.restore();
 }
 
+function twig(g, pts, w0, w1) {
+  for (let i = 0; i < pts.length - 1; i++) {
+    const t = i / (pts.length - 1);
+    g.strokeStyle = `rgb(${78 - t * 10 | 0},${64 - t * 6 | 0},${46 | 0})`;
+    g.lineWidth = w0 + (w1 - w0) * t;
+    g.beginPath(); g.moveTo(pts[i][0], pts[i][1]); g.lineTo(pts[i + 1][0], pts[i + 1][1]); g.stroke();
+  }
+}
+
 export function makeFoliageTextures() {
-  // Broadleaf cluster (white-ish leaves, tinted per planet in the shader)
-  const broad = canvasTex(512, 512, (g, w, h) => {
+  // Broadleaf spray: twigs carrying overlapping leaves, darker in the back layers
+  const broad = canvasTex(1024, 1024, (g, w, h) => {
     const r = rng(7);
-    g.strokeStyle = 'rgba(70,55,40,0.9)';
-    for (let i = 0; i < 6; i++) { g.lineWidth = 5 - i * 0.6; g.beginPath(); g.moveTo(w / 2, h); g.quadraticCurveTo(w * (0.2 + r() * 0.6), h * 0.6, w * (0.1 + r() * 0.8), h * (0.1 + r() * 0.5)); g.stroke(); }
-    for (let i = 0; i < 230; i++) {
-      const a = r() * Math.PI * 2, d = Math.sqrt(r()) * w * 0.44;
-      const x = w / 2 + Math.cos(a) * d, y = h * 0.48 + Math.sin(a) * d * 0.95;
-      leaf(g, x, y, 34 + r() * 30, 10 + r() * 7, r() * Math.PI * 2, r());
+    g.lineCap = 'round';
+    const sprays = [];
+    for (let s = 0; s < 7; s++) {
+      const a0 = -Math.PI / 2 + (s - 3) * 0.36 + (r() - 0.5) * 0.2;
+      const pts = [[w / 2 + (r() - 0.5) * 40, h * 0.99]];
+      let x = pts[0][0], y = pts[0][1], a = a0;
+      const L = h * (0.62 + r() * 0.3);
+      for (let i = 0; i < 9; i++) { a += (r() - 0.5) * 0.25; x += Math.cos(a) * L / 9; y += Math.sin(a) * L / 9; pts.push([x, y]); }
+      sprays.push(pts);
+    }
+    for (const layer of [0, 1, 2]) {
+      if (layer === 0) for (const pts of sprays) twig(g, pts, 7, 2);
+      for (const pts of sprays) {
+        for (let i = 2; i < pts.length; i++) {
+          if (r() < 0.25 + layer * 0.1) continue;
+          const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
+          const along = Math.atan2(y1 - y0, x1 - x0);
+          for (const sd of [-1, 1]) {
+            if (r() < 0.2) continue;
+            const t = r();
+            const x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t;
+            const len = 70 + r() * 55, wid = 22 + r() * 14;
+            const tone = [0.5, 0.68, 0.86][layer] + r() * 0.14;
+            leaf(g, x, y, len, wid, along + sd * (0.55 + r() * 0.5), tone, (r() - 0.4) * 0.6);
+          }
+        }
+        const [xe, ye] = pts[pts.length - 1];
+        leaf(g, xe, ye, 80 + r() * 30, 26, Math.atan2(ye - pts[pts.length - 2][1], xe - pts[pts.length - 2][0]), 0.8 + layer * 0.08, (r() - 0.4) * 0.5);
+      }
     }
   });
-  const conifer = canvasTex(512, 256, (g, w, h) => {
+  // Conifer branch: a twig along x with feathered side shoots densely covered in needles
+  const conifer = canvasTex(1024, 512, (g, w, h) => {
     const r = rng(11);
-    g.strokeStyle = 'rgb(80,64,48)'; g.lineWidth = 6;
-    g.beginPath(); g.moveTo(0, h / 2); g.lineTo(w * 0.97, h / 2); g.stroke();
-    for (let i = 0; i < 900; i++) {
-      const t = r();
-      const x = t * w * 0.95, side = r() < 0.5 ? -1 : 1;
-      const len = (1 - t * 0.7) * h * (0.25 + r() * 0.22);
-      const l = 140 + r() * 100 | 0;
-      g.strokeStyle = `rgb(${l * 0.82 | 0},${l},${l * 0.8 | 0})`;
-      g.lineWidth = 1.6 + r() * 1.4;
-      g.beginPath(); g.moveTo(x, h / 2 + side * 2); g.lineTo(x + len * 0.55, h / 2 + side * len); g.stroke();
+    g.lineCap = 'round';
+    const cy = h / 2;
+    const shoots = [];
+    for (let i = 0; i < 26; i++) {
+      const t = 0.04 + i / 27 * 0.9;
+      for (const sd of [-1, 1]) {
+        const x0 = t * w * 0.96, len = h * (0.42 - t * 0.25) * (0.8 + r() * 0.35);
+        const a = sd * (0.75 + r() * 0.25);
+        shoots.push({ x0, y0: cy + sd * 2, x1: x0 + Math.cos(a) * len * 0.8 + len * 0.25, y1: cy + Math.sin(a) * len, t });
+      }
+    }
+    // needles in three depth passes, back ones darker
+    for (const layer of [0, 1, 2]) {
+      if (layer === 0) { twig(g, [[0, cy], [w * 0.5, cy - 3], [w * 0.97, cy]], 9, 3); for (const s of shoots) twig(g, [[s.x0, s.y0], [s.x1, s.y1]], 3, 1.2); }
+      for (const s of shoots) {
+        const n = 34;
+        for (let k = 0; k < n; k++) {
+          if (r() < 0.35) continue;
+          const u = k / n;
+          const x = s.x0 + (s.x1 - s.x0) * u, y = s.y0 + (s.y1 - s.y0) * u;
+          const along = Math.atan2(s.y1 - s.y0, s.x1 - s.x0);
+          for (const sd of [-1, 1]) {
+            const a = along + sd * (0.7 + r() * 0.5);
+            const L = 16 + r() * 14;
+            const tone = [0.42, 0.6, 0.8][layer] + r() * 0.15 + u * 0.1;
+            g.strokeStyle = lcol(tone, (r() - 0.5) * 0.3 + u * 0.25);
+            g.lineWidth = 2.2 + r() * 1.2;
+            g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * L, y + Math.sin(a) * L); g.stroke();
+          }
+        }
+      }
     }
   });
-  const palm = canvasTex(512, 128, (g, w, h) => {
+  // palm frond: rachis runs along v (canvas y), leaflets across u
+  const palm = canvasTex(256, 1024, (g, w, h) => {
     const r = rng(5);
-    g.strokeStyle = 'rgb(110,100,70)'; g.lineWidth = 5;
-    g.beginPath(); g.moveTo(0, h / 2); g.quadraticCurveTo(w * 0.5, h * 0.42, w, h / 2); g.stroke();
-    for (let i = 0; i < 70; i++) {
-      const t = i / 70, x = t * w;
+    g.lineCap = 'round';
+    for (let i = 0; i < 120; i++) {
+      const t = i / 120, y = h - t * h;
       for (const s of [-1, 1]) {
-        const len = h * 0.48 * Math.sin(Math.PI * (0.15 + t * 0.85)) * (0.85 + r() * 0.3);
-        g.save(); g.translate(x, h / 2); g.rotate(s * (0.9 + r() * 0.3));
-        const l = 150 + r() * 80 | 0;
-        g.fillStyle = `rgb(${l * 0.85 | 0},${l},${l * 0.72 | 0})`;
-        g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(len * 0.5, -4, len, 0); g.quadraticCurveTo(len * 0.5, 4, 0, 0); g.fill();
+        const len = w * 0.5 * Math.sin(Math.PI * (0.12 + t * 0.88)) * (0.85 + r() * 0.3);
+        g.save(); g.translate(w / 2, y); g.rotate(s > 0 ? -0.45 - r() * 0.3 : Math.PI + 0.45 + r() * 0.3);
+        const tone = 0.55 + r() * 0.35;
+        const grd = g.createLinearGradient(0, 0, len, 0);
+        grd.addColorStop(0, lcol(tone * 0.7, 0.1)); grd.addColorStop(1, lcol(tone, 0.25 + r() * 0.3));
+        g.fillStyle = grd;
+        g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(len * 0.5, -5, len, 0); g.quadraticCurveTo(len * 0.5, 5, 0, 0); g.fill();
         g.restore();
       }
     }
+    g.strokeStyle = 'rgb(120,108,70)'; g.lineWidth = 7;
+    g.beginPath(); g.moveTo(w / 2, h); g.lineTo(w / 2, 0); g.stroke();
   });
-  const fern = canvasTex(256, 256, (g, w, h) => {
+  const fern = canvasTex(512, 512, (g, w, h) => {
     const r = rng(3);
-    for (let f = 0; f < 7; f++) {
-      const ang = -Math.PI / 2 + (f - 3) * 0.33;
-      g.save(); g.translate(w / 2, h); g.rotate(ang + Math.PI / 2);
-      g.strokeStyle = 'rgb(90,110,60)'; g.lineWidth = 2;
-      const L = h * (0.7 + r() * 0.25);
-      g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -L); g.stroke();
-      for (let i = 1; i < 22; i++) {
-        const t = i / 22, y = -t * L, ll = (1 - t) * 26 + 4;
-        for (const s of [-1, 1]) leaf(g, 0, y, ll, 4, s > 0 ? -0.5 : Math.PI + 0.5, r() * 0.7 + 0.3);
+    g.lineCap = 'round';
+    g.save(); g.translate(w / 2, h * 0.98);
+    g.strokeStyle = 'rgb(96,112,64)'; g.lineWidth = 4;
+    const L = h * 0.95;
+    g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(8, -L * 0.5, 0, -L); g.stroke();
+    for (let i = 2; i < 34; i++) {
+      const t = i / 34, y = -t * L, ll = Math.sin(Math.PI * Math.min(1, t * 1.1)) * 120 + 8;
+      for (const s of [-1, 1]) {
+        g.save(); g.translate(0, y); g.rotate(s > 0 ? -0.35 : Math.PI + 0.35);
+        for (let k = 1; k < 9; k++) { const u = k / 9; leaf(g, ll * u, 0, ll * (0.28 - u * 0.12) + 6, 5, s > 0 ? -1.1 : 1.1, 0.55 + r() * 0.35 + u * 0.1, r() * 0.2); }
+        g.strokeStyle = 'rgb(96,112,64)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, 0); g.lineTo(ll, 0); g.stroke();
+        g.restore();
       }
-      g.restore();
     }
+    g.restore();
   });
   const flower = canvasTex(256, 256, (g, w, h) => {
     const r = rng(17);
@@ -342,14 +452,15 @@ export function makeFoliageTextures() {
       g.fillStyle = 'rgb(240,200,80)'; g.beginPath(); g.arc(x, y, 4, 0, Math.PI * 2); g.fill();
     }
   });
-  const alien = canvasTex(512, 512, (g, w, h) => {
+  const alien = canvasTex(1024, 1024, (g, w, h) => {
     const r = rng(23);
-    for (let i = 0; i < 160; i++) {
-      const a = r() * Math.PI * 2, d = Math.sqrt(r()) * w * 0.42;
+    for (let i = 0; i < 420; i++) {
+      const a = r() * Math.PI * 2, d = Math.sqrt(r()) * w * 0.43;
       const x = w / 2 + Math.cos(a) * d, y = h / 2 + Math.sin(a) * d;
-      const rad = 6 + r() * 16;
-      const grd = g.createRadialGradient(x - rad * 0.3, y - rad * 0.3, rad * 0.1, x, y, rad);
-      grd.addColorStop(0, 'rgba(255,255,255,1)'); grd.addColorStop(0.7, 'rgba(190,190,190,1)'); grd.addColorStop(1, 'rgba(120,120,120,1)');
+      const rad = 10 + r() * 26;
+      const tone = 0.55 + (i / 420) * 0.4;
+      const grd = g.createRadialGradient(x - rad * 0.35, y - rad * 0.35, rad * 0.08, x, y, rad);
+      grd.addColorStop(0, lcol(Math.min(1, tone * 1.2), 0)); grd.addColorStop(0.65, lcol(tone * 0.82, 0.1)); grd.addColorStop(1, lcol(tone * 0.5, 0.2));
       g.fillStyle = grd; g.beginPath(); g.arc(x, y, rad, 0, Math.PI * 2); g.fill();
     }
   });

@@ -168,7 +168,7 @@ export class Pipeline {
           }
           vec3 bloom = texture2D(tBloom, uv).rgb;
           float E = texture2D(tExp, vec2(.5)).r * uComp;
-          vec3 c = mix(hdr, bloom, uBloom);
+          vec3 c = mix(hdr, bloom * (1./7.), uBloom);   // the additive up-chain sums 7 levels
           // lens glare from the star
           if(uSunOn > .5){
             vec4 sv = texture2D(tSun, vec2(.5));
@@ -207,9 +207,91 @@ export class Pipeline {
         }`,
       uniforms: {
         tHdr: { value: null }, tBloom: { value: null }, tExp: { value: null }, tSun: { value: null },
-        uBloom: { value: 0.045 }, uTime: { value: 0 }, uComp: { value: 1 }, uAspect: { value: 1 }, uFlare: { value: 1 },
+        uBloom: { value: 0.05 }, uTime: { value: 0 }, uComp: { value: 1 }, uAspect: { value: 1 }, uFlare: { value: 1 },
         uSunOn: { value: 0 }, uSunUV: { value: new THREE.Vector2() }, uWarp: { value: 0 }, uDamage: { value: 0 }, uGrain: { value: 0.012 },
       },
+      depthTest: false, depthWrite: false,
+    });
+
+    // ---- screen-space ambient occlusion (normal-oriented hemisphere, half resolution) ----
+    const DEPTH_GLSL = /* glsl */`
+      uniform sampler2D tDepth; uniform float uLogFar; uniform vec2 uTanFov;
+      float linW(vec2 uv){ return exp2(texture2D(tDepth, uv).r * uLogFar) - 1.; }
+      vec3 vpos(vec2 uv){ float w = linW(uv); return vec3((uv*2.-1.)*uTanFov*w, -w); }
+    `;
+    this.aoMat = new THREE.ShaderMaterial({
+      vertexShader: VS,
+      defines: { AO_N: 12 },
+      fragmentShader: DEPTH_GLSL + /* glsl */`
+        uniform vec2 texel; uniform float uTime;
+        varying vec2 vUv;
+        void main(){
+          vec3 P = vpos(vUv);
+          float w = -P.z;
+          if(w > 260.){ gl_FragColor = vec4(1.); return; }
+          vec3 pr = vpos(vUv + vec2(texel.x,0.)), pl = vpos(vUv - vec2(texel.x,0.));
+          vec3 pu = vpos(vUv + vec2(0.,texel.y)), pd = vpos(vUv - vec2(0.,texel.y));
+          vec3 dx = abs(pr.z - P.z) < abs(P.z - pl.z) ? pr - P : P - pl;
+          vec3 dy = abs(pu.z - P.z) < abs(P.z - pd.z) ? pu - P : P - pd;
+          vec3 N = normalize(cross(dx, dy));
+          if(dot(N, P) > 0.) N = -N;
+          // per-pixel rotation (interleaved gradient noise)
+          float ign = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
+          float rot = ign * 6.2831853;
+          vec3 T = normalize(abs(N.y) < .9 ? cross(N, vec3(0.,1.,0.)) : cross(N, vec3(1.,0.,0.)));
+          vec3 B = cross(N, T);
+          float R = clamp(.55 + w*.012, .55, 2.6);
+          float occ = 0.;
+          for(int i=0;i<AO_N;i++){
+            float fi = float(i) + .5;
+            float a = fi*2.39996323 + rot;
+            float r = sqrt(fi/float(AO_N));
+            float h = sqrt(max(0., 1. - r*r));
+            vec3 d = (T*cos(a)*r + B*sin(a)*r + N*h) * mix(.15, 1., fract(fi*.618 + ign));
+            vec3 S = P + N*.02*w*.02 + d*R;
+            vec2 uv = (S.xy/(-S.z)/uTanFov)*.5 + .5;
+            if(uv.x < 0. || uv.y < 0. || uv.x > 1. || uv.y > 1.) continue;
+            float sw = linW(uv);
+            float dz = -S.z - sw;
+            occ += step(.03 + w*.0015, dz) * smoothstep(0., 1., R*1.6/max(dz, 1e-3) - 1.);
+          }
+          float ao = 1. - occ/float(AO_N);
+          ao = mix(1., ao, 1. - smoothstep(140., 260., w));
+          gl_FragColor = vec4(ao, w, 0., 1.);
+        }`,
+      uniforms: { tDepth: { value: null }, uLogFar: { value: 1 }, uTanFov: { value: new THREE.Vector2() }, texel: { value: new THREE.Vector2() }, uTime: { value: 0 } },
+      depthTest: false, depthWrite: false,
+    });
+    this.aoBlurMat = new THREE.ShaderMaterial({
+      vertexShader: VS,
+      fragmentShader: /* glsl */`
+        uniform sampler2D t; uniform vec2 dir; varying vec2 vUv;
+        void main(){
+          vec2 c = texture2D(t, vUv).rg;
+          float s = c.r*.2270270270, ws = .2270270270;
+          for(int i=1;i<=4;i++){
+            float fi = float(i);
+            float k = i==1 ? .1945945946 : i==2 ? .1216216216 : i==3 ? .0540540541 : .0162162162;
+            vec2 a = texture2D(t, vUv + dir*fi).rg, b = texture2D(t, vUv - dir*fi).rg;
+            float wa = k * exp(-abs(a.g - c.g)/(c.g*.03 + .05)), wb = k * exp(-abs(b.g - c.g)/(c.g*.03 + .05));
+            s += a.r*wa + b.r*wb; ws += wa + wb;
+          }
+          gl_FragColor = vec4(s/ws, c.g, 0., 1.);
+        }`,
+      uniforms: { t: { value: null }, dir: { value: new THREE.Vector2() } },
+      depthTest: false, depthWrite: false,
+    });
+    this.aoApplyMat = new THREE.ShaderMaterial({
+      vertexShader: VS,
+      fragmentShader: /* glsl */`
+        uniform sampler2D t, tAo; uniform float uStr; varying vec2 vUv;
+        void main(){
+          vec4 c = texture2D(t, vUv);
+          float ao = texture2D(tAo, vUv).r;
+          ao = pow(clamp(ao, 0., 1.), uStr);
+          gl_FragColor = vec4(c.rgb*ao, c.a);
+        }`,
+      uniforms: { t: { value: null }, tAo: { value: null }, uStr: { value: 1.6 } },
       depthTest: false, depthWrite: false,
     });
 
@@ -226,12 +308,14 @@ export class Pipeline {
     const w = Math.max(2, Math.floor(cw * s)), h = Math.max(2, Math.floor(ch * s));
     if (w === this.w && h === this.h) return;
     this.w = w; this.h = h;
-    for (const t of [this.scene, this.a, this.b, ...(this.mips || [])]) if (t) t.dispose();
+    for (const t of [this.scene, this.a, this.b, this.aoA, this.aoB, ...(this.mips || [])]) if (t) t.dispose();
     const depthTexture = new THREE.DepthTexture(w, h, THREE.FloatType);
     depthTexture.format = THREE.DepthFormat;
     this.scene = rt(w, h, { depth: true, samples: this.q.msaa, depthTexture });
     this.a = rt(w, h, { depth: true });
     this.b = rt(w, h, { depth: true });
+    const aw = Math.max(2, w >> 1), ah = Math.max(2, h >> 1);
+    this.aoA = rt(aw, ah); this.aoB = rt(aw, ah);
     this.mips = [];
     let mw = w, mh = h;
     for (let i = 0; i < 7; i++) {
@@ -262,7 +346,21 @@ export class Pipeline {
     const logFar = Math.log2(camera.far + 1);
     const tanY = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
     const rot = new THREE.Matrix3().setFromMatrix4(camera.matrixWorld);
-    if (atmos.length === 0) {
+    const tanFov = new THREE.Vector2(tanY * camera.aspect, tanY);
+    if (this.q.ao) {
+      const au = this.aoMat.uniforms;
+      if (this.aoMat.defines.AO_N !== this.q.ao) { this.aoMat.defines.AO_N = this.q.ao; this.aoMat.needsUpdate = true; }
+      au.tDepth.value = this.scene.depthTexture; au.uLogFar.value = logFar; au.uTanFov.value.copy(tanFov);
+      au.texel.value.set(1 / this.aoA.width, 1 / this.aoA.height);
+      this.pass(this.aoMat, this.aoA);
+      const bu = this.aoBlurMat.uniforms;
+      bu.t.value = this.aoA.texture; bu.dir.value.set(1.5 / this.aoA.width, 0); this.pass(this.aoBlurMat, this.aoB);
+      bu.t.value = this.aoB.texture; bu.dir.value.set(0, 1.5 / this.aoA.height); this.pass(this.aoBlurMat, this.aoA);
+      const ap = this.aoApplyMat.uniforms;
+      ap.t.value = src; ap.tAo.value = this.aoA.texture;
+      this.pass(this.aoApplyMat, dst);
+      src = dst.texture; dst = this.b;
+    } else if (atmos.length === 0) {
       this.copyMat.uniforms.t.value = src;
       this.pass(this.copyMat, dst);
       src = dst.texture; dst = this.b;

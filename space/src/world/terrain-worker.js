@@ -264,7 +264,7 @@ function scatter(P, S, job, gp, gn, gh, gm, gt, B, N, res, cx, cy, cz) {
   } else if (kind === 'G') {
     const dens = veg.grass;
     if (dens > 0.01) {
-      const nG = Math.floor((area / 0.9) * Math.min(1.3, dens));
+      const nG = Math.floor((area / 0.6) * Math.min(1.3, dens));
       for (let n = 0; n < nG; n++) {
         const fu = rnd(), fv = rnd();
         grid(fu, fv);

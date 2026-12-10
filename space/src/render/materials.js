@@ -5,8 +5,12 @@ import { CLOUD_GLSL } from './atmosphere.js';
 
 // Uniforms every lit material receives. One object per planet for terrain; a shared
 // "local" object (nearest planet) for props, ship and the tool.
+// Cascaded sun shadow split, shared by every lit material (near cascade centre + radius, world space)
+export const CSM = { uCsmC: { value: new THREE.Vector3() }, uCsmR: { value: 30 } };
+
 export function makeLightUniforms() {
   return {
+    uCsmC: CSM.uCsmC, uCsmR: CSM.uCsmR,
     uPlanetPos: { value: new THREE.Vector3(0, -1e9, 0) },
     uPlRp: { value: 1 }, uPlRa: { value: 1 },
     uPlTrans: { value: null },
@@ -44,11 +48,30 @@ vec3 plSunT(vec3 wp){
   if(uCloudOn > .5) T *= cloudShadow(pl, uSunDirW);
   return T;
 }
+uniform vec3 uCsmC; uniform float uCsmR;
+// blend weight of cascade i: 0 = near map, 1 = far map, others (lamps) untouched
+float plCsm(int i){
+  vec3 d = vWPos - uCsmC;
+  vec3 dl = d - uSunDirW*dot(d, uSunDirW);
+  float w0 = 1. - smoothstep(uCsmR*.7, uCsmR*.93, length(dl));
+  return i == 0 ? w0 : (i == 1 ? 1. - w0 : 1.);
+}
 float plDayK(vec3 wp){
   vec3 pl = wp - uPlanetPos;
   return smoothstep(-.3, .08, dot(normalize(pl), uSunDirW));
 }
 `;
+
+// lights_fragment_begin with the sun attenuated by the atmosphere and the two shadow cascades blended
+const LFB = (() => {
+  const src = THREE.ShaderChunk.lights_fragment_begin;
+  const k = src.indexOf('#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )');
+  const head = src.slice(0, k);
+  let dir = src.slice(k);
+  dir = dir.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= plT;');
+  dir = dir.replace('RE_Direct( directLight,', 'directLight.color *= plCsm( UNROLLED_LOOP_INDEX ); RE_Direct( directLight,');
+  return head + dir;
+})();
 
 // Patch a MeshStandard/Physical material. ext = { uniforms, vertexPars, vertexMain, fragmentPars,
 // fragmentColor (replaces map_fragment), fragmentNormal (after normal_fragment_maps), fragmentRough, fragmentEmissive }
@@ -76,9 +99,7 @@ export function patchLit(material, U, ext = {}) {
     if (ext.fragmentMetal) fs = fs.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + ext.fragmentMetal);
     if (ext.fragmentNormal) fs = fs.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + ext.fragmentNormal);
     if (ext.fragmentEmissive) fs = fs.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + ext.fragmentEmissive);
-    fs = fs.replace('#include <lights_fragment_begin>', '\nvec3 plT = plSunT(vWPos);\n' +
-      THREE.ShaderChunk.lights_fragment_begin.replace(/getDirectionalLightInfo\( directionalLight, directLight \);/g,
-        'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= plT;'));
+    fs = fs.replace('#include <lights_fragment_begin>', '\nvec3 plT = plSunT(vWPos);\n' + LFB);
     fs = fs.replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
       {
         float ak = min(1., plDayK(vWPos) / max(uCamDayK, .05));
@@ -152,6 +173,19 @@ export function createTerrainMaterial(planet, tex, U) {
         float mac = texture(uNoise3D, vTex/1024.).a;
         float mac2 = texture(uNoise3D, vTex/192.).a;
         rk = mix(rkL, rk, .55 + .25*fadeN);
+        // close-up detail: the same textures at a finer scale, faded in near the viewer
+        float nearK = 1. - smoothstep(10., 42., dist);
+        vec4 gd = vec4(.5), rd = vec4(.5);
+        vec2 dxs = vec2(0.), dys = vec2(0.), dzs = vec2(0.), exs = vec2(0.), eys = vec2(0.), ezs = vec2(0.);
+        if(nearK > 0.){
+          vec3 pd = vTex/1.3 + 17.;
+          dxs = vec2(pd.z*s.x, pd.y); dys = vec2(pd.x*s.y, pd.z); dzs = vec2(-pd.x*s.z, pd.y);
+          gd = texture2D(tGround, dxs)*w.x + texture2D(tGround, dys)*w.y + texture2D(tGround, dzs)*w.z;
+          vec3 pe = vTex/2.1 + 5.;
+          exs = vec2(pe.z*s.x, pe.y); eys = vec2(pe.x*s.y, pe.z); ezs = vec2(-pe.x*s.z, pe.y);
+          rd = texture2D(tRock, exs)*w.x + texture2D(tRock, eys)*w.y + texture2D(tRock, ezs)*w.z;
+        }
+        float mac3 = texture(uNoise3D, vTex/38.).a;
 
         vec3 rockCol = mix(uRockA, uRockB, clamp(rk.g*1.3 - .15 + (mac - .5)*.9, 0., 1.)) * (.45 + rk.r*1.05) * mix(.65, 1., rk.b);
         float lush = smoothstep(.25, .8, moist + (mac2 - .5)*.35);
@@ -160,7 +194,7 @@ export function createTerrainMaterial(planet, tex, U) {
         vec3 sandCol = uSand * (.78 + gr.b*.45) * (.92 + (mac-.5)*.25);
         vec3 snowCol = uSnow * (.86 + gr.a*.18);
 
-        float veg = smoothstep(.22, .55, moist + (mac - .5)*.45) * smoothstep(-8., 3., temp) * (1. - uDesert*.85) * (1. - uBarren);
+        float veg = smoothstep(.22, .55, moist + (mac - .5)*.45 + (mac3 - .5)*.25) * smoothstep(-8., 3., temp) * (1. - uDesert*.85) * (1. - uBarren);
         vec3 base = mix(soilCol, grassCol, veg);
         float rough = mix(.97, .93, veg);
         float sandW = uDesert*(.75 + .25*smoothstep(.3, .7, mac)) + uBarren*.55*smoothstep(.35,.7,mac2);
@@ -173,7 +207,8 @@ export function createTerrainMaterial(planet, tex, U) {
         }
         base = mix(base, sandCol, clamp(sandW, 0., 1.));
         rough = mix(rough, .9, clamp(sandW,0.,1.));
-        float rw = smoothstep(.84, .7, slope + (rk.a - .5)*.16 + (gr.g-.5)*.05);
+        float rw0 = smoothstep(.86, .68, slope + (mac3 - .5)*.08);
+        float rw = smoothstep(-.08, .08, rw0 - .5 + (rk.a - gr.g)*.55);
         rw = max(rw, uBarren*.25*smoothstep(.6, .9, rk.a));
         tRockW = rw;
         vec3 col = mix(base, rockCol, rw);
@@ -194,6 +229,11 @@ export function createTerrainMaterial(planet, tex, U) {
           tEmis = vec3(1., .28, .05) * lv * lv * 6. * pulse;
           col *= 1. - lv*.6;
         }
+        // fine albedo breakup near the viewer
+        float dLum = mix(mix(gd.g, gd.r, veg*(1.-sandW)), rd.r, rw);
+        dLum = mix(dLum, gd.b, clamp(sandW,0.,1.)*(1.-rw));
+        col *= mix(1., .62 + dLum*.76, nearK*(1. - snow*.6));
+        col *= .9 + (mac3 - .5)*.35;
         diffuseColor.rgb = col;
         tRoughV = rough;
         // detail normal (per-projection blend of rock and ground maps, then whiteout)
@@ -204,6 +244,14 @@ export function createTerrainMaterial(planet, tex, U) {
         vec2 nY = mix(mix(gnY.rg, gnY.ba, sandMix), (rnY.rg*.7 + rnY.ba*.3), rw)*2. - 1.;
         vec2 nZ = mix(mix(gnZ.rg, gnZ.ba, sandMix), (rnZ.rg*.7 + rnZ.ba*.3), rw)*2. - 1.;
         float ns = fadeN * mix(.8, 1.2, rw) * (1. - snow*.5);
+        if(nearK > 0.){
+          vec4 dnX = texture2D(tGroundN, dxs), dnY = texture2D(tGroundN, dys), dnZ = texture2D(tGroundN, dzs);
+          vec4 enX = texture2D(tRockN, exs), enY = texture2D(tRockN, eys), enZ = texture2D(tRockN, ezs);
+          float k = nearK*.7;
+          nX += (mix(mix(dnX.rg, dnX.ba, sandMix), enX.rg, rw)*2. - 1.)*k;
+          nY += (mix(mix(dnY.rg, dnY.ba, sandMix), enY.rg, rw)*2. - 1.)*k;
+          nZ += (mix(mix(dnZ.rg, dnZ.ba, sandMix), enZ.rg, rw)*2. - 1.)*k;
+        }
         tN = whiteout(nX*ns, nY*ns, nZ*ns, n, w, s);
       }
     `,

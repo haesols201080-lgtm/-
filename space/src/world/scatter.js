@@ -24,9 +24,9 @@ export const KINDS = {
 
 // ---------------- geometry helpers ----------------
 class GB {
-  constructor() { this.p = []; this.n = []; this.uv = []; this.i = []; this.c = []; }
+  constructor() { this.p = []; this.n = []; this.uv = []; this.i = []; this.c = []; this.r = []; }
   get vc() { return this.p.length / 3; }
-  v(p, n, u, v, c = 1) { this.p.push(p.x, p.y, p.z); this.n.push(n.x, n.y, n.z); this.uv.push(u, v); this.c.push(c); }
+  v(p, n, u, v, c = 1, rv = 0) { this.p.push(p.x, p.y, p.z); this.n.push(n.x, n.y, n.z); this.uv.push(u, v); this.c.push(c); this.r.push(rv); }
   tri(a, b, c) { this.i.push(a, b, c); }
   build() {
     const g = new THREE.BufferGeometry();
@@ -34,6 +34,7 @@ class GB {
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
     g.setAttribute('aShade', new THREE.Float32BufferAttribute(this.c, 1));
+    g.setAttribute('aVar', new THREE.Float32BufferAttribute(this.r, 1));
     g.setIndex(this.i);
     g.computeBoundingSphere();
     return g;
@@ -77,6 +78,26 @@ function card(gb, c, a, b, n, shade = 1, uv = [0, 0, 1, 1]) {
   gb.tri(k, k + 1, k + 2); gb.tri(k, k + 2, k + 3);
 }
 
+// leaf card whose corner normals bend toward `out` (soft, volumetric crown shading) with a per-corner AO
+function crownCard(gb, c, a, b, centre, radii, r, uv = [0, 0, 1, 1]) {
+  const k = gb.vc;
+  const corners = [[-1, -1, uv[0], uv[1]], [1, -1, uv[2], uv[1]], [1, 1, uv[2], uv[3]], [-1, 1, uv[0], uv[3]]];
+  const fn = new THREE.Vector3().crossVectors(a, b).normalize();
+  for (const [sa, sb, u, v] of corners) {
+    const p = new THREE.Vector3(c.x + a.x * sa + b.x * sb, c.y + a.y * sa + b.y * sb, c.z + a.z * sa + b.z * sb);
+    const q = new THREE.Vector3((p.x - centre.x) / radii.x, (p.y - centre.y) / radii.y, (p.z - centre.z) / radii.z);
+    const depth = Math.min(1.2, q.length());
+    const out = q.clone().normalize();
+    if (fn.dot(out) < 0) fn.negate();
+    const n = out.multiplyScalar(0.75).addScaledVector(fn, 0.25).normalize();
+    n.y += 0.15; n.normalize();
+    // inner leaves and the underside of the crown are darker (sky and sun are blocked)
+    const ao = Math.min(1.15, 0.28 + 0.8 * Math.pow(depth, 1.6)) * (0.78 + 0.22 * Math.max(0, q.y * 0.5 + 0.5)) * (0.9 + r() * 0.2);
+    gb.v(p, n, u, v, ao);
+  }
+  gb.tri(k, k + 1, k + 2); gb.tri(k, k + 2, k + 3);
+}
+
 function randUnit(r) { const z = r() * 2 - 1, a = r() * Math.PI * 2, s = Math.sqrt(1 - z * z); return new THREE.Vector3(Math.cos(a) * s, z, Math.sin(a) * s); }
 
 function branchPath(start, dir, length, steps, droop, r, wob = 0.15) {
@@ -95,67 +116,115 @@ function branchPath(start, dir, length, steps, droop, r, wob = 0.15) {
 function buildBroad(seed) {
   const r = mulberry32(seed);
   const bark = new GB(), leaves = new GB();
-  const H = 6 + r() * 2;
-  const trunk = branchPath(new THREE.Vector3(0, -0.6, 0), new THREE.Vector3(0, 1, 0), H + 0.6, 8, 0, r, 0.08);
-  tube(bark, trunk, trunk.map((_, i) => 0.42 * (1 - i / trunk.length * 0.6) + (i === 0 ? 0.15 : 0)), 9);
-  const canopyC = new THREE.Vector3(0, H + 1.2, 0);
-  const nb = 6 + Math.floor(r() * 3);
+  const H = 7.5 + r() * 3;                        // overall height to the crown top
+  const crownC = new THREE.Vector3((r() - 0.5) * 0.6, H * 0.64, (r() - 0.5) * 0.6);
+  const crownR = new THREE.Vector3(3.3 + r() * 1.2, 2.9 + r() * 0.8, 3.3 + r() * 1.2);
+  const trunkTop = H * (0.42 + r() * 0.1);
+  const trunk = branchPath(new THREE.Vector3(0, -0.7, 0), new THREE.Vector3((r() - 0.5) * 0.1, 1, (r() - 0.5) * 0.1), trunkTop + 0.7, 9, 0, r, 0.06);
+  tube(bark, trunk, trunk.map((_, i) => 0.36 * (1 - i / trunk.length * 0.45) + (i === 0 ? 0.22 : i === 1 ? 0.07 : 0)), 12);
   const tips = [];
-  for (let b = 0; b < nb; b++) {
-    const y = H * (0.45 + 0.5 * (b / nb));
-    const a = b * 2.4 + r();
-    const dir = new THREE.Vector3(Math.cos(a), 0.7 + r() * 0.6, Math.sin(a));
-    const start = trunk[Math.min(trunk.length - 1, Math.floor((y / H) * (trunk.length - 1)))].clone();
-    const pts = branchPath(start, dir, 3 + r() * 2, 5, 0.25, r);
-    tube(bark, pts, pts.map((_, i) => 0.16 * (1 - i / pts.length * 0.8)), 6);
-    tips.push(pts[pts.length - 1], pts[3]);
-    for (let s = 0; s < 2; s++) {
-      const sp = pts[2 + s * 2];
-      const sd = new THREE.Vector3(Math.cos(a + (r() - 0.5) * 2), 0.6 + r() * 0.6, Math.sin(a + (r() - 0.5) * 2));
-      const p2 = branchPath(sp, sd, 1.6 + r() * 1.4, 3, 0.2, r);
-      tube(bark, p2, p2.map((_, i) => 0.07 * (1 - i / p2.length * 0.7)), 5);
-      tips.push(p2[p2.length - 1]);
+  const grow = (start, dir, len, rad, depth) => {
+    const pts = branchPath(start, dir, len, depth === 0 ? 6 : 4, depth === 0 ? -0.15 : 0.12, r, 0.22);
+    tube(bark, pts, pts.map((_, i) => rad * (1 - i / pts.length * 0.75)), depth === 0 ? 8 : 5);
+    if (depth >= 2) { tips.push(pts[pts.length - 1], pts[Math.floor(pts.length / 2)]); return; }
+    const nChild = depth === 0 ? 4 : 3;
+    for (let c = 0; c < nChild; c++) {
+      const sp = pts[1 + Math.floor((c + 0.5) / nChild * (pts.length - 2)) + (r() < 0.5 ? 0 : 0)];
+      const d0 = _v.subVectors(pts[pts.length - 1], pts[0]).normalize();
+      const sd = d0.clone().add(randUnit(r).multiplyScalar(0.85)); sd.y = Math.abs(sd.y) * 0.8 + 0.2; sd.normalize();
+      grow(sp, sd, len * (0.55 + r() * 0.2), rad * 0.55, depth + 1);
     }
+    tips.push(pts[pts.length - 1]);
+  };
+  const nLimb = 5 + Math.floor(r() * 3);
+  for (let i = 0; i < nLimb; i++) {
+    const y = trunkTop * (0.75 + 0.25 * i / nLimb);
+    const start = trunk[Math.min(trunk.length - 1, Math.floor(((y + 0.7) / (trunkTop + 0.7)) * (trunk.length - 1)))].clone();
+    const ang = i * 2.39996 + r() * 0.5;
+    const dir = new THREE.Vector3(Math.cos(ang), 0.9 + r() * 0.7, Math.sin(ang));
+    grow(start, dir, crownR.x * (0.75 + r() * 0.3), 0.19, 0);
   }
-  tips.push(trunk[trunk.length - 1]);
-  for (const tp of tips) {
-    const nCards = 5 + Math.floor(r() * 4);
-    for (let k = 0; k < nCards; k++) {
-      const c = tp.clone().add(randUnit(r).multiplyScalar(0.9 + r() * 0.9));
-      const n = c.clone().sub(canopyC).normalize();
-      n.y += 0.35; n.normalize();
-      const ax = randUnit(r); const bx = randUnit(r).cross(ax).normalize();
-      const s = 1.4 + r() * 1.1;
-      card(leaves, c, ax.multiplyScalar(s), bx.multiplyScalar(s), n, 0.75 + r() * 0.5);
+  grow(trunk[trunk.length - 1], new THREE.Vector3(0, 1, 0), crownR.y * 1.1, 0.2, 0);
+  // leaf clusters on the branch tips, then fill the crown shell so the silhouette is full and lumpy
+  const lump = new Noise3(seed + 5);
+  const inCrown = (p) => { const q = new THREE.Vector3((p.x - crownC.x) / crownR.x, (p.y - crownC.y) / crownR.y, (p.z - crownC.z) / crownR.z); return q.length() * (1 + lump.noise(q.x * 1.7, q.y * 1.7, q.z * 1.7) * 0.22); };
+  const cluster = (c, n, size) => {
+    for (let k = 0; k < n; k++) {
+      const p = c.clone().add(randUnit(r).multiplyScalar(0.35 + r() * 0.55));
+      if (inCrown(p) > 1.1) continue;
+      const ax = randUnit(r), bx = randUnit(r).cross(ax).normalize();
+      const sz = size * (0.8 + r() * 0.45);
+      crownCard(leaves, p, ax.multiplyScalar(sz), bx.multiplyScalar(sz), crownC, crownR, r);
     }
+  };
+  for (const tp of tips) cluster(tp, 3, 0.75);
+  for (let k = 0; k < 120; k++) {
+    const d = randUnit(r); if (d.y < -0.55) d.y *= 0.4;
+    const rr = 0.62 + Math.pow(r(), 0.5) * 0.38;
+    const p = new THREE.Vector3(crownC.x + d.x * crownR.x * rr, crownC.y + d.y * crownR.y * rr, crownC.z + d.z * crownR.z * rr);
+    if (inCrown(p) > 1.02) continue;
+    cluster(p, 2, 0.8);
   }
-  return { bark: bark.build(), leaves: leaves.build(), height: H + 3.5 };
+  return { bark: bark.build(), leaves: leaves.build(), height: crownC.y + crownR.y + 0.6 };
 }
 
 function buildConifer(seed) {
   const r = mulberry32(seed);
   const bark = new GB(), leaves = new GB();
-  const H = 14 + r() * 5;
-  const trunk = branchPath(new THREE.Vector3(0, -0.6, 0), new THREE.Vector3(0, 1, 0), H, 10, 0, r, 0.02);
-  tube(bark, trunk, trunk.map((_, i) => 0.38 * (1 - i / (trunk.length - 1)) + 0.03), 8);
+  const H = 15 + r() * 7;
+  const trunk = branchPath(new THREE.Vector3(0, -0.6, 0), new THREE.Vector3(0, 1, 0), H + 0.6, 12, 0, r, 0.025);
+  tube(bark, trunk, trunk.map((_, i) => 0.36 * Math.pow(1 - i / (trunk.length - 1), 0.9) + 0.025 + (i === 0 ? 0.12 : 0)), 10);
   const up = new THREE.Vector3(0, 1, 0);
-  for (let y = 2.2; y < H - 0.3; y += 0.55 + r() * 0.15) {
-    const t = y / H;
-    const L = Math.max(0.5, 4.2 * Math.pow(1 - t, 0.95)) * (0.85 + r() * 0.3);
+  const base = 1.6 + r() * 1.5;
+  const maxL = 3.6 + r() * 1.2;
+  const centre = new THREE.Vector3(0, H * 0.45, 0);
+  for (let y = base; y < H - 0.25; y += 0.42 + r() * 0.16) {
+    const t = (y - base) / (H - base);
+    const L = Math.max(0.35, maxL * Math.pow(1 - t, 1.05)) * (0.82 + r() * 0.3);
     const n = 5 + Math.floor(r() * 3);
     for (let k = 0; k < n; k++) {
-      const a = (k / n) * Math.PI * 2 + y * 1.7 + r() * 0.4;
-      const out = new THREE.Vector3(Math.cos(a), -0.18 - r() * 0.15 - (1 - t) * 0.1, Math.sin(a)).normalize();
+      const a = (k / n) * Math.PI * 2 + y * 2.3 + r() * 0.5;
+      const droop = 0.12 + (1 - t) * 0.25 + r() * 0.1;
+      const out = new THREE.Vector3(Math.cos(a), -droop, Math.sin(a)).normalize();
       const side = new THREE.Vector3().crossVectors(up, out).normalize();
-      const c = new THREE.Vector3(0, y, 0).addScaledVector(out, L * 0.5);
-      const nrm = new THREE.Vector3().copy(out).multiplyScalar(0.6).add(up).normalize();
-      card(leaves, c, out.clone().multiplyScalar(L * 0.5), side.clone().multiplyScalar(L * 0.3), nrm, 0.8 + r() * 0.4);
-      // second card tilted so branches have volume from the side
-      const tilt = new THREE.Vector3().crossVectors(out, side).normalize();
-      card(leaves, c, out.clone().multiplyScalar(L * 0.5), tilt.multiplyScalar(L * 0.22), nrm, 0.7 + r() * 0.3);
+      // the branch: a slight downward arc with an upturned tip, carried by two crossing needle cards
+      const p0 = new THREE.Vector3(0, y, 0), p1 = p0.clone().addScaledVector(out, L * 0.55), p2 = p1.clone().addScaledVector(out, L * 0.45); p2.y += L * 0.08;
+      tube(bark, [p0, p1, p2], [0.05 * (1 - t * 0.6), 0.03, 0.01], 4);
+      for (const seg of [[p0, p1, 0, 0.55], [p1, p2, 0.55, 1]]) {
+        const c = seg[0].clone().add(seg[1]).multiplyScalar(0.5);
+        const half = seg[0].clone().sub(seg[1]).length() * 0.5;
+        const dir = seg[1].clone().sub(seg[0]).normalize();
+        const flat = new THREE.Vector3().crossVectors(dir, up).normalize();
+        const tilt = new THREE.Vector3().crossVectors(flat, dir).normalize();
+        const wid = L * 0.32 * (1 - seg[2] * 0.5);
+        const uv = [seg[2], 0, seg[3], 1];
+        crownCardDir(leaves, c, dir.clone().multiplyScalar(half), flat.clone().multiplyScalar(wid), centre, out, y, H, t, r, uv);
+        crownCardDir(leaves, c, dir.clone().multiplyScalar(half), flat.clone().multiplyScalar(wid * 0.75).addScaledVector(tilt, wid * 0.55), centre, out, y, H, t, r, uv);
+      }
     }
   }
+  // leader
+  const top = new THREE.Vector3(0, H - 0.3, 0);
+  for (let k = 0; k < 3; k++) {
+    const a = k / 3 * Math.PI;
+    crownCardDir(leaves, top, up.clone().multiplyScalar(0.6), new THREE.Vector3(Math.cos(a), 0, Math.sin(a)).multiplyScalar(0.35), centre, up, H, H, 1, r, [0, 0, 1, 1]);
+  }
   return { bark: bark.build(), leaves: leaves.build(), height: H };
+}
+
+// conifer needle card: normals lean outward from the trunk and up; inner and lower foliage darker
+function crownCardDir(gb, c, a, b, centre, out, y, H, t, r, uv) {
+  const k = gb.vc;
+  const corners = [[-1, -1, uv[0], uv[1]], [1, -1, uv[2], uv[1]], [1, 1, uv[2], uv[3]], [-1, 1, uv[0], uv[3]]];
+  for (const [sa, sb, u, v] of corners) {
+    const p = new THREE.Vector3(c.x + a.x * sa + b.x * sb, c.y + a.y * sa + b.y * sb, c.z + a.z * sa + b.z * sb);
+    const radial = Math.hypot(p.x, p.z);
+    const n = new THREE.Vector3(p.x, 0, p.z).normalize().multiplyScalar(0.8).add(new THREE.Vector3(0, 0.75, 0)).normalize();
+    const maxR = 0.2 + 4.2 * (1 - t);
+    const ao = Math.min(1.1, 0.3 + 0.75 * Math.min(1, radial / maxR)) * (0.62 + 0.38 * Math.min(1, y / H + 0.25)) * (0.9 + r() * 0.2);
+    gb.v(p, n, u, v, ao);
+  }
+  gb.tri(k, k + 1, k + 2); gb.tri(k, k + 2, k + 3);
 }
 
 function buildPalm(seed) {
@@ -289,47 +358,64 @@ function mergeGeos(list) {
 function buildBush(seed) {
   const r = mulberry32(seed);
   const gb = new GB();
-  const C = new THREE.Vector3(0, 0.35, 0);
-  for (let k = 0; k < 16; k++) {
-    const d = randUnit(r); d.y = Math.abs(d.y) * 0.8;
-    const c = C.clone().addScaledVector(d, 0.45 + r() * 0.35);
-    const n = d.clone(); n.y += 0.4; n.normalize();
+  const C = new THREE.Vector3(0, 0.45, 0), Rr = new THREE.Vector3(0.95, 0.7, 0.95);
+  for (let k = 0; k < 34; k++) {
+    const d = randUnit(r); d.y = Math.abs(d.y) * 0.9 - 0.1;
+    const c = new THREE.Vector3(C.x + d.x * Rr.x * (0.3 + r() * 0.7), C.y + d.y * Rr.y * (0.3 + r() * 0.7), C.z + d.z * Rr.z * (0.3 + r() * 0.7));
     const ax = randUnit(r), bx = randUnit(r).cross(ax).normalize();
-    card(gb, c, ax.multiplyScalar(0.55), bx.multiplyScalar(0.55), n, 0.7 + r() * 0.5);
+    const s = 0.42 + r() * 0.2;
+    crownCard(gb, c, ax.multiplyScalar(s), bx.multiplyScalar(s), C, Rr, r);
   }
   return gb.build();
 }
 function buildFern(seed) {
   const r = mulberry32(seed);
   const gb = new GB();
-  for (let k = 0; k < 4; k++) {
-    const a = k / 4 * Math.PI + r() * 0.3;
-    const ax = new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
-    const n = new THREE.Vector3(0, 1, 0);
-    card(gb, new THREE.Vector3(0, 0.55, 0), ax.multiplyScalar(0.6), new THREE.Vector3(0, 0.6, 0), n, 0.85 + r() * 0.3);
+  const nF = 7 + Math.floor(r() * 3);
+  for (let k = 0; k < nF; k++) {
+    const a = k / nF * Math.PI * 2 + r() * 0.4;
+    const dir = new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
+    const side = new THREE.Vector3(-dir.z, 0, dir.x);
+    const L = 0.8 + r() * 0.5, rise = 0.55 + r() * 0.35;
+    // two segments: rising then arching over
+    const p0 = new THREE.Vector3(0, 0, 0), p1 = dir.clone().multiplyScalar(L * 0.45).add(new THREE.Vector3(0, rise * L * 0.8, 0)), p2 = dir.clone().multiplyScalar(L).add(new THREE.Vector3(0, rise * L * 0.55, 0));
+    const w = 0.22 + r() * 0.08;
+    const base = gb.vc;
+    const pts = [p0, p1, p2], vs = [0, 0.5, 1];
+    for (let i = 0; i < 3; i++) {
+      const n = new THREE.Vector3(0, 1, 0).addScaledVector(dir, 0.3).normalize();
+      const ww = w * (i === 1 ? 1 : i === 0 ? 0.6 : 0.5);
+      const ao = 0.55 + 0.5 * vs[i];
+      gb.v(pts[i].clone().addScaledVector(side, -ww), n, 0, vs[i], ao);
+      gb.v(pts[i].clone().addScaledVector(side, ww), n, 1, vs[i], ao);
+    }
+    for (let i = 0; i < 2; i++) { const q = base + i * 2; gb.tri(q, q + 1, q + 3); gb.tri(q, q + 3, q + 2); }
   }
   return gb.build();
 }
 function buildGrass(seed) {
   const r = mulberry32(seed);
   const gb = new GB();
-  const blades = 16;
+  const blades = 30;
   for (let b = 0; b < blades; b++) {
-    const a = r() * Math.PI * 2, d = Math.sqrt(r()) * 0.35;
+    const a = r() * Math.PI * 2, d = Math.sqrt(r()) * 0.42;
     const bx = Math.cos(a) * d, bz = Math.sin(a) * d;
-    const h = 0.35 + r() * 0.45, w = 0.035 + r() * 0.025;
-    const lean = r() * Math.PI * 2, leanAmt = 0.15 + r() * 0.35;
+    const h = (0.28 + r() * 0.5) * (1.1 - d), w = 0.011 + r() * 0.012;
+    const lean = a + (r() - 0.5) * 1.2, leanAmt = 0.18 + r() * 0.45;
     const lx = Math.cos(lean), lz = Math.sin(lean);
-    const sx = -lz, sz = lx; // blade width direction
+    const twist = (r() - 0.5) * 1.2;
     const k0 = gb.vc;
-    const segs = 4;
+    const segs = 3;
+    const rv = r();
     for (let s = 0; s <= segs; s++) {
       const t = s / segs;
-      const y = t * h, off = leanAmt * h * t * t;
-      const ww = w * (1 - t * 0.92);
-      const nrm = _q.set(lx * 0.5, 1, lz * 0.5).normalize();
-      gb.v(_w.set(bx + lx * off - sx * ww, y, bz + lz * off - sz * ww), nrm, 0, t, t);
-      gb.v(_w.set(bx + lx * off + sx * ww, y, bz + lz * off + sz * ww), nrm, 1, t, t);
+      const y = h * (t - leanAmt * 0.35 * t * t), off = leanAmt * h * t * t;
+      const ww = w * (1 - t * 0.85);
+      const ta = lean + Math.PI / 2 + twist * t;
+      const sx = Math.cos(ta), sz = Math.sin(ta);
+      const nrm = _q.set(lx * 0.4, 1, lz * 0.4).normalize();
+      gb.v(_w.set(bx + lx * off - sx * ww, y, bz + lz * off - sz * ww), nrm, 0, t, t, rv);
+      gb.v(_w.set(bx + lx * off + sx * ww, y, bz + lz * off + sz * ww), nrm, 1, t, t, rv);
     }
     for (let s = 0; s < segs; s++) { const a0 = k0 + s * 2; gb.tri(a0, a0 + 1, a0 + 3); gb.tri(a0, a0 + 3, a0 + 2); }
   }
@@ -343,7 +429,7 @@ function foliageMaterial(U, map, tintU, opts = {}) {
   patchLit(m, U, {
     key: 'foliage' + (opts.key || ''),
     uniforms: { uTint: tintU, uGlow: { value: opts.glow || 0 } },
-    vertexPars: 'attribute float aShade; varying float vShade; uniform float uTime;',
+    vertexPars: 'attribute float aShade; varying float vShade; varying float vInst; uniform float uTime;',
     vertexBegin: /* glsl */`
       vShade = aShade;
       #ifdef USE_INSTANCING
@@ -351,6 +437,7 @@ function foliageMaterial(U, map, tintU, opts = {}) {
       #else
       vec3 ip = vec3(0.);
       #endif
+      vInst = fract(sin(dot(floor(ip*.7), vec3(12.9898, 78.233, 37.719)))*43758.5453);
       float ph = dot(ip, vec3(.37, .21, .29));
       float hgt = max(position.y, 0.);
       float sw = sin(uTime*1.1 + ph) * .5 + sin(uTime*2.3 + ph*1.7) * .25;
@@ -358,11 +445,16 @@ function foliageMaterial(U, map, tintU, opts = {}) {
       transformed.z += cos(uTime*1.3 + ph) * .008 * hgt * hgt * ${opts.sway || '1.'};
       transformed += normal * sin(uTime*4. + ph + position.x*3.) * .025 * smoothstep(1., 4., hgt);
     `,
-    fragmentPars: 'uniform vec3 uTint; uniform float uGlow; varying float vShade;',
+    fragmentPars: 'uniform vec3 uTint; uniform float uGlow; varying float vShade; varying float vInst;',
     fragmentColor: /* glsl */`
       vec4 tc = texture2D(map, vMapUv);
+      // keep alpha-tested cards from thinning out in the smaller mips
+      vec2 tsz = vMapUv * 1024.;
+      float lod = .5*log2(max(dot(dFdx(tsz), dFdx(tsz)), dot(dFdy(tsz), dFdy(tsz))));
+      tc.a *= 1. + max(lod, 0.)*.28;
       diffuseColor *= tc;
-      diffuseColor.rgb *= uTint * vShade;
+      vec3 tint = uTint * mix(vec3(.86, .92, .9), vec3(1.12, 1.06, .86), vInst);
+      diffuseColor.rgb *= tint * vShade;
     `,
     fragmentEmissive: 'totalEmissiveRadiance += diffuseColor.rgb * uGlow * (1. - plDayK(vWPos)*.8);',
     onShader: (sh) => {
@@ -371,8 +463,8 @@ function foliageMaterial(U, map, tintU, opts = {}) {
         #if NUM_DIR_LIGHTS > 0
         {
           vec3 L = directionalLights[0].direction;
-          float back = pow(max(dot(-geometryViewDir, L), 0.), 3.) * .6 + .15*max(dot(-geometryNormal, L), 0.);
-          reflectedLight.directDiffuse += diffuseColor.rgb * directionalLights[0].color * plT * back * .55;
+          float back = pow(max(dot(-geometryViewDir, L), 0.), 4.) * .7 + .2*max(dot(-geometryNormal, L), 0.);
+          reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1., 1.05, .6) * directionalLights[0].color * plT * back * .45 * vShade;
         }
         #endif`);
     },
@@ -476,10 +568,11 @@ function grassMaterial(U, colsU) {
   patchLit(m, U, {
     key: 'grass',
     uniforms: { uG0: colsU.g0, uG1: colsU.g1, uFade: fadeU },
-    vertexPars: 'attribute float aShade; varying float vT; uniform float uTime; uniform float uFade;',
+    vertexPars: 'attribute float aShade; attribute float aVar; varying float vT; varying float vVar; varying float vClump; uniform float uTime; uniform float uFade;',
     vertexBegin: /* glsl */`
-      vT = aShade;
+      vT = aShade; vVar = aVar;
       vec3 ip = instanceMatrix[3].xyz;
+      vClump = fract(sin(dot(floor(ip*.31), vec3(12.9898, 78.233, 37.719)))*43758.5453);
       float dist = length((modelMatrix * vec4(ip, 1.)).xyz);
       float fade = 1. - smoothstep(uFade*.6, uFade, dist);
       transformed *= fade;
@@ -490,9 +583,10 @@ function grassMaterial(U, colsU) {
       transformed.z += cos(uTime*1.7 + ph) * .1 * vT * vT * (.4 + gust*.8);
     `,
     vertexNormal: 'objectNormal = normalize(mix(objectNormal, vec3(0.,1.,0.), .55));',
-    fragmentPars: 'uniform vec3 uG0, uG1; varying float vT;',
+    fragmentPars: 'uniform vec3 uG0, uG1; varying float vT; varying float vVar; varying float vClump;',
     fragmentColor: /* glsl */`
-      diffuseColor.rgb = mix(uG0*.45, uG1, smoothstep(0., 1., vT));
+      vec3 tipC = mix(uG1, uG1*vec3(1.25, 1.08, .62), smoothstep(.55, 1., vVar)*.8 + vClump*.25);
+      diffuseColor.rgb = mix(uG0*.32, tipC, smoothstep(0., .9, vT)) * (.78 + vVar*.38) * (.85 + vClump*.3);
       #ifdef USE_INSTANCING_COLOR
       #endif
     `,
@@ -515,9 +609,6 @@ function bakeImpostor(renderer, parts, height) {
   const size = 256;
   const rt = new THREE.WebGLRenderTarget(size, size, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true });
   const scene = new THREE.Scene();
-  const ambient = new THREE.AmbientLight(0xffffff, 1.0);
-  const sun = new THREE.DirectionalLight(0xffffff, 2.4); sun.position.set(0.4, 1, 0.6);
-  scene.add(ambient, sun);
   for (const p of parts) scene.add(new THREE.Mesh(p.geo, p.mat));
   const half = height * 0.62;
   const cam = new THREE.OrthographicCamera(-half, half, height * 1.02 + 0.6, -0.6, -50, 50);
@@ -547,7 +638,7 @@ function impostorGeo(info) {
 }
 
 // ---------------- the system ----------------
-const HI = { tree: 95, boulder: 140, ore: 400, bush: 150, pebble: 110, plant: 110, grass: 60 };
+const HI = { tree: 150, boulder: 140, ore: 400, bush: 150, pebble: 110, plant: 110, grass: 60 };
 
 export class ScatterSystem {
   constructor(renderer, tex, foliage, U) {
@@ -668,9 +759,16 @@ export class ScatterSystem {
       const T = this.T[id];
       if (T.imp) { T.imp.mat.map.dispose(); T.imp.mat.dispose(); }
       const lc = id === ST.PALM ? C.leaf2.value : C.leaf.value;
+      // unlit albedo (with the baked crown AO): the impostor is lit in the scene like everything else
       const bakeParts = T.parts.map((p) => {
-        if (p.mat === this.mats.bark) return { geo: p.geo, mat: new THREE.MeshLambertMaterial({ color: new THREE.Color(C.bark.value.x * 0.9, C.bark.value.y * 0.9, C.bark.value.z * 0.9) }) };
-        return { geo: p.geo, mat: new THREE.MeshLambertMaterial({ map: p.mat.map, alphaTest: 0.42, side: THREE.DoubleSide, color: new THREE.Color(lc.x, lc.y, lc.z) }) };
+        const isBark = p.mat === this.mats.bark;
+        const col = isBark ? new THREE.Vector3(C.bark.value.x * 0.55, C.bark.value.y * 0.55, C.bark.value.z * 0.55) : new THREE.Vector3(lc.x, lc.y, lc.z);
+        return { geo: p.geo, mat: new THREE.ShaderMaterial({
+          side: THREE.DoubleSide,
+          uniforms: { map: { value: isBark ? null : p.mat.map }, uCol: { value: col }, uHas: { value: isBark ? 0 : 1 } },
+          vertexShader: 'attribute float aShade; varying float vS; varying vec2 vUv; void main(){ vS = aShade; vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+          fragmentShader: 'uniform sampler2D map; uniform vec3 uCol; uniform float uHas; varying float vS; varying vec2 vUv; void main(){ vec4 t = uHas > .5 ? texture2D(map, vUv) : vec4(1.); if(t.a < .42) discard; vec3 c = t.rgb * uCol * (uHas > .5 ? vS : 1.); gl_FragColor = vec4(c, 1.); }',
+        }) };
       });
       const info = bakeImpostor(this.renderer, bakeParts, T.height);
       for (const bp of bakeParts) bp.mat.dispose();
