@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>루멘 드리프트</title>
+<meta name="claude:search" content="루멘 드리프트는 브라우저에서 실행되는 1인칭·3인칭 우주 탐사 오픈월드 게임입니다. 절차적으로 생성된 항성계의 행성에 착륙해 걸어 다니며 자원을 채굴하고, 우주선을 몰아 대기권을 뚫고 다른 행성과 별로 도약합니다. 물리 기반 대기 산란과 구름, HDR 조명으로 사실적인 행성 풍경을 그립니다. 우주 탐사 시뮬레이션, 행성 착륙, 생존 제작 장르의 게임입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=IBM+Plex+Sans+KR:wght@300;400;600&display=swap">
+<style>
+/* VOICE: quiet, cinematic, instrument-like — the world is the hero, the HUD whispers.
+   IDEA: a survey instrument's glass readout laid over a real view through a visor.
+   PICTURE: the full-bleed live render of planets, skies and the ship.
+   COLOUR and TYPE: warm white glyphs on smoked glass, one pale glacier accent, red only for danger; Rajdhani numerals, Plex Sans KR text.
+   LAYOUT: status top-left, place top-right, compass top-centre, flight/prompt bottom-centre, panels as centred glass sheets. */
+:root{
+  --ink:#f1ede4; --dim:rgba(241,237,228,.62); --faint:rgba(241,237,228,.28);
+  --glass:rgba(10,12,14,.42); --glass2:rgba(10,12,14,.72); --line:rgba(241,237,228,.18);
+  --acc:#a9dbe6; --warn:#f0b35a; --bad:#ff5a4a; --good:#9ee6a8;
+  --num:'Rajdhani','IBM Plex Sans KR',system-ui,sans-serif;
+  --txt:'IBM Plex Sans KR','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:#000;color:var(--ink);font:15px/1.45 var(--txt);-webkit-user-select:none;user-select:none;-webkit-font-smoothing:antialiased}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+button{font:600 15px var(--txt);color:var(--ink);background:rgba(241,237,228,.06);border:1px solid var(--line);border-radius:6px;padding:10px 18px;min-height:44px;cursor:pointer;transition:background .15s,border-color .15s}
+button:hover{background:rgba(241,237,228,.12);border-color:rgba(241,237,228,.4)}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.35;cursor:default}
+button.pri{background:var(--ink);color:#111;border-color:var(--ink)}
+button.pri:hover{background:#fff}
+.num{font-family:var(--num);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+
+/* boot */
+#boot{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 120%,#1a2026 0%,#050607 60%);z-index:50}
+#boot .w{width:min(420px,84vw)}
+#boot h1{font:700 44px/1 var(--num);letter-spacing:.18em;margin:0 0 6px;padding-left:.18em}
+#boot p{margin:0 0 22px;color:var(--dim)}
+.prog{height:3px;background:var(--faint);border-radius:2px;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--ink);transition:width .2s}
+#bootmsg{margin-top:10px;color:var(--dim);font-size:13px}
+
+/* title */
+#title{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;justify-content:flex-end;padding:0 max(6vw,24px) max(9vh,32px);background:linear-gradient(90deg,rgba(0,0,0,.55) 0%,rgba(0,0,0,.1) 45%,transparent 70%)}
+#title h1{font:700 clamp(46px,8vw,96px)/.95 var(--num);letter-spacing:.14em;margin:0}
+#title .sub{font:300 clamp(15px,1.6vw,19px)/1.5 var(--txt);color:var(--dim);margin:12px 0 28px;max-width:40ch}
+#title .menu{display:flex;flex-direction:column;gap:10px;width:min(300px,80vw)}
+#title .menu button{text-align:left}
+#title .foot{margin-top:26px;color:var(--faint);font-size:13px}
+
+/* HUD */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:10}
+.panel{background:var(--glass);border:1px solid var(--line);border-radius:8px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#stat{position:absolute;left:20px;top:18px;width:230px;padding:12px 14px;display:grid;gap:9px}
+.bar{display:grid;grid-template-columns:76px 1fr 34px;align-items:center;gap:8px;font-size:12.5px;color:var(--dim)}
+.bar b{height:4px;background:var(--faint);border-radius:2px;overflow:hidden;display:block}
+.bar b i{display:block;height:100%;background:var(--ink);width:100%;transition:width .25s}
+.bar.low b i{background:var(--bad)}
+.bar span.num{text-align:right;color:var(--ink);font-size:14px}
+#loc{position:absolute;right:20px;top:18px;width:250px;padding:12px 14px;text-align:right}
+#loc .nm{font:700 22px/1.1 var(--num);letter-spacing:.06em}
+#loc .ty{color:var(--dim);font-size:13px;margin-top:2px}
+#loc .row{display:flex;justify-content:flex-end;gap:14px;margin-top:8px;font-size:13px;color:var(--dim)}
+#loc .row .num{color:var(--ink);font-size:15px}
+#loc .warn{color:var(--warn)}
+#compass{position:absolute;left:50%;top:18px;transform:translateX(-50%);width:min(440px,52vw);height:30px;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent);mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent)}
+#compass .strip{position:absolute;top:0;left:50%;height:100%;white-space:nowrap}
+#compass .tick{position:absolute;top:0;width:1px;height:7px;background:var(--faint)}
+#compass .lbl{position:absolute;top:9px;transform:translateX(-50%);font:600 14px var(--num);color:var(--dim)}
+#compass .lbl.c{color:var(--ink)}
+#compass::after{content:'';position:absolute;left:50%;top:0;width:2px;height:10px;background:var(--acc);transform:translateX(-1px)}
+#cross{position:absolute;left:50%;top:50%;width:26px;height:26px;transform:translate(-50%,-50%)}
+#cross::before{content:'';position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:var(--ink);box-shadow:0 0 4px rgba(0,0,0,.7)}
+#ring{position:absolute;left:50%;top:50%;width:54px;height:54px;transform:translate(-50%,-50%)}
+#tgt{position:absolute;left:50%;top:calc(50% + 40px);transform:translateX(-50%);text-align:center;font-size:13px;color:var(--dim);text-shadow:0 1px 3px rgba(0,0,0,.8)}
+#tgt b{display:block;color:var(--ink);font-weight:600;font-size:14px}
+#prompt{position:absolute;left:50%;bottom:120px;transform:translateX(-50%);padding:8px 14px;font-size:14px;white-space:nowrap}
+#prompt kbd,.keys kbd{font:600 13px var(--num);border:1px solid var(--dim);border-radius:4px;padding:0 6px;margin-right:6px;color:var(--ink)}
+#flight{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);display:flex;gap:28px;align-items:flex-end;padding:10px 20px}
+#flight .k{font-size:12px;color:var(--dim)}
+#flight .v{font:600 26px/1 var(--num)}
+#flight .v small{font-size:14px;color:var(--dim);margin-left:3px}
+#flight .mode{font:700 14px var(--num);letter-spacing:.12em;color:var(--acc);align-self:center}
+#stick{position:absolute;left:50%;top:50%;width:120px;height:120px;transform:translate(-50%,-50%);border:1px solid var(--faint);border-radius:50%}
+#stick i{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border:1.5px solid var(--ink);border-radius:50%}
+#markers{position:absolute;inset:0}
+.mk{position:absolute;transform:translate(-50%,-50%);text-align:center;font-size:12px;color:var(--dim);white-space:nowrap;text-shadow:0 1px 3px rgba(0,0,0,.9)}
+.mk::before{content:'';display:block;width:9px;height:9px;margin:0 auto 4px;border:1.5px solid var(--ink);transform:rotate(45deg)}
+.mk b{color:var(--ink);font-weight:600}
+.mk.res::before{border-color:var(--acc);border-radius:50%;transform:none}
+.mk.ship::before{border-color:var(--acc)}
+.mk.sel::before{background:var(--acc)}
+#toasts{position:absolute;right:20px;top:150px;display:grid;gap:6px;justify-items:end}
+.toast{padding:8px 12px;font-size:13.5px;animation:tin .25s ease-out}
+.toast.big{font-size:15px;padding:12px 16px;border-color:rgba(169,219,230,.5)}
+.toast b{font-weight:600}
+@keyframes tin{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}
+#keys{position:absolute;left:20px;bottom:18px;font-size:12.5px;color:var(--dim);display:grid;gap:3px}
+#subtitle{position:absolute;left:50%;bottom:180px;transform:translateX(-50%);max-width:min(680px,86vw);text-align:center;font-size:16px;text-shadow:0 1px 6px rgba(0,0,0,.9);transition:opacity .6s}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:15;transition:opacity .3s}
+#vignette{position:fixed;inset:0;pointer-events:none;z-index:9;box-shadow:inset 0 0 160px rgba(255,40,20,0);transition:box-shadow .3s}
+
+/* sheets */
+.sheet{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(0,0,0,.45);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);pointer-events:auto}
+.sheet .box{width:min(860px,94vw);max-height:88vh;overflow:auto;background:var(--glass2);border:1px solid var(--line);border-radius:10px;padding:22px 24px}
+.sheet h2{font:700 26px/1.1 var(--num);letter-spacing:.08em;margin:0 0 4px}
+.sheet .sub{color:var(--dim);margin:0 0 18px;font-size:14px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:22px}
+@media(max-width:700px){.cols{grid-template-columns:1fr}}
+.res{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.res div{border:1px solid var(--line);border-radius:6px;padding:10px 12px}
+.res div span{display:block;color:var(--dim);font-size:12.5px}
+.res div b{font:600 24px var(--num)}
+.recipes{display:grid;gap:8px}
+.recipe{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:6px;padding:10px 12px}
+.recipe .t{font-weight:600}
+.recipe .c{font-size:12.5px;color:var(--dim)}
+.recipe button{padding:6px 14px;min-height:38px}
+.disc{margin-top:18px;font-size:13.5px;color:var(--dim)}
+.disc b{color:var(--ink)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 18px;align-items:center}
+.grid2 label{color:var(--dim);font-size:14px}
+select,input[type=range]{font:16px var(--txt);color:var(--ink);background:rgba(241,237,228,.06);border:1px solid var(--line);border-radius:6px;padding:8px;min-height:40px;width:100%}
+.row-btn{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.keys{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 20px;font-size:14px;color:var(--dim)}
+@media(max-width:600px){.keys{grid-template-columns:1fr}}
+
+/* galaxy map */
+#map{position:fixed;inset:0;z-index:30;background:radial-gradient(ellipse at 50% 60%,#0b0f16,#020305 70%);pointer-events:auto}
+#map canvas{position:absolute;inset:0;width:100%;height:100%}
+#map .info{position:absolute;right:24px;top:24px;width:min(320px,86vw);padding:16px 18px}
+#map .info h3{font:700 24px var(--num);letter-spacing:.06em;margin:0}
+#map .info p{margin:6px 0;color:var(--dim);font-size:14px}
+#map .info .num{color:var(--ink)}
+#map .hdr{position:absolute;left:24px;top:22px}
+#map .hdr h2{font:700 26px var(--num);letter-spacing:.1em;margin:0}
+#map .hdr p{margin:4px 0 0;color:var(--dim);font-size:14px}
+#map .close{position:absolute;left:24px;bottom:22px}
+#warpfx{position:fixed;inset:0;z-index:12;pointer-events:none;background:radial-gradient(circle at 50% 50%,rgba(255,255,255,0) 0%,rgba(160,210,255,0) 40%,rgba(10,20,40,0) 100%);opacity:0;transition:opacity .5s}
+@media (prefers-reduced-motion: reduce){.toast{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0"></canvas>
+
+<div id="boot"><div class="w">
+  <h1>LUMEN DRIFT</h1>
+  <p>루멘 드리프트 · 우주 탐사</p>
+  <div class="prog"><i id="bootbar"></i></div>
+  <div id="bootmsg">준비하는 중…</div>
+</div></div>
+
+<div id="title" hidden>
+  <h1>LUMEN<br>DRIFT</h1>
+  <p class="sub">끝없는 항성들 사이를 표류하는 탐사선 한 척. 착륙하고, 걷고, 캐내고, 다시 별을 향해 떠나세요.</p>
+  <div class="menu">
+    <button class="pri" id="bContinue" hidden>이어하기</button>
+    <button id="bNew">새 탐사 시작</button>
+    <button id="bSettings">그래픽·조작 설정</button>
+    <button id="bHelp">조작법</button>
+  </div>
+  <div class="foot" id="titleFoot">키보드와 마우스로 플레이합니다 · 화면을 클릭하면 마우스가 고정됩니다</div>
+</div>
+
+<div id="hud" hidden>
+  <div id="markers"></div>
+  <div id="compass"><div class="strip" id="cstrip"></div></div>
+  <div id="stat" class="panel"></div>
+  <div id="loc" class="panel"></div>
+  <div id="cross"></div>
+  <svg id="ring" viewBox="0 0 54 54" hidden><circle cx="27" cy="27" r="24" fill="none" stroke="rgba(241,237,228,.2)" stroke-width="2"/><circle id="ringp" cx="27" cy="27" r="24" fill="none" stroke="#f1ede4" stroke-width="2.5" stroke-dasharray="150.8" stroke-dashoffset="150.8" transform="rotate(-90 27 27)"/></svg>
+  <div id="stick" hidden><i></i></div>
+  <div id="tgt"></div>
+  <div id="subtitle"></div>
+  <div id="prompt" class="panel" hidden></div>
+  <div id="flight" class="panel" hidden></div>
+  <div id="toasts"></div>
+  <div id="keys"></div>
+</div>
+<div id="vignette"></div>
+<div id="flash"></div>
+<div id="warpfx"></div>
+
+<div id="inv" class="sheet" hidden><div class="box">
+  <h2>장비와 제작</h2>
+  <p class="sub">채굴한 자원으로 생명 유지 장치를 충전하고 우주선을 정비합니다.</p>
+  <div class="cols">
+    <div>
+      <div class="res" id="resList"></div>
+      <div class="disc" id="discList"></div>
+    </div>
+    <div class="recipes" id="recipes"></div>
+  </div>
+  <div class="row-btn"><button id="invClose">닫기 <span class="num">(Tab)</span></button></div>
+</div></div>
+
+<div id="pause" class="sheet" hidden><div class="box">
+  <h2 id="pauseTitle">일시 정지</h2>
+  <p class="sub">게임은 자동으로 저장됩니다.</p>
+  <div class="grid2">
+    <label for="sQ">그래픽 품질</label>
+    <select id="sQ"><option value="low">낮음 (통합 그래픽)</option><option value="medium">중간</option><option value="high">높음</option><option value="ultra">최상 (고성능 GPU)</option></select>
+    <label for="sSens">마우스 감도</label>
+    <input type="range" id="sSens" min="0.2" max="2.5" step="0.05" value="1">
+    <label for="sInv">시점 상하 반전</label>
+    <select id="sInv"><option value="0">끔</option><option value="1">켬</option></select>
+    <label for="sFov">시야각</label>
+    <input type="range" id="sFov" min="55" max="95" step="1" value="72">
+    <label for="sVol">음량</label>
+    <input type="range" id="sVol" min="0" max="1" step="0.05" value="0.8">
+    <label for="sMus">배경 음악</label>
+    <input type="range" id="sMus" min="0" max="1" step="0.05" value="0.5">
+  </div>
+  <div class="row-btn">
+    <button class="pri" id="pResume">계속하기</button>
+    <button id="pHelp">조작법</button>
+    <button id="pTitle">타이틀로</button>
+  </div>
+</div></div>
+
+<div id="help" class="sheet" hidden><div class="box">
+  <h2>조작법</h2>
+  <p class="sub">걸어서 탐사할 때와 우주선을 몰 때 조작이 조금 다릅니다.</p>
+  <div class="keys">
+    <div><kbd>W A S D</kbd>이동 · 우주선 추력/롤</div>
+    <div><kbd>마우스</kbd>시점 · 우주선 조종</div>
+    <div><kbd>Shift</kbd>달리기 · 부스트</div>
+    <div><kbd>Space</kbd>점프·제트팩 · 이륙 · 펄스 드라이브(우주)</div>
+    <div><kbd>왼쪽 클릭</kbd>채굴 빔 (누르고 있기)</div>
+    <div><kbd>E</kbd>우주선 탑승·하선 · 착륙</div>
+    <div><kbd>C</kbd>지형 스캔 · 궤도에서 행성 스캔</div>
+    <div><kbd>T</kbd>가장 가까운 행성 조준 (우주선)</div>
+    <div><kbd>Tab</kbd>장비와 제작</div>
+    <div><kbd>M</kbd>은하 지도 · 워프 도약</div>
+    <div><kbd>F</kbd>손전등</div>
+    <div><kbd>H</kbd>HUD 숨기기 (사진 모드)</div>
+    <div><kbd>Esc</kbd>일시 정지 · 설정</div>
+  </div>
+  <div class="row-btn"><button class="pri" id="helpClose">닫기</button></div>
+</div></div>
+
+<div id="map" hidden>
+  <canvas id="mapc"></canvas>
+  <div class="hdr"><h2>은하 지도</h2><p>드래그해서 돌리고, 별을 눌러 선택하세요. 휠로 확대합니다.</p></div>
+  <div class="info panel" id="mapInfo"></div>
+  <div class="close"><button id="mapClose">닫기 <span class="num">(M)</span></button></div>
+</div>
+
+<script>/*__BUNDLE__*/</script>
+</body>
+</html>
