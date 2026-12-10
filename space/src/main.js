@@ -527,16 +527,18 @@ function unlock() { if (document.pointerLockElement) document.exitPointerLock();
 function openPause() {
   if (G.state !== 'play') return;
   G.state = 'pause'; $('pause').hidden = false;
-  $('sQ').value = S.quality; $('sSens').value = S.sens; $('sInv').value = String(S.invertY); $('sFov').value = S.fov; $('sVol').value = S.vol; $('sMus').value = S.music;
+  syncSettingsUI();
   saveGame();
 }
+function syncSettingsUI() { $('sQ').value = S.quality; $('sSens').value = S.sens; $('sInv').value = String(S.invertY); $('sFov').value = S.fov; $('sVol').value = S.vol; $('sMus').value = S.music; }
+syncSettingsUI();
 function closePause() { $('pause').hidden = true; G.state = 'play'; requestLock(); }
 $('pResume').onclick = closePause;
 $('pTitle').onclick = () => { saveGame(); $('pause').hidden = true; toTitle(); };
 $('pHelp').onclick = () => { $('help').hidden = false; };
 $('helpClose').onclick = () => { $('help').hidden = true; };
 $('bHelp').onclick = () => { $('help').hidden = false; };
-$('bSettings').onclick = () => { G.state = 'pause'; $('pauseTitle').textContent = '설정'; $('pause').hidden = false; $('title').hidden = true; G.fromTitle = true; };
+$('bSettings').onclick = () => { syncSettingsUI(); G.state = 'pause'; $('pauseTitle').textContent = '설정'; $('pause').hidden = false; $('title').hidden = true; G.fromTitle = true; };
 for (const id of ['sQ', 'sSens', 'sInv', 'sFov', 'sVol', 'sMus']) $(id).addEventListener('input', onSettings);
 function onSettings() {
   const prevQ = S.quality;
