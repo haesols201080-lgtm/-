@@ -3546,7 +3546,7 @@ async function buildCh2Back(ch, M, C, S, EM, md) {
   const E1 = elevator(ch, EM, C, 20.6, LY, 52, Math.PI, { open: 0, show: '7' });
   const E2 = elevator(ch, EM, C, 25.4, LY, 52, Math.PI, { open: 1, show: 'B4' });
   /* floor directory */
-  { const t = paperTex([{ t: '층별 안내', b: 1, s: 40 }, '', '4F – 10F   호텔 객실', '3F   호텔 프런트', '1F – 2F   백화점', 'B1 – B2   주차장', 'B3   관리사무소', 'B4   스포츠센터 · 수영장'], { w: 512, h: 560, size: 28, lh: 50, seed: 41, bg: '#2b2f33', ink: '#e8e6df' });
+  { const t = paperTex([{ t: '층별 안내', b: 1, s: 40 }, '', '3F – 10F   호텔 객실', '3F   호텔 프런트', '1F – 2F   백화점', 'B1 – B2   주차장', 'B3   관리사무소', 'B4   스포츠센터 · 수영장'], { w: 512, h: 560, size: 28, lh: 50, seed: 41, bg: '#2b2f33', ink: '#e8e6df' });
     sheet(ch, t, 0.8, 0.88, 18.006, 1.6 + LY, 50.5, { ry: Math.PI / 2 }); }
   if (mBench) placeModel(ch, mBench, 21.0, LY, 46.4, { collide: true, pad: 0.05 });
   placeModel(ch, mPlant, 27.4, LY, 46.6, { collide: true, pad: 0.15, s: 1.3 });
@@ -3898,7 +3898,7 @@ async function buildCh3() {
   for (const z of [-17.8, -16.0]) downlight(0, 2.9, z, true, 4, 0xffe9cf, 6);
   const E = elevator(ch, EM, C, 0, 0, -19, 0, { open: 0, show: 'B4' });
   elevator(ch, EM, C, -1.8, 0, -19, 0, { open: 0, show: '10' });
-  { const t = paperTex([{ t: '층별 안내', b: 1, s: 40 }, '', '4F – 10F   호텔 객실', '3F   호텔 프런트', '2F   여성패션 · 카페', '1F   화장품 · 잡화', 'B1 – B2   주차장', 'B3   관리사무소', 'B4   스포츠센터'], { w: 512, h: 600, size: 27, lh: 50, seed: 61, bg: '#2b2f33', ink: '#e8e6df' });
+  { const t = paperTex([{ t: '층별 안내', b: 1, s: 40 }, '', '3F – 10F   호텔 객실', '3F   호텔 프런트', '2F   여성패션 · 카페', '1F   화장품 · 잡화', 'B1 – B2   주차장', 'B3   관리사무소', 'B4   스포츠센터'], { w: 512, h: 600, size: 27, lh: 50, seed: 61, bg: '#2b2f33', ink: '#e8e6df' });
     sheet(ch, t, 0.74, 0.87, 3.394, 1.55, -17.2, { ry: -Math.PI / 2 }); }
   if (mBench) placeModel(ch, mBench, -3.05, 0, -16.6, { ry: Math.PI / 2, collide: true, pad: 0.05 });
   placeModel(ch, mExt, 3.2, 0, -15.5, { ry: -Math.PI / 2, collide: true });
