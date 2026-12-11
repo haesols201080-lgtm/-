@@ -51,7 +51,7 @@
 | `plgrey_*` | plaster_grey_04 | 사무실 미장 벽 |
 | `concfl_*` | concrete_floor_worn_001 | 광정 바닥 |
 | `concslab_*` | concrete_slab_wall | 노출 콘크리트, 호텔 창밖 건물 |
-| `granite_*` | granite_tile_02 | 계단과 일부 바닥 |
+| `granitedk_*` | granite_tile | 엘리베이터 홀 바닥, 카운터 상판 |
 | `paintw_*` | beige_wall_001 | 칠한 벽 |
 | `glazed_*` | long_white_tiles | 수영장 벽 타일 |
 | `antiskid_*` | anti_skid_tiles | 수영장 바닥 |
