@@ -1316,6 +1316,17 @@ function sculpt(ch, V, parts, o = {}) {
     const dir = fwd.clone().multiplyScalar(Math.cos(e)).addScaledVector(new V3(0, 1, 0), Math.sin(e));
     const n = side.clone().cross(dir).normalize(); planes.push([n, n.dot(V)]);
   }
+  /* oblique cuts through the eye: lines at any angle across the object, so the pieces read as shards, not a grid */
+  if (o.nr) {
+    const bb = new THREE.Box3().setFromPoints(verts), A = new V3(), B = new V3();
+    for (let i = 0, tries = 0; i < o.nr && tries < 50; tries++) {
+      A.set(lerp(bb.min.x, bb.max.x, r()), lerp(bb.min.y, bb.max.y, r()), lerp(bb.min.z, bb.max.z, r()));
+      B.set(lerp(bb.min.x, bb.max.x, r()), lerp(bb.min.y, bb.max.y, r()), lerp(bb.min.z, bb.max.z, r()));
+      if (A.distanceTo(B) < bb.getSize(tv3).length() * 0.3) continue;
+      const n = A.clone().sub(V).cross(B.clone().sub(V)); if (n.lengthSq() < 1e-8) continue;
+      n.normalize(); planes.push([n, n.dot(V)]); i++;
+    }
+  }
   const cells = new Map();
   for (const pt of parts) {
     let list = [{ tris: triSoup(pt.geo), sig: '' }];
@@ -6227,6 +6238,213 @@ async function buildCh4() {
   plateWall(decalTex([{ t: '객실  301 – 317', s: 64, b: 1 }], { col: 'rgba(206,178,124,.98)', w: 1024, h: 128 }), 1.3, 0.16, 0, 2.82, -0.004, { ry: Math.PI, metal: 0.85, rough: 0.25 });
   for (const x of [-1.9, 1.9]) { ch.bake(RB(0.12, 0.3, 0.08, 0.02), ML.bronze, x, 1.75, -0.04); ch.bake(lathe([[0.001, 0], [0.07, 0], [0.09, 0.22], [0.001, 0.22]], 24), ML.lamp, x, 1.82, -0.1, { cast: false }); ch.fixture({ type: 'point', x, y: 1.9, z: -0.25, I: 2.5, color: 0xffc58a, dist: 5 }); }
   if (mExt) placeModel(ch, mExt, -2.6, 0, -0.14, { ry: Math.PI, collide: true });
+  /* ---------------------------------------------------------------- after eleven the guest floor is card-only: bronze-framed glass doors
+     on a magnetic lock, a reader on the wall beside them */
+  const KEY = { ob: null };
+  { const frM = ML.bronze, gl = ch.m({ color: 0xd6e2df, roughness: 0.03, metalness: 0, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide });
+    const film = ch.m({ color: 0xffffff, roughness: 0.6, transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide });
+    ch.box(-1.249, 0, 0.05, -1.205, 2.599, 0.15, frM, { collide: false }); ch.box(1.205, 0, 0.05, 1.249, 2.599, 0.15, frM, { collide: false });
+    ch.box(-1.205, 2.545, 0.05, 1.205, 2.599, 0.15, frM, { collide: false });
+    ch.box(-1.205, 0, 0.06, 1.205, 0.006, 0.14, C.steel, { collide: false });
+    const W = 1.197, Hh = 2.52, y0 = 0.014, st = 0.056, tr = 0.075, br = 0.17, th = 0.044;
+    const notes = [decalTex([{ t: '객실 전용', s: 46, b: 1 }, { t: 'GUESTS ONLY', s: 30 }], { col: 'rgba(250,250,248,.9)', w: 512, h: 160, gap: 0.42 }),
+      decalTex([{ t: '23:00 – 06:00', s: 40, b: 1 }, { t: '객실 카드키를 대 주십시오', s: 30 }], { col: 'rgba(250,250,248,.9)', w: 512, h: 160, gap: 0.42 })];
+    notes.forEach(t => ch.disposables.push(t));
+    const leaf = (dir, note) => {
+      const g = new THREE.Group();
+      const add = (geo, M, x, y, z, cast = true) => { const m = new THREE.Mesh(geo, M); m.position.set(x * dir, y, z); m.castShadow = cast; m.receiveShadow = true; g.add(m); return m; };
+      add(RB(st, Hh, th, 0.004), frM, st / 2, y0 + Hh / 2, 0); add(RB(st, Hh, th, 0.004), frM, W - st / 2, y0 + Hh / 2, 0);
+      add(RB(W - 2 * st + 0.004, tr, th - 0.004, 0.004), frM, W / 2, y0 + Hh - tr / 2, 0); add(RB(W - 2 * st + 0.004, br, th - 0.004, 0.004), frM, W / 2, y0 + br / 2, 0);
+      const gw = W - 2 * st + 0.02, gh = Hh - tr - br + 0.02;
+      add(new THREE.BoxGeometry(gw, gh, 0.01), gl, W / 2, y0 + br + (Hh - tr - br) / 2, 0, false);
+      add(new THREE.PlaneGeometry(gw - 0.02, 0.05), film, W / 2, 1.0, -0.0062, false).rotation.y = Math.PI;
+      add(new THREE.PlaneGeometry(0.46, 0.144), ch.m({ map: note, transparent: true, depthWrite: false, roughness: 0.5, side: THREE.DoubleSide }), W / 2, 1.5, -0.0062, false).rotation.y = Math.PI;
+      /* back-to-back pulls near the meeting stile */
+      for (const s of [-1, 1]) {
+        add(new THREE.CylinderGeometry(0.016, 0.016, 0.9, 20), frM, W - 0.13, 1.07, s * (th / 2 + 0.062));
+        for (const y of [0.69, 1.45]) add(new THREE.CylinderGeometry(0.01, 0.01, 0.064, 12).rotateX(Math.PI / 2), frM, W - 0.13, y, s * (th / 2 + 0.031));
+      }
+      /* the armature plate the magnet holds */
+      add(new THREE.BoxGeometry(0.2, 0.045, 0.028), C.steel, W - 0.12, 2.507, -th / 2 - 0.0145);
+      ch.group.add(g); return g;
+    };
+    const lL = leaf(1, notes[0]), lR = leaf(-1, notes[1]);
+    lL.position.set(-1.2, 0, 0.1); lR.position.set(1.2, 0, 0.1);
+    /* the magnet: a silver bar on a bracket under the head, lobby side, with its status lamp */
+    const ledM = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 0.18, 0.1) }); ch.mats.push(ledM);
+    ch.bake(new THREE.BoxGeometry(0.52, 0.062, 0.04), ch.m({ color: 0xb8bcbf, roughness: 0.35, metalness: 0.7 }), 0, 2.505, 0.029);
+    ch.bake(new THREE.BoxGeometry(0.52, 0.064, 0.004), C.steel, 0, 2.568, 0.047, { cast: false });
+    ch.mesh(new THREE.BoxGeometry(0.012, 0.006, 0.003), ledM, 0.2, 2.522, 0.0075, { cast: false });
+    /* the reader */
+    const RX = 1.6, RY = 1.12;
+    const rt = canvasTex(172, 260, (g, w, h) => {
+      g.fillStyle = '#121315'; g.fillRect(0, 0, w, h);
+      g.strokeStyle = 'rgba(190,196,200,.75)'; g.lineWidth = 5; g.lineCap = 'round';
+      g.strokeRect(w / 2 - 34, 108, 50, 74);
+      for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(w / 2 + 6, 145, 30 + i * 14, -0.75, 0.75); g.stroke(); }
+      g.fillStyle = 'rgba(190,196,200,.5)'; g.font = '500 17px Pretendard, sans-serif'; g.textAlign = 'center'; g.fillText('ARDEN', w / 2, 232);
+    });
+    ch.disposables.push(rt);
+    ch.bake(RB(0.09, 0.14, 0.018, 0.007), C.blackP, RX, RY, -0.009);
+    ch.mesh(new THREE.PlaneGeometry(0.07, 0.106), ch.m({ map: rt, roughness: 0.2 }), RX, RY - 0.008, -0.019, { ry: Math.PI, cast: false });
+    const rLed = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 0.18, 0.1) }); ch.mats.push(rLed);
+    ch.mesh(new THREE.BoxGeometry(0.036, 0.005, 0.002), rLed, RX, RY + 0.056, -0.0185, { cast: false });
+    const shut = new THREE.Box3(new V3(-1.25, 0, 0.06), new V3(1.25, 2.6, 0.14)); ch.colliders.push(shut);
+    const zone = new THREE.Box3(new V3(RX - 0.3, RY - 0.36, -0.5), new V3(RX + 0.3, RY + 0.36, 0.02));
+    let dt0 = -1, cols = false;
+    ch.updaters.push(dt => {
+      const k = KEY.ob;
+      if (dt0 < 0 && k && k.s <= 4.2 && k.box.intersectsBox(zone)) { dt0 = 0; rLed.color.setRGB(0.25, 3.2, 0.6); AU.sfx('card'); }
+      if (dt0 < 0) return;
+      const t0 = dt0; dt0 += dt;
+      if (t0 < 0.45 && dt0 >= 0.45) { AU.sfx('clunk'); ledM.color.setRGB(0.25, 3.2, 0.6); const i = ch.colliders.indexOf(shut); if (i >= 0) ch.colliders.splice(i, 1); }
+      if (t0 < 0.75 && dt0 >= 0.75) AU.sfx('swing');
+      const e = smooth(0.75, 3.4, dt0); lL.rotation.y = -1.5 * e; lR.rotation.y = 1.5 * e;
+      if (e >= 1 && !cols) { cols = true; ch.col(-1.25, 0, 0.08, -1.09, 2.55, 1.32); ch.col(1.09, 0, 0.08, 1.25, 2.55, 1.32); }
+    });
+  }
+
+  /* the piece over the front desk: a key card in fragments on fine cables. From the head of the queue lane, where the
+     sign asks you to wait, the fragments line up into the card for 317 — and then it is a card: it drops, and you can carry it */
+  { const K = 12, kW = 0.0856, kH = 0.054, kT = 0.00076, kR = 0.0032;
+    const cardGeos = k => {
+      const w = kW * k, h = kH * k, t = kT * k, r = kR * k, s = new THREE.Shape();
+      s.moveTo(-w / 2 + r, -h / 2); s.lineTo(w / 2 - r, -h / 2); s.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + r); s.lineTo(w / 2, h / 2 - r); s.quadraticCurveTo(w / 2, h / 2, w / 2 - r, h / 2);
+      s.lineTo(-w / 2 + r, h / 2); s.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - r); s.lineTo(-w / 2, -h / 2 + r); s.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + r, -h / 2);
+      const face = new THREE.ShapeGeometry(s, 5).toNonIndexed(), U = face.attributes.uv, Pp = face.attributes.position;
+      for (let i = 0; i < U.count; i++) U.setXY(i, Pp.getX(i) / w + 0.5, Pp.getY(i) / h + 0.5);
+      face.translate(0, 0, t);
+      const back = new THREE.ShapeGeometry(s, 5).rotateY(Math.PI).toNonIndexed();
+      const pts = s.getPoints(5); if (pts[0].distanceTo(pts[pts.length - 1]) < 1e-9) pts.pop();
+      const pos = [], nor = [], uv = [];
+      for (let i = 0; i < pts.length; i++) {
+        const a = pts[i], b = pts[(i + 1) % pts.length], nx = b.y - a.y, ny = a.x - b.x, l = Math.hypot(nx, ny) || 1;
+        for (const [x, y, z] of [[a.x, a.y, 0], [b.x, b.y, 0], [b.x, b.y, t], [a.x, a.y, 0], [b.x, b.y, t], [a.x, a.y, t]]) { pos.push(x, y, z); nor.push(nx / l, ny / l, 0); uv.push(0, 0); }
+      }
+      const side = new THREE.BufferGeometry(); side.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); side.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); side.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      const body = mergeGeometries([back, side], false); back.dispose(); side.dispose();
+      return { face, body };
+    };
+    const faceT = canvasTex(1024, 646, (g, w, h) => {
+      const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#1b382f'); gr.addColorStop(0.55, '#25493d'); gr.addColorStop(1, '#152c24'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      g.strokeStyle = 'rgba(214,186,120,0.07)'; g.lineWidth = 1.3;
+      for (let i = 0; i < 24; i++) { g.beginPath(); for (let x = 0; x <= w; x += 8) { const y = h * 0.7 + i * 6 + Math.sin(x * 0.011 + i * 0.33) * 30; if (x) g.lineTo(x, y); else g.moveTo(x, y); } g.stroke(); }
+      const gold = '#d4b577';
+      g.strokeStyle = gold; g.lineWidth = 5; g.beginPath(); g.arc(196, 236, 104, 0, 6.2832); g.stroke(); g.lineWidth = 1.6; g.beginPath(); g.arc(196, 236, 91, 0, 6.2832); g.stroke();
+      g.fillStyle = gold; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '400 148px Georgia, "Times New Roman", serif'; g.fillText('A', 196, 246);
+      g.textAlign = 'left'; g.letterSpacing = '9px'; g.font = '600 60px Pretendard, sans-serif'; g.fillText('HOTEL ARDEN', 350, 214);
+      g.letterSpacing = '4px'; g.font = '400 26px Pretendard, sans-serif'; g.fillStyle = 'rgba(212,181,119,.85)'; g.fillText('ROOM KEY  ·  객실 카드키', 354, 280);
+      g.letterSpacing = '0px'; g.strokeStyle = 'rgba(212,181,119,.85)'; g.lineWidth = 7; g.lineCap = 'round';
+      for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(870, 104, 20 + i * 21, -0.78, 0.78); g.stroke(); }
+      g.fillStyle = 'rgba(212,181,119,.62)'; g.font = '400 22px Pretendard, sans-serif'; g.fillText('체크아웃 하실 때 프런트에 반납해 주십시오  ·  Please return at check-out', 62, h - 50);
+      g.save(); g.translate(w - 176, h - 168); g.rotate(-0.07); g.textAlign = 'center'; g.font = '156px "Nanum Pen Script", cursive'; g.fillStyle = 'rgba(238,238,234,.93)'; g.fillText('317', 0, 0); g.restore();
+    });
+    ch.disposables.push(faceT);
+    const kFace = ch.m({ map: faceT, roughness: 0.28, metalness: 0.04 }), kBody = ch.m({ color: 0x1e3a31, roughness: 0.34 });
+    const XC = -4.15, YC = 2.14, ZC = -8.0, kV = new V3(-2.45, EYE, -8.0), TK = kT * K, HK = kH * K;
+    const tg = cardGeos(K); for (const g of [tg.face, tg.body]) g.rotateY(Math.PI / 2).translate(XC - TK, YC, ZC);
+    const pieces = sculpt(ch, kV, [{ geo: tg.face, M: kFace, convex: false, worldUV: false }, { geo: tg.body, M: kBody, convex: true, worldUV: false }], { seed: 317, na: 3, ne: 2, nr: 4 });
+    const r2 = rng(318), wb = new THREE.Box3();
+    const ceilAt = (x, z) => (x > CF[0] && x < CF[2] && z > CF[1] && z < CF[3]) ? LH : SH;
+    const ok = (pc, f) => {
+      wb.min.copy(pc.box.min).multiplyScalar(f).add(kV); wb.max.copy(pc.box.max).multiplyScalar(f).add(kV);
+      if (wb.min.y < 1.8 || wb.min.x < -7.7) return false;
+      if (wb.max.y > Math.min(ceilAt(wb.min.x, wb.min.z), ceilAt(wb.max.x, wb.max.z), ceilAt(wb.min.x, wb.max.z), ceilAt(wb.max.x, wb.min.z)) - 0.22) return false;
+      for (const c of ch.colliders) if (wb.intersectsBox(c)) return false;
+      for (const p of pc.pts) { tv3.copy(p).multiplyScalar(f); const L = tv3.length(); tv3.divideScalar(L); for (const c of ch.colliders) if (rayBox(kV, tv3, c) < L - 0.05) return false; }
+      return true;
+    };
+    /* each fragment hangs from one fine cable, from a point high and near its middle, to a cup in the ceiling */
+    const cab = new THREE.Group(), cup = new THREE.CylinderGeometry(0.016, 0.016, 0.01, 14);
+    ch.group.add(cab); ch.envHide.push(cab);
+    for (const pc of pieces) {
+      if (pc.pts.length > 24) { const keep = []; for (let i = 0; i < 24; i++) keep.push(pc.pts[Math.floor(r2() * pc.pts.length)]); pc.pts = keep; }
+      let f = 1;
+      for (let i = 0; i < 140; i++) { const c = 0.62 + r2() * 2.2; if (Math.abs(c - 1) > 0.14 && ok(pc, c)) { f = c; break; } }
+      pc.f0 = f; pc.ph = 0; pc.g.scale.setScalar(f); ch.group.add(pc.g); ch.envHide.push(pc.g);
+      const cz = (pc.box.min.z + pc.box.max.z) / 2, top = new V3(); let best = -1e9;
+      for (const m of pc.g.children) { const P = m.geometry.attributes.position; for (let i = 0; i < P.count; i++) { const sc = P.getY(i) - 0.8 * Math.abs(P.getZ(i) - cz); if (sc > best) { best = sc; top.fromBufferAttribute(P, i); } } }
+      const a = top.multiplyScalar(f).add(kV), cy = ceilAt(a.x, a.z);
+      const cm = new THREE.Mesh(rod(a, new V3(a.x, cy, a.z), 0.0011), C.steel); cm.castShadow = false; cab.add(cm);
+      ch.bake(cup, C.steel, a.x, cy - 0.005, a.z, { cast: false });
+    }
+    const KA = { kind: 'shards', V: kV, look: new V3(XC, YC, ZC), ang: 0.4, pieces, cols: [], state: 'wait', t: 0, hold: 0, still: true };
+    ch.anams.push(KA);
+    /* once whole it is only a card, and a card that size does not stay up: it drops on its edge and falls back flat */
+    const fg = cardGeos(K); for (const g of [fg.face, fg.body]) g.rotateY(Math.PI / 2).translate(0, HK / 2, 0);
+    const piv = new THREE.Group(); piv.add(new THREE.Mesh(fg.face, kFace), new THREE.Mesh(fg.body, kBody)); piv.children.forEach(m => { m.castShadow = m.receiveShadow = true; });
+    piv.position.set(XC - TK, YC - HK / 2, ZC); piv.visible = false; ch.group.add(piv);
+    let falling = false, vy = 0, th = 0, om = 0, hit = false;
+    KA.onSettle = () => { piv.visible = true; falling = true; };
+    ch.updaters.push(dt => {
+      if (KA.state !== 'wait' && cab.visible) cab.visible = false;
+      if (!falling) return;
+      if (piv.position.y > 0) { vy -= G * dt; piv.position.y = Math.max(0, piv.position.y + vy * dt); om += 0.5 * dt; }
+      else { if (!hit) { hit = true; AU.thump(150, 0.05, 0.08); } om += (1.5 + 22 * Math.sin(th)) * dt; }
+      th += om * dt;
+      if (th >= Math.PI / 2) {
+        falling = false; ch.group.remove(piv); fg.face.dispose(); fg.body.dispose();
+        const gl = cardGeos(1); for (const g of [gl.face, gl.body]) g.rotateY(Math.PI / 2).rotateZ(Math.PI / 2);
+        const grp = new THREE.Group(); grp.add(new THREE.Mesh(gl.face, kFace), new THREE.Mesh(gl.body, kBody));
+        KEY.ob = ch.obj(grp, { x: piv.position.x - HK / 2, y: 0, z: ZC, s: K, name: '카드키', minS: 0.35, maxS: 26 });
+        AU.impact(KEY.ob, 4);
+        return;
+      }
+      piv.rotation.z = th;
+    });
+  }
+
+  /* a sculpture on a plinth by the lifts: three bars at right angles. From the lift doors they close into a triangle that cannot exist */
+  { const VP = new V3(0, EYE, -12.6), hb = 0.034, Lb = 0.42, M3 = ch.m({ color: 0x8a3a24, roughness: 0.5, metalness: 0.1 });
+    const bx = (x0, y0, z0, x1, y1, z1) => new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+    const u = new V3(1, 1, 1).normalize();
+    const tris = [...triSoup(bx(-hb, -hb, -hb, Lb + hb, hb, hb)), ...triSoup(bx(Lb - hb, hb, -hb, Lb + hb, Lb + hb, hb))];
+    /* the third bar, less whatever of it would lie over the first corner as seen along the diagonal */
+    let rest = triSoup(bx(Lb - hb, Lb - hb, hb, Lb + hb, Lb + hb, Lb + hb));
+    const ring = [[1, -1, -1], [1, 1, -1], [-1, 1, -1], [-1, 1, 1], [-1, -1, 1], [1, -1, 1]].map(v => new V3(...v).multiplyScalar(hb));
+    for (let i = 0; i < 6 && rest.length; i++) {
+      const a = ring[i], b = ring[(i + 1) % 6], n = b.clone().sub(a).cross(u).normalize(); if (n.dot(a) < 0) n.negate();
+      const [out, inn] = clipSoup(rest, n, n.dot(a), true); tris.push(...out); rest = inn;
+    }
+    /* turn the diagonal toward the viewpoint, then pull every point along its own sight line so that the near end
+       shrinks just as much as perspective grows it: from there the picture is the flat drawing */
+    const place = C0 => {
+      const Pc = new V3(2 * Lb / 3, Lb / 3, 0).addScaledVector(u, 0.29 * Lb);
+      const w = VP.clone().sub(C0).normalize(), D = VP.distanceTo(C0);
+      const lu = new V3(0, 1, -1).normalize(), wu = new V3(0, 1, 0).addScaledVector(w, -w.y).normalize();
+      const Ml = new THREE.Matrix4().makeBasis(u, lu, u.clone().cross(lu)), Mw = new THREE.Matrix4().makeBasis(w, wu, w.clone().cross(wu));
+      const R = Mw.multiply(Ml.transpose());
+      const map = p => { const q = p.clone().sub(Pc).applyMatrix4(R).add(C0), t = q.clone().sub(C0).dot(w); q.addScaledVector(w, -t); return VP.clone().add(q.sub(VP).multiplyScalar((D - t) / D)); };
+      return { map, R };
+    };
+    let C0 = new V3(1.3, 1.45, -9.4), out = null, minY = 0;
+    for (let it = 0; it < 3; it++) {
+      const { map, R } = place(C0); out = []; minY = 1e9;
+      for (const t of tris) {
+        const n0 = t[0].n.clone().applyMatrix4(R).normalize(), ps = t.map(v => map(v.p));
+        let n = ps[1].clone().sub(ps[0]).cross(ps[2].clone().sub(ps[0]));
+        if (n.lengthSq() < 1e-14) continue; n.normalize();
+        if (n.dot(n0) < 0) { ps.reverse(); n.negate(); }
+        out.push(ps.map(p => ({ p, n, uv: new THREE.Vector2() })));
+        for (const p of ps) minY = Math.min(minY, p.y);
+      }
+      C0.y += 1.12 - minY;
+    }
+    const sg = soupGeometry(out, false, new V3()); ch.bake(sg, M3, 0, 0, 0);
+    /* the plinth under the middle of the bottom bar, and a pin up into it */
+    const { map } = place(new V3(C0.x, C0.y - (1.12 - minY), C0.z)), mid = map(new V3(Lb / 2, 0, 0));
+    const pM = ch.m({ color: 0xe6e1d7, roughness: 0.62 }), pS = 0.36, PT = 1.02;
+    ch.box(mid.x - pS / 2, 0.025, mid.z - pS / 2, mid.x + pS / 2, PT, mid.z + pS / 2, pM, { collide: false });
+    ch.box(mid.x - pS / 2 + 0.015, 0, mid.z - pS / 2 + 0.015, mid.x + pS / 2 - 0.015, 0.025, mid.z + pS / 2 - 0.015, C.blackP, { collide: false });
+    ch.col(mid.x - pS / 2, 0, mid.z - pS / 2, mid.x + pS / 2, PT, mid.z + pS / 2);
+    contact(ch, mid.x, 0, mid.z, pS + 0.1, pS + 0.1, 0, 0.35);
+    ch.addGeo(rod(new V3(mid.x, PT, mid.z), mid, 0.007), C.steel);
+    ch.bake(new THREE.CylinderGeometry(0.03, 0.034, 0.008, 20), C.steel, mid.x, PT + 0.004, mid.z);
+    const lt = paperTex([{ t: '세 모서리', b: 1, s: 30 }, { t: '도장 강판, 2011', s: 22 }], { w: 320, h: 140, y: 54, lh: 38, seed: 7, bg: '#c9b27e' });
+    ch.bake(RB(0.13, 0.058, 0.004, 0.002), C.brass, mid.x, 0.86, mid.z - pS / 2 - 0.002, { cast: false });
+    sheet(ch, lt, 0.118, 0.05, mid.x, 0.86, mid.z - pS / 2 - 0.005, { ry: Math.PI });
+  }
+
   /* fog thins out in the lobby and closes in down the corridor */
   ch.updaters.push(() => { if (ch.fog) ch.fog.density = lerp(0.008, 0.058, smooth(-2, 6, camera.position.z)); });
 
@@ -6587,6 +6805,9 @@ const AU = {
     else if (name === 'tick') this.burst(this.white, 'highpass', 4000, 0.7, 0.025, 0.001, 0.02);
     else if (name === 'land') this.thump(80, 0.12, 0.12);
     else if (name === 'settle') { this.burst(this.brown, 'lowpass', 240, 0.7, 0.14, 0.45, 1.6); this.tone(98, 90, 0.022, 0.5, 1.5); }
+    else if (name === 'card') { this.tone(2700, 2700, 0.025, 0.002, 0.06, 'square', 0); this.tone(2700, 2700, 0.025, 0.002, 0.06, 'square', 0.1); this.tone(3400, 3400, 0.02, 0.002, 0.12, 'square', 0.2); }
+    else if (name === 'clunk') { this.thump(72, 0.2, 0.16); this.burst(this.white, 'bandpass', 1900, 2, 0.06, 0.001, 0.03); }
+    else if (name === 'swing') { this.burst(this.brown, 'lowpass', 420, 0.7, 0.05, 0.5, 1.6); this.burst(this.white, 'bandpass', 2600, 1.5, 0.006, 0.4, 1.4); }
     else if (name === 'assemble') { this.burst(this.brown, 'bandpass', 150, 0.8, 0.2, 0.9, 3.4); this.burst(this.white, 'bandpass', 700, 3, 0.012, 1.2, 2.8); this.tone(55, 48, 0.035, 1.0, 3.2); }
   }
 };
@@ -6838,7 +7059,7 @@ function updateAnamorph(dt) {
 }
 function updateAnam(a, dt) {
   if (a.kind === 'shards' && a.pieces) {
-    if (a.state === 'wait') { const t = GU.uTime.value; for (const pc of a.pieces) pc.g.scale.setScalar(pc.f0 * (1 + 0.012 * Math.sin(t * 0.45 + pc.ph))); }
+    if (a.state === 'wait') { if (!a.still) { const t = GU.uTime.value; for (const pc of a.pieces) pc.g.scale.setScalar(pc.f0 * (1 + 0.012 * Math.sin(t * 0.45 + pc.ph))); } }
     else if (a.state === 'grow') {
       a.t += dt; let all = true;
       for (const pc of a.pieces) { const k = clamp((a.t - pc.delay) / pc.dur, 0, 1); if (k < 1) all = false; pc.g.scale.setScalar(lerp(pc.fA, 1, k * k * (3 - 2 * k))); }
@@ -6869,6 +7090,8 @@ function updateAnam(a, dt) {
 }
 /* fragments home: fold them into one mesh per material and make them solid */
 function settleShards(a) {
+  /* some fragments become something you can carry: the chapter takes over from here */
+  if (a.onSettle) { for (const pc of a.pieces) { CH.group.remove(pc.g); pc.g.traverse(m => { if (m.geometry) m.geometry.dispose(); }); } a.pieces = null; a.state = 'done'; a.onSettle(); return; }
   const byM = new Map();
   for (const pc of a.pieces) {
     for (const m of pc.g.children) { if (!byM.has(m.material)) byM.set(m.material, []); byM.get(m.material).push(m.geometry.clone().translate(a.V.x, a.V.y, a.V.z)); m.geometry.dispose(); }
