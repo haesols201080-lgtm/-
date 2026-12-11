@@ -3857,7 +3857,7 @@ async function buildCh2Back(ch, M, C, S, EM, md) {
 async function buildCh3() {
   const ch = new Chapter(3);
   ch.title = '1F · 백화점'; ch.sub = '폐점 후. 트리 조명만 켜져 있다.';
-  LOAD.start(29);
+  LOAD.start(31);
   const pMarble = await photo('marbw', 2.4), pStone = await photo('marbw', 3.2), pPaint = await photo('paintw', 2.0);
   const pShut = await photo('shutter', 1.1), pLinen = await photo('linen', 0.3), pWood = await photo('woodfl', 1.7), pCarpet = await photo('carpet', 0.6), pVen = await photo('veneer', 0.5);
   const mVase = await model('ceramic_vase_02'), mPlant = await model('potted_plant_02');
@@ -3959,8 +3959,9 @@ async function buildCh3() {
       if (k === 4) K.smoke(x, y, z + 1.75);
     } }
 
-  /* ---------------------------------------------------------------- shop units around the edges, shuttered for the night */
-  const brands = ['MAISON LUNE', 'AUREL', 'NORDE', 'SEVEN HILL', 'ÉTOILE', 'PALE', 'MONDAY', 'ODEUM', 'LISIÈRE', 'OAK & SALT', 'HALCYON', 'MIRA', 'VERRE', 'SOLÈNE'];
+  /* ---------------------------------------------------------------- shop units around the edges */
+  /* the house shopfront (granite piers, black fascia, a steel shutter): 2F east, and two 1F shops with their own story */
+  const brands = ['AUREL', 'TESSIER', 'BELLWOOD', 'GRISAILLE', 'NORTH & FERN', 'MAREN', 'SOMME', 'HÉLÈNE', 'ATLAS DAWN', 'CALDER ROW'];
   let bi = 0;
   /* front plane at c (z for an 'x' row, x for a 'z' row); s = the way the shop faces; kind: 'shut' | 'half' | 'open' */
   const unit = (ax, a0, a1, c, s, y0, y1, kind = 'shut') => {
@@ -3981,11 +3982,273 @@ async function buildCh3() {
     plate(decalTex([{ t: name, s: 64 }], { col: 'rgba(222,214,196,.92)', w: 1024, h: 128 }), 2.4, 0.3, nx, y0 + sh + (y1 - y0 - sh) / 2, nz, ry, { metal: 0.4, rough: 0.3 });
     return name;
   };
+
+  /* 1F: inside the house frame every brand built its own front, and each was left its own way tonight:
+     a grille down over a shop with its night lights on, stone and glass with the windows still lit,
+     a plain shutter, a hoarding over a refit */
+  const pGlz = await photo('glazed', 0.62), pShut2 = await photo('shutter', 2.8);
+  const FM = {
+    marble: ch.m(pStone ? { ...pStone, color: 0xf3ede4, roughness: 0.26, normalScale: new THREE.Vector2(0.2, 0.2) } : { color: 0xe9e4dc, roughness: 0.3 }),
+    glz: ch.m(pGlz ? { ...pGlz, color: 0xf2eadb, roughness: 0.22 } : { color: 0xece4d4, roughness: 0.3 }),
+    blk: ch.m({ color: 0x1c1b1a, metalness: 0.55, roughness: 0.4 }),
+    oak: ch.m(pWood ? { ...pWood, color: 0xe8d9c0 } : { color: 0xb08a60, roughness: 0.5 }),
+    conc: ch.m(pConc ? { ...pConc, color: 0xc2beb6, roughness: 0.5 } : { color: 0xa9a59e, roughness: 0.6 }),
+    paint: ch.m(pPaint ? { ...pPaint, color: 0xe4e0d7, normalScale: new THREE.Vector2(0.3, 0.3) } : { color: 0xe4e0d7, roughness: 0.85 }, { grime: 0.22, gcol: 0x857f73, floorY: 0 }),
+    board: ch.m(pPaint ? { ...pPaint, color: 0xeeebe5, normalScale: new THREE.Vector2(0.4, 0.4) } : { color: 0xeeebe5, roughness: 0.85 }, { grime: 0.3, gcol: 0x8c867a, floorY: 0 }),
+    carpet: ch.m(pCarpet ? { ...pCarpet, color: 0x5d5a60 } : { color: 0x4a484e, roughness: 0.95 }),
+    navy: ch.m({ color: 0x23262e, roughness: 0.85 }),
+    taupe: ch.m({ color: 0xb6a28b, roughness: 0.85, emissive: new THREE.Color(0xb6a28b), emissiveIntensity: 0.1 }),
+    sage: ch.m({ color: 0xa3ab9a, roughness: 0.85, emissive: new THREE.Color(0xa3ab9a), emissiveIntensity: 0.1 }),
+    slate: ch.m({ color: 0x45464a, roughness: 0.7, emissive: new THREE.Color(0x45464a), emissiveIntensity: 0.1 }),
+    led: ch.m({ color: 0xffffff, emissive: new THREE.Color(1, 0.9, 0.78), emissiveIntensity: 2.4, roughness: 0.5 }),
+    ledLo: ch.m({ color: 0xffffff, emissive: new THREE.Color(1, 0.9, 0.78), emissiveIntensity: 0.9, roughness: 0.5 }),
+    gold: ch.m({ color: 0xc9a86a, metalness: 1, roughness: 0.28 }), galv: ch.m({ color: 0x7d8084, metalness: 0.6, roughness: 0.5 }),
+    coat: ch.m({ color: 0x8e6f52, roughness: 0.95, side: THREE.DoubleSide }),
+    shut: ch.m(pShut2 ? { ...pShut2, color: 0xc8cbcb, metalness: 0.3, roughness: 0.5 } : { color: 0xb8bcbe, metalness: 0.3, roughness: 0.45 }, { grime: 0.35, gcol: 0x5e5d59, floorY: 0 }),
+    tape: ch.m({ color: 0xebe4cc, roughness: 0.4, transparent: true, opacity: 0.55, depthWrite: false }),
+    fabW: ch.m({ color: 0xe8e2d6, roughness: 0.95 }), fabG: ch.m({ color: 0x77736b, roughness: 0.95 }), fabN: ch.m({ color: 0x2d3440, roughness: 0.95 })
+  };
+  /* a shop's own frame: u along the front, z out of the shop (into the mall), y up */
+  const frame = (ax, a0, a1, c, s) => {
+    const len = a1 - a0, mid = (a0 + a1) / 2, ry = ax === 'x' ? (s > 0 ? 0 : Math.PI) : (s > 0 ? Math.PI / 2 : -Math.PI / 2);
+    const g = new THREE.Group(); if (ax === 'x') g.position.set(mid, 0, c); else g.position.set(c, 0, mid); g.rotation.y = ry; g.updateMatrixWorld(true);
+    const W = (u, y, z) => g.localToWorld(new V3(u, y, z));
+    const B = (u0, u1, y0, y1, z0, z1, Mm, o = {}) => { const p = W(u0, y0, z0), q = W(u1, y1, z1); ch.box(Math.min(p.x, q.x), y0, Math.min(p.z, q.z), Math.max(p.x, q.x), y1, Math.max(p.z, q.z), Mm, o); };
+    return { g, len, L: len / 2 - 0.4, W, B, ry, ax };
+  };
+  const sub = (g, x, y, z, ry = 0, s = 1) => { const b = new THREE.Group(); b.position.set(x, y, z); b.rotation.y = ry; b.scale.setScalar(s); g.add(b); return b; };
+  /* a closed shop's room behind its front; cans in the ceiling, the ones in `on` left lit as night lights */
+  const room = (F, D, fl, wl, o = {}) => {
+    const L = F.L, H = 3.1;
+    F.B(-L, L, 0, 0.006, -D, -0.06, fl, { collide: false });
+    F.B(-L - 0.12, -L, 0, H, -D, -0.06, wl); F.B(L, L + 0.12, 0, H, -D, -0.06, wl);
+    F.B(-L - 0.12, L + 0.12, 0, H, -D - 0.12, -D, wl);
+    F.B(-L - 0.12, L + 0.12, H, H + 0.06, -D - 0.12, -0.06, M.ceil, { collide: false });
+    if (o.skirt) { F.B(-L, -L + 0.012, 0, 0.08, -D, -0.06, o.skirt, { collide: false }); F.B(L - 0.012, L, 0, 0.08, -D, -0.06, o.skirt, { collide: false }); F.B(-L, L, 0, 0.08, -D, -D + 0.012, o.skirt, { collide: false }); }
+    let k = 0;
+    for (const z of [-1.0, -D + 1.0]) for (let u = -L + 0.8; u <= L - 0.6; u += 1.5) {
+      const p = F.W(u, H, z), on = (o.on || []).includes(k++);
+      ch.bake(ring, C.steel, p.x, H - 0.008, p.z, { rx: Math.PI, cast: false }); ch.bake(disc, on ? M.down : M.downOff, p.x, H - 0.004, p.z, { cast: false });
+      if (on) { const t = F.W(u, 0.6, -D + 0.2); ch.fixture({ type: 'spot', x: p.x, y: H - 0.03, z: p.z, I: o.I || 5, color: o.col || 0xffe6c8, dist: 7, angle: 0.7, pen: 0.8, dir: t.sub(p) }); }
+    }
+  };
+  /* shop things */
+  const leatherM = [0x6e4528, 0x161514, 0x5c1d22, 0xb58e64, 0x34404c].map(c => ch.m({ color: c, roughness: 0.5 }));
+  const bagP = (g, x, y, z, ry, i, s = 1) => { const b = sub(g, x, y, z, ry, s), Mm = leatherM[i % 5];
+    part(b, RB(0.34, 0.24, 0.13, 0.03), Mm, 0, 0.12, 0); part(b, new THREE.TorusGeometry(0.09, 0.008, 6, 20, Math.PI), Mm, 0, 0.24, 0);
+    part(b, RB(0.3, 0.07, 0.008, 0.003), Mm, 0, 0.19, 0.066); part(b, RB(0.05, 0.02, 0.006, 0.002), C.brass, 0, 0.16, 0.071); };
+  const upG = new THREE.SphereGeometry(1, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.042, 0.068, 0.13), toeG = new THREE.SphereGeometry(1, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.044, 0.04, 0.085);
+  const shoeP = (g, x, y, z, ry, Mm, soleM) => { const b = sub(g, x, y, z, ry);
+    part(b, RB(0.092, 0.022, 0.275, 0.01), soleM || C.blackP, 0, 0.011, 0); part(b, upG, Mm, 0, 0.02, -0.02); part(b, toeG, Mm, 0, 0.02, 0.05); };
+  const pairP = (g, x, y, z, ry, Mm, soleM) => { const b = sub(g, x, y, z, ry); shoeP(b, -0.058, 0, -0.01, 0.06, Mm, soleM); shoeP(b, 0.062, 0, 0.025, -0.1, Mm, soleM); };
+  const boxM = [0xe9e4da, 0x2a2826, 0xb48a5a, 0x7d8a8e].map(c => ch.m({ color: c, roughness: 0.8 }));
+  const specsP = (g, x, y, z, ry, Mm) => { const b = sub(g, x, y, z, ry); for (const sx of [-1, 1]) part(b, new THREE.TorusGeometry(0.022, 0.0028, 5, 16).scale(1.2, 0.85, 1), Mm, sx * 0.031, 0, 0); part(b, new THREE.BoxGeometry(0.014, 0.004, 0.004), Mm, 0, 0.008, 0); };
+  const candleG = lathe([[0, 0], [0.042, 0], [0.044, 0.004], [0.044, 0.09], [0.04, 0.09], [0.04, 0.075], [0, 0.075]], 24);
+  const vaseG = lathe([[0, 0], [0.06, 0], [0.085, 0.06], [0.08, 0.16], [0.04, 0.24], [0.035, 0.3], [0.042, 0.31], [0.03, 0.31], [0.03, 0.28], [0, 0.28]], 24);
+  const glassV = ch.m({ color: 0xf2efe6, roughness: 0.15, transparent: true, opacity: 0.55 });
+  const waxM = ch.m({ color: 0xefe9dc, roughness: 0.7 }), stemM = ch.m({ color: 0x8a7a5c, roughness: 0.9 });
+  const printT = canvasTex(256, 360, (q, w, h) => { q.fillStyle = '#eee9df'; q.fillRect(0, 0, w, h); const r = rng(44);
+    for (let i = 0; i < 5; i++) { q.fillStyle = ['rgba(150,162,140,.55)', 'rgba(196,170,140,.5)', 'rgba(110,120,104,.45)'][i % 3]; q.beginPath(); q.ellipse(w * (0.3 + r() * 0.4), h * (0.25 + r() * 0.5), 30 + r() * 60, 20 + r() * 50, r() * 3, 0, 6.283); q.fill(); }
+    q.fillStyle = 'rgba(60,56,50,.7)'; q.font = '400 13px Pretendard, sans-serif'; q.textAlign = 'center'; q.fillText('PALE  ·  maison', w / 2, h - 22); });
+  ch.disposables.push(printT); const printM = ch.m({ map: printT, roughness: 0.8 });
+
+  /* the fills: what each shop holds */
+  const fillShoes = (F, D) => { const g = F.g, L = F.L, r = rng(31);
+    const pal = [leatherM[0], leatherM[1], ch.m({ color: 0xe9e5dc, roughness: 0.6 }), ch.m({ color: 0x8b6a4a, roughness: 0.75 }), ch.m({ color: 0x2c3540, roughness: 0.7 }), ch.m({ color: 0xc8b9a4, roughness: 0.8 })];
+    const sole = [C.blackP, ch.m({ color: 0xeeeae2, roughness: 0.7 }), ch.m({ color: 0x6b4a32, roughness: 0.6 })];
+    /* back wall: oak boards on hidden brackets, one shoe of each model, a strip of light under each board */
+    for (let k = 0; k < 5; k++) { const y = 0.45 + k * 0.4;
+      part(g, RB(2 * L - 0.5, 0.028, 0.3, 0.004), FM.oak, 0, y, -D + 0.16);
+      part(g, new THREE.BoxGeometry(2 * L - 0.6, 0.005, 0.01), FM.ledLo, 0, y - 0.016, -D + 0.29);
+      for (let u = -L + 0.45; u < L - 0.4; u += 0.34 + r() * 0.14) { if (r() < 0.16) continue; shoeP(g, u, y + 0.014, -D + 0.17, (r() < 0.5 ? 1 : -1) * Math.PI / 2 + (r() - 0.5) * 0.25, pal[Math.floor(r() * 6)], sole[Math.floor(r() * 3)]); } }
+    /* the left wall: shelves on standards */
+    for (let k = 0; k < 4; k++) { const y = 0.5 + k * 0.45;
+      part(g, RB(0.28, 0.025, D - 1.6, 0.004), FM.oak, -L + 0.14, y, -D / 2 - 0.3);
+      for (let z = -D + 1.1; z < -0.9; z += 0.4 + r() * 0.15) if (r() > 0.2) shoeP(g, -L + 0.15, y + 0.013, z, (r() - 0.5) * 0.3, pal[Math.floor(r() * 6)], sole[Math.floor(r() * 3)]); }
+    for (const z of [-D + 0.7, -1.1]) part(g, RB(0.03, 2.1, 0.03, 0.004), C.steel, -L + 0.015, 1.15, z);
+    /* the floor: a long low plinth, a bench, a leaning mirror, a stack of boxes nobody put away */
+    part(g, RB(1.7, 0.36, 0.62, 0.01), FM.oak, 0.3, 0.18, -D / 2 + 0.1);
+    pairP(g, -0.2, 0.36, -D / 2 + 0.1, 0.4, pal[1], sole[0]); pairP(g, 0.45, 0.36, -D / 2 + 0.05, -0.3, pal[2], sole[1]); pairP(g, 0.95, 0.36, -D / 2 + 0.15, 0.9, pal[3], sole[2]);
+    part(g, RB(1.1, 0.4, 0.42, 0.06), leatherM[3], 0.4, 0.2, -1.05);
+    part(g, RB(0.42, 1.2, 0.02, 0.006), C.chrome, L - 0.03, 0.62, -1.6, 0, Math.PI / 2, 0); part(g, RB(0.46, 0.03, 0.05, 0.006), C.steel, L - 0.04, 0.015, -1.6, 0, Math.PI / 2, 0);
+    for (let i = 0; i < 5; i++) part(g, RB(0.2, 0.11, 0.32, 0.004), boxM[i % 4], L - 0.5 + (r() - 0.5) * 0.04, 0.055 + i * 0.112, -D + 0.5, 0, (r() - 0.5) * 0.25, 0);
+    part(g, RB(0.2, 0.11, 0.32, 0.004), boxM[1], L - 0.85, 0.055, -D + 0.75, 0, 0.6, 0);
+  };
+  const fillJewel = (F, D) => { const g = F.g, L = F.L, r = rng(32);
+    /* the stock goes into the safe at close: lit cases, empty trays, bare necks */
+    const neck = lathe([[0, 0], [0.07, 0], [0.07, 0.015], [0.025, 0.03], [0.022, 0.19], [0.05, 0.225], [0.1, 0.245], [0.1, 0.26], [0, 0.265]], 24);
+    for (const u of [-1.3, 0, 1.3]) { if (Math.abs(u) > L - 0.6) continue;
+      part(g, RB(0.96, 1.16, 0.03, 0.004), FM.gold, u, 1.5, -D + 0.015); part(g, RB(0.9, 1.1, 0.03, 0.004), FM.navy, u, 1.5, -D + 0.03);
+      part(g, RB(0.9, 0.012, 0.25, 0.003), FM.gold, u, 1.0, -D + 0.14); part(g, new THREE.BoxGeometry(0.84, 0.006, 0.012), FM.ledLo, u, 2.04, -D + 0.08);
+      part(g, neck, FM.navy, u + 0.18, 1.006, -D + 0.14); }
+    const tray = (b, x, z) => { part(b, RB(0.32, 0.024, 0.22, 0.004), FM.navy, x, 0.012, z); for (let i = 0; i < 4; i++) part(b, new THREE.BoxGeometry(0.26, 0.004, 0.006), C.blackP, x, 0.025, z - 0.075 + i * 0.05); };
+    const vcase = (x, z, ry, len) => { const b = sub(g, x, 0, z, ry);
+      part(b, RB(len, 0.06, 0.52, 0.004), C.blackP, 0, 0.03, 0); part(b, RB(len, 0.78, 0.56, 0.008), FM.blk, 0, 0.45, 0);
+      part(b, RB(len - 0.04, 0.012, 0.52, 0.003), FM.navy, 0, 0.846, 0); part(b, new THREE.BoxGeometry(len - 0.02, 0.2, 0.54), M.glass, 0, 0.95, 0);
+      part(b, new THREE.BoxGeometry(len - 0.06, 0.006, 0.012), FM.ledLo, 0, 1.04, -0.24);
+      for (let x0 = -len / 2 + 0.22; x0 < len / 2 - 0.15; x0 += 0.38) if (r() > 0.3) { const t = sub(b, x0, 0.852, 0.02); tray(t, 0, 0); } };
+    vcase(0, -D + 1.55, 0, 2.0); vcase(-L + 0.5, -D + 2.2, Math.PI / 2, 1.3); vcase(L - 0.5, -D + 2.2, -Math.PI / 2, 1.3);
+    if (mDin) for (const u of [-0.45, 0.45]) { const p = F.W(u, 0, -D + 2.25); placeModel(ch, mDin, p.x, 0, p.z, { ry: F.ry + Math.PI + (u > 0 ? -0.2 : 0.15) }); }
+  };
+  const fillSpecs = (F, D) => { const g = F.g, L = F.L, r = rng(33);
+    const fr = [C.blackP, ch.m({ color: 0x5a3418, roughness: 0.3 }), FM.gold, C.steel, ch.m({ color: 0xd9d2c6, roughness: 0.15, transparent: true, opacity: 0.7 }), ch.m({ color: 0x223b52, roughness: 0.3 })];
+    for (let k = 0; k < 6; k++) { const y = 0.95 + k * 0.2;
+      part(g, RB(2 * L - 0.7, 0.008, 0.06, 0.002), M.glass, 0, y - 0.025, -D + 0.04);
+      for (let u = -L + 0.45; u < L - 0.4; u += 0.15) if (r() > 0.1) specsP(g, u, y, -D + 0.05, 0, fr[Math.floor(r() * 6)]);
+      part(g, RB(0.06, 0.008, D - 1.6, 0.002), M.glass, -L + 0.03, y - 0.025, -D / 2 - 0.3);
+      for (let z = -D + 1.0; z < -1.0; z += 0.15) if (r() > 0.15) specsP(g, -L + 0.04, y, z, Math.PI / 2, fr[Math.floor(r() * 6)]); }
+    part(g, new THREE.BoxGeometry(2 * L - 0.6, 0.006, 0.012), FM.ledLo, 0, 2.2, -D + 0.08);
+    part(g, RB(1.5, 0.74, 0.7, 0.01), FM.oak, 0.3, 0.37, -D / 2);
+    for (let i = 0; i < 2; i++) { const b = sub(g, -0.1 + i * 0.8, 0.74, -D / 2 - 0.15, i ? 0.3 : -0.2);
+      part(b, new THREE.CylinderGeometry(0.06, 0.07, 0.012, 24), C.chrome, 0, 0.006, 0); part(b, new THREE.CylinderGeometry(0.006, 0.006, 0.2, 8), C.chrome, 0, 0.11, 0);
+      part(b, new THREE.CylinderGeometry(0.11, 0.11, 0.008, 32), C.chrome, 0, 0.3, 0, Math.PI / 2 - 0.1, 0, 0); }
+    for (let i = 0; i < 5; i++) specsP(g, 0.3 + i * 0.12 - 0.2, 0.76, -D / 2 + 0.15, 0.1 * (r() - 0.5), fr[i]);
+    part(g, RB(0.4, 2.4, 0.4, 0.01), M.lacq, L - 0.6, 1.2, -1.3); part(g, RB(0.3, 1.5, 0.01, 0.003), C.chrome, L - 0.6, 1.4, -1.095);
+  };
+  /* the shopfronts */
+  /* closed for the night behind frameless glass folding doors: floor bolts down, the pair in the middle locked */
+  const grille = (F, S) => { const L = F.L, H = 3.1, D = 3.7, g = F.g, n = Math.max(4, Math.round(2 * L / 1.05)), gap = 0.006, pw = (2 * L - 0.08 - (n - 1) * gap) / n;
+    room(F, D, S.floor, S.wall, { skirt: S.skirt, on: S.on, I: S.I, col: S.col });
+    part(g, RB(2 * L, 0.07, 0.1, 0.006), C.steel, 0, H - 0.035, 0.02);
+    for (let i = 0; i < n; i++) { const x = -L + 0.04 + pw / 2 + i * (pw + gap);
+      part(g, new THREE.BoxGeometry(pw, H - 0.1, 0.012), M.glass, x, 0.015 + (H - 0.1) / 2, 0.02).castShadow = false;
+      for (const y of [0.05, H - 0.1]) part(g, RB(0.07, 0.035, 0.03, 0.004), C.steel, x - pw / 2 + 0.06, y, 0.02);
+      part(g, new THREE.CylinderGeometry(0.008, 0.008, 0.03, 8), C.steel, x + pw / 2 - 0.06, 0.03, 0.035); }
+    const mi = Math.floor(n / 2), xm = -L + 0.04 + mi * (pw + gap) - gap / 2;
+    for (const sx of [-1, 1]) { part(g, rod(new V3(xm + sx * 0.09, 0.75, 0.075), new V3(xm + sx * 0.09, 1.55, 0.075), 0.012), C.steel);
+      for (const y of [0.8, 1.5]) part(g, rod(new V3(xm + sx * 0.09, y, 0.026), new V3(xm + sx * 0.09, y, 0.075), 0.007), C.steel); }
+    part(g, RB(0.05, 0.035, 0.03, 0.005), C.steel, xm - 0.06, 0.035, 0.045); part(g, RB(0.04, 0.045, 0.018, 0.005), C.brass, xm - 0.06, 0.075, 0.07); part(g, new THREE.TorusGeometry(0.013, 0.0035, 6, 12, Math.PI), C.chrome, xm - 0.06, 0.098, 0.07);
+    F.B(-L, L, 0, H, -0.01, 0.05, null);
+    S.fill(F, D); bakeG(g);
+  };
+  const vitrine = (F, S) => { const L = F.L, H = 3.1, D = 3.7, g = F.g, OW = 2 * L, DW = 1.8, ww = clamp((OW - DW - 1.2) / 2, 0.9, 1.5), pw = (OW - DW - 2 * ww) / 4, z0 = -0.12, z1 = 0.04, wd = 0.7;
+    room(F, D, S.floor, S.wall, {});
+    const u = [-L]; for (const w of [pw, ww, pw, DW, pw, ww, pw]) u.push(u[u.length - 1] + w);
+    for (const k of [0, 2, 4, 6]) F.B(u[k], u[k + 1], 0, H, z0, z1, S.face);
+    for (const k of [1, 5]) { F.B(u[k], u[k + 1], 0, 0.42, z0, z1, S.face); F.B(u[k], u[k + 1], 2.5, H, z0, z1, S.face); }
+    F.B(u[3], u[4], 2.72, H, z0, z1, S.face);
+    part(g, RB(OW, 0.08, 0.02, 0.004), C.blackP, 0, 0.04, z1 + 0.008);
+    /* the windows: lit boxes behind glass */
+    for (const k of [1, 5]) { const a = u[k], b = u[k + 1], m = (a + b) / 2;
+      F.B(a, b, 0, 0.42, z0 - wd, z0, S.inner, { collide: false });
+      F.B(a - 0.04, b + 0.04, 0.42, 2.5, z0 - wd - 0.04, z0 - wd, S.back, { collide: false });
+      F.B(a - 0.04, a, 0.42, 2.5, z0 - wd, z0, S.inner, { collide: false }); F.B(b, b + 0.04, 0.42, 2.5, z0 - wd, z0, S.inner, { collide: false });
+      F.B(a - 0.04, b + 0.04, 2.5, 2.54, z0 - wd - 0.04, z0, S.inner, { collide: false });
+      part(g, new THREE.BoxGeometry(b - a, 2.08, 0.012), M.glass, m, 1.46, -0.03).castShadow = false;
+      part(g, new THREE.BoxGeometry(b - a - 0.06, 0.012, 0.02), FM.led, m, 2.488, z0 - 0.06);
+      /* a light panel in the box's ceiling, its light kept to the box */
+      const lp = F.W(m, 2.47, z0 - wd / 2), zb = new THREE.Box3().setFromPoints([F.W(a, 0.4, z0 - wd - 0.05), F.W(b, 2.55, z0 + 0.02)]), ww2 = b - a - 0.12;
+      ch.fixture({ type: 'rect', x: lp.x, y: lp.y, z: lp.z, w: F.ax === 'x' ? ww2 : wd - 0.2, d: F.ax === 'x' ? wd - 0.2 : ww2, I: 8, color: 0xfff0dc, zone: zb });
+      S.window(g, m, b - a, z0 - wd / 2, k === 1 ? 0 : 1);
+    }
+    /* the doors: chained through the pulls */
+    { const m = (u[3] + u[4]) / 2;
+      for (const sx of [-1, 1]) { part(g, new THREE.BoxGeometry(DW / 2 - 0.05, 2.62, 0.012), M.glass, m + sx * DW / 4, 1.35, -0.05).castShadow = false;
+        part(g, RB(0.04, 2.7, 0.05, 0.004), S.trim, m + sx * (DW / 2 - 0.02), 1.35, -0.05); part(g, RB(0.035, 2.66, 0.045, 0.004), S.trim, m + sx * 0.022, 1.35, -0.05);
+        part(g, rod(new V3(m + sx * 0.1, 0.8, 0.01), new V3(m + sx * 0.1, 1.5, 0.01), 0.013), S.trim);
+        for (const y of [0.86, 1.44]) part(g, rod(new V3(m + sx * 0.1, y, -0.045), new V3(m + sx * 0.1, y, 0.01), 0.008), S.trim); }
+      part(g, RB(DW, 0.05, 0.05, 0.004), S.trim, m, 2.69, -0.05); part(g, RB(DW, 0.03, 0.05, 0.004), S.trim, m, 0.015, -0.05);
+      for (let i = 0; i < 8; i++) { const t = i / 7; part(g, new THREE.TorusGeometry(0.013, 0.0032, 5, 10).scale(1.5, 1, 1), C.steel, m - 0.1 + t * 0.2, 1.16 - Math.sin(t * Math.PI) * 0.035, 0.012, i % 2 ? Math.PI / 2 : 0, 0, 0); }
+      part(g, RB(0.042, 0.05, 0.02, 0.006), C.brass, m + 0.005, 1.085, 0.02); part(g, new THREE.TorusGeometry(0.014, 0.004, 6, 12, Math.PI), C.chrome, m + 0.005, 1.11, 0.02);
+      F.B(u[3], u[4], 0, 2.72, -0.08, -0.02, null);
+      if (S.table) S.table(g, D, L);
+      const e = F.W(L - 0.6, 2.55, -D + 0.04); addExit(ch, e.x, e.y, e.z, F.ry); }
+    bakeG(g);
+  };
+  const hoardT = canvasTex(1536, 768, (q, w, h) => {
+    q.fillStyle = '#d6cec1'; q.fillRect(0, 0, w, h); const r = rng(77);
+    /* a knitted throw, close up: soft folds as shaded bands, a fine stitch over them */
+    for (let i = 0; i < 26; i++) { const y0 = h * (r() * 1.2 - 0.1), a = (r() - 0.5) * 0.5, th = 40 + r() * 140, lt = r() < 0.5;
+      const gr = q.createLinearGradient(0, y0 - th, 0, y0 + th); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, lt ? `rgba(255,250,240,${0.14 + r() * 0.16})` : `rgba(80,70,60,${0.1 + r() * 0.14})`); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      q.save(); q.translate(w / 2, y0); q.rotate(a); q.translate(-w / 2, -y0); q.fillStyle = gr; q.fillRect(-w, y0 - th, 3 * w, 2 * th); q.restore(); }
+    q.strokeStyle = 'rgba(60,50,40,.09)'; q.lineWidth = 2; for (let y = 0; y < h; y += 9) for (let x = (y / 9 % 2) * 6; x < w * 0.64; x += 12) { q.beginPath(); q.moveTo(x, y); q.lineTo(x + 3, y + 6); q.lineTo(x + 6, y); q.stroke(); }
+    q.fillStyle = 'rgba(246,243,237,.96)'; q.fillRect(w * 0.64, 0, w * 0.36, h);
+    q.fillStyle = '#2a2622'; q.textAlign = 'left';
+    q.font = '600 76px Pretendard, sans-serif'; q.fillText('LISIÈRE', w * 0.68, h * 0.3);
+    q.font = '400 30px Pretendard, sans-serif'; q.fillText('2027. 2   OPEN', w * 0.68, h * 0.38);
+    q.font = '500 31px Pretendard, sans-serif'; q.fillText('새 단장을 마치고', w * 0.68, h * 0.56); q.fillText('2월에 다시 찾아뵙겠습니다.', w * 0.68, h * 0.62);
+    q.font = '400 21px Pretendard, sans-serif'; q.fillStyle = '#6d665d'; q.fillText('공사 기간 중 이용에 불편을 드려 죄송합니다.', w * 0.68, h * 0.87);
+  });
+  ch.disposables.push(hoardT);
+  const dustT = canvasTex(256, 128, (q, w, h) => { q.clearRect(0, 0, w, h); const r = rng(78);
+    for (let i = 0; i < 60; i++) { const x = r() * w, y = h * (0.1 + r() * 0.5), rr = 10 + r() * 40, gr = q.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, `rgba(235,232,225,${0.05 + r() * 0.08})`); gr.addColorStop(1, 'rgba(235,232,225,0)'); q.fillStyle = gr; q.fillRect(0, 0, w, h); }
+    for (let i = 0; i < 26; i++) { q.strokeStyle = `rgba(230,226,218,${0.08 + r() * 0.1})`; q.lineWidth = 1 + r() * 2; q.beginPath(); const x = r() * w; q.moveTo(x, 0); q.lineTo(x + (r() - 0.5) * 40, h * (0.3 + r() * 0.7)); q.stroke(); } });
+  ch.disposables.push(dustT);
+  const hoard = (F, S) => { const L = F.L, H = 3.1, g = F.g;
+    F.B(-L, L, 0, H, -0.08, 0.04, FM.board, { skirt: M.base });
+    for (let u = -L + 1.2; u < L - 0.3; u += 1.2) part(g, new THREE.BoxGeometry(0.004, H - 0.04, 0.002), C.blackP, u, H / 2, 0.041);
+    part(g, RB(2 * L, 0.04, 0.05, 0.004), C.blackP, 0, H - 0.02, 0.04);
+    const gw = 2 * L - 1.7, gh = Math.min(2.3, gw / 2);
+    part(g, new THREE.PlaneGeometry(gw, gh), ch.m({ map: hoardT, roughness: 0.6 }), -L + 0.25 + gw / 2, 0.35 + gh / 2, 0.043);
+    const du = L - 0.78;
+    part(g, RB(0.94, 2.14, 0.03, 0.004), C.steel, du, 1.07, 0.045); part(g, RB(0.88, 2.1, 0.03, 0.004), FM.board, du, 1.05, 0.052);
+    part(g, rod(new V3(du - 0.33, 1.02, 0.08), new V3(du - 0.2, 1.02, 0.08), 0.009), C.steel); part(g, new THREE.CylinderGeometry(0.025, 0.025, 0.012, 16), C.steel, du - 0.33, 1.02, 0.072, Math.PI / 2, 0, 0);
+    const st = F.W(du, 1.7, 0.069); sheet(ch, paperTex([{ t: '공사 관계자 외', b: 1, s: 34 }, { t: '출입을 금합니다', b: 1, s: 34 }], { w: 400, h: 220, size: 34, lh: 52, y: 80, seed: 79, bg: '#f2d64b' }), 0.3, 0.165, st.x, st.y, st.z, { ry: F.ry });
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) part(g, new THREE.CylinderGeometry(0.006, 0.006, 0.004, 8), C.blackP, sx * 1.05 + sy * 0.004, 3.85 + sy * 0.09, 0.064, Math.PI / 2, 0, 0);
+    const dp = F.W(0, 0.004, 0.42); ch.mesh(new THREE.PlaneGeometry(2 * L - 0.4, 0.8).rotateX(-Math.PI / 2), ch.m({ map: dustT, transparent: true, depthWrite: false, roughness: 0.95 }), dp.x, dp.y, dp.z, { ry: F.ry, cast: false });
+    bakeG(g);
+  };
+  const shutter = (F, S) => { const L = F.L, H = 3.1, g = F.g;
+    const gg = new THREE.PlaneGeometry(2 * L, H), uv = gg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 2 * L, uv.getY(i) * H);
+    const sp = F.W(0, H / 2, 0.03); ch.mesh(gg, FM.shut, sp.x, sp.y, sp.z, { ry: F.ry, cast: false });
+    F.B(-L, L, 0, H, -0.1, 0.02, M.base);
+    part(g, RB(2 * L, 0.07, 0.06, 0.008), C.steel, 0, 0.035, 0.035);
+    for (const sx of [-1, 1]) part(g, RB(0.06, H, 0.1, 0.004), C.steel, sx * (L - 0.03), H / 2, 0.03);
+    for (const sx of [-0.35, 0.35]) { part(g, RB(0.07, 0.05, 0.03, 0.005), C.steel, sx * L, 0.07, 0.075); part(g, new THREE.TorusGeometry(0.018, 0.004, 6, 14, Math.PI), C.chrome, sx * L, 0.115, 0.085); part(g, RB(0.045, 0.04, 0.02, 0.005), C.brass, sx * L, 0.1, 0.09); }
+    if (S.notice) { const p = F.W(L * 0.35, 1.55, 0.034); sheet(ch, paperTex(S.notice, { w: 420, h: 594, size: 24, lh: 40, y: 110, seed: 80, bg: '#f6f5f1' }), 0.21, 0.297, p.x, p.y, p.z, { ry: F.ry });
+      for (const [du, dv] of [[-0.1, 0.14], [0.1, 0.14], [-0.1, -0.14], [0.1, -0.14]]) part(g, new THREE.BoxGeometry(0.05, 0.018, 0.001), FM.tape, L * 0.35 + du, 1.55 + dv, 0.0355, 0, 0, du * dv > 0 ? 0.6 : -0.6); }
+    bakeG(g);
+  };
+  const shop1 = (ax, a0, a1, c, s, S) => {
+    const F = frame(ax, a0, a1, c, s), L = F.L, H = 3.1;
+    F.B(-F.len / 2, -L, 0, C1, -0.06, 0.06, M.gran); F.B(L, F.len / 2, 0, C1, -0.06, 0.06, M.gran);
+    F.B(-L, L, H, C1, -0.06, 0.06, M.fascia);
+    if (S.sign) { const sg = S.sign, p = F.W(0, H + (C1 - H) / 2, 0.065);
+      plate(decalTex([{ t: S.name, s: sg.s || 64, b: sg.b }], { col: sg.col, w: 1024, h: 128 }), sg.w || 2.4, (sg.w || 2.4) / 8, p.x, p.y, p.z, F.ry, { metal: sg.metal ?? 0.4, rough: sg.rough ?? 0.3, glow: sg.glow }); }
+    ({ grille, vitrine, hoard, shutter })[S.kind](F, S);
+  };
+  /* what is in the windows */
+  const moonM = ch.m({ color: 0xf1e4c8, roughness: 0.6, emissive: new THREE.Color(0xf1e4c8), emissiveIntensity: 0.45 });
+  const winLune = (g, m, w, z, i) => { const b = sub(g, m, 0.42, z);
+    part(b, new THREE.CylinderGeometry(i ? 0.3 : 0.5, i ? 0.3 : 0.5, 0.025, 64), moonM, i ? 0.3 : -0.15, i ? 1.35 : 1.15, -0.31, Math.PI / 2, 0, 0);
+    if (!i) { part(b, RB(0.42, 0.66, 0.36, 0.004), FM.marble, -0.15, 0.33, 0); part(b, RB(0.34, 0.3, 0.3, 0.004), FM.marble, 0.3, 0.15, 0.06); bagP(b, -0.15, 0.66, 0, 0.25, 0, 1.1); bagP(b, 0.3, 0.3, 0.06, -0.4, 3, 0.75); }
+    else { part(b, RB(0.6, 0.12, 0.36, 0.004), FM.marble, -0.1, 0.06, 0.02); part(b, RB(0.3, 0.42, 0.3, 0.004), FM.marble, 0.38, 0.21, -0.02); pairP(b, -0.12, 0.12, 0.02, 0.5, leatherM[1]); bagP(b, 0.38, 0.42, -0.02, -0.3, 2, 0.8); part(b, RB(0.2, 0.11, 0.32, 0.004), boxM[0], -0.42, 0.175, 0.05, 0, -0.3, 0); } };
+  const winPale = (g, m, w, z, i) => { const b = sub(g, m, 0.42, z), r = rng(40 + i);
+    if (!i) { part(b, RB(0.5, 0.22, 0.35, 0.004), FM.oak, -0.15, 0.11, 0); part(b, RB(0.3, 0.38, 0.3, 0.004), FM.oak, 0.28, 0.19, 0.02);
+      for (const [x, y, s2] of [[-0.25, 0.22, 1], [-0.08, 0.22, 0.8], [0.28, 0.38, 1.2], [0.05, 0, 0.9]]) { part(b, candleG, glassV, x, y, 0, 0, 0, 0); part(b, new THREE.CylinderGeometry(0.04, 0.04, 0.065 * s2, 20), waxM, x, y + 0.033 * s2, 0); } }
+    else { part(b, vaseG, ch.m({ color: 0xd8d0c0, roughness: 0.6 }), -0.1, 0, 0); for (let k = 0; k < 11; k++) { const a = r() * 6.28, l = 0.6 + r() * 0.6, t = new V3(-0.1 + Math.cos(a) * 0.25 * r(), 0.26 + l, Math.sin(a) * 0.1); part(b, rod(new V3(-0.1, 0.26, 0), t, 0.0035, 5), stemM); for (let q = 0; q < 3; q++) part(b, new THREE.SphereGeometry(0.012 + r() * 0.01, 6, 5), stemM, t.x + (r() - 0.5) * 0.04, t.y - q * 0.05, t.z); }
+      part(b, RB(0.42, 0.56, 0.02, 0.004), FM.oak, 0.25, 1.15, -0.32); part(b, new THREE.PlaneGeometry(0.34, 0.48), printM, 0.25, 1.15, -0.308);
+      part(b, lathe([[0, 0], [0.035, 0], [0.035, 0.12], [0.012, 0.14], [0, 0.14]], 18), glassV, 0.25, 0, 0.05); for (let k = 0; k < 6; k++) part(b, rod(new V3(0.25, 0.12, 0.05), new V3(0.25 + (r() - 0.5) * 0.12, 0.38, 0.05 + (r() - 0.5) * 0.08), 0.0018, 4), C.blackP); } };
+  const winOdeum = (g, m, w, z, i) => { const b = sub(g, m, 0.42, z);
+    if (!i) { part(b, new THREE.CylinderGeometry(0.16, 0.17, 0.02, 32), C.blackP, -0.42, 0.01, -0.05); part(b, new THREE.CylinderGeometry(0.01, 0.01, 1.62, 10), C.blackP, -0.42, 0.82, -0.05);
+      const G = garmentGeo('coat', 1.02, 61); part(b, G.cloth, FM.coat, -0.42, 1.64, -0.05, 0, Math.PI / 2 + 0.25, 0); part(b, G.hanger, C.blackP, -0.42, 1.64, -0.05, 0, Math.PI / 2 + 0.25, 0);
+      part(b, RB(0.5, 0.3, 0.4, 0.004), C.blackP, 0.25, 0.15, 0); const bc = sub(b, 0.25, 0.3, 0, 0.15, 1); part(bc, RB(0.44, 0.31, 0.1, 0.02), leatherM[0], 0, 0.155, 0); part(bc, new THREE.TorusGeometry(0.06, 0.009, 6, 16, Math.PI), leatherM[0], 0, 0.31, 0); part(bc, RB(0.04, 0.018, 0.008, 0.002), C.brass, -0.12, 0.27, 0.053); part(bc, RB(0.04, 0.018, 0.008, 0.002), C.brass, 0.12, 0.27, 0.053);
+      for (let k = 0; k < 3; k++) part(b, foldGeo(0.34, 0.05, 0.26, 50 + k), [FM.fabG, FM.fabN, FM.fabW][k], 0.15, 0.025 + k * 0.055, 0.17, 0, 0.05 * (k - 1), 0); }
+    else { part(b, RB(0.7, 0.1, 0.4, 0.004), C.blackP, 0, 0.05, 0); pairP(b, -0.12, 0.1, 0, -0.4, leatherM[0], leatherM[1]); pairP(b, 0.22, 0.1, 0.04, 0.3, leatherM[1]); } };
+  const tblDark = (Mm, bags) => (g, D, L) => { part(g, RB(1.4, 0.74, 0.7, 0.01), Mm, 0, 0.37, -D / 2 - 0.2); for (let i = 0; i < bags; i++) bagP(g, -0.45 + i * 0.45, 0.74, -D / 2 - 0.2, 0.2 * (i - 1), i + 1, 0.9);
+    for (const sx of [-1, 1]) for (let k = 0; k < 3; k++) part(g, RB(0.3, 0.025, 1.6, 0.004), Mm, sx * (L - 0.15), 0.9 + k * 0.5, -D / 2 - 0.4); };
+  const SHOP = {
+    '-10.6:-15': { kind: 'vitrine', name: 'MAISON LUNE', face: FM.marble, inner: FM.marble, back: FM.taupe, trim: C.brass, floor: M.gran, wall: FM.paint, window: winLune, table: tblDark(FM.oak, 3), sign: { col: 'rgba(214,186,132,.95)', metal: 0.9, rough: 0.25 } },
+    '-10.6:1.8': { kind: 'grille', name: 'NORDE', floor: FM.oak, wall: FM.paint, skirt: M.base, fill: fillShoes, on: [1, 5], I: 5, sign: { col: 'rgba(246,242,234,.95)', glow: 0.45, b: 1, s: 58, w: 2.0 } },
+    '-10.6:8.2': { kind: 'shutter', name: 'SEVEN HILL', sign: { col: 'rgba(206,200,188,.9)', s: 56 } },
+    '10.6:-15': { kind: 'hoard', name: 'LISIÈRE' },
+    '10.6:-7.6': { kind: 'grille', name: 'ÉTOILE', floor: FM.carpet, wall: FM.navy, skirt: FM.gold, fill: fillJewel, on: [4], I: 3.5, col: 0xfff4e8, sign: { col: 'rgba(214,186,132,.95)', metal: 0.9, glow: 0.18, s: 60 } },
+    '10.6:1.8': { kind: 'vitrine', name: 'PALE', face: FM.glz, inner: FM.oak, back: FM.sage, trim: C.steel, floor: FM.conc, wall: FM.paint, window: winPale, table: tblDark(FM.oak, 0), sign: { col: 'rgba(244,238,226,.95)', glow: 0.35, s: 74, w: 1.6 } },
+    '10.6:8.2': { kind: 'shutter', name: 'MONDAY', sign: { col: 'rgba(180,182,184,.9)', s: 60, b: 1, w: 2.0 },
+      notice: [{ t: '휴점 안내', b: 1, s: 34 }, '', '매장 리뉴얼 공사로', '아래 기간 동안 휴점합니다.', '', { t: '12월 7일 (월) – 12월 20일 (일)', b: 1 }, '', '이용에 불편을 드려 죄송합니다.', '', { t: 'MONDAY', s: 20 }] },
+    '15.4:-9.4': { kind: 'vitrine', name: 'ODEUM', face: FM.blk, inner: C.blackP, back: FM.slate, trim: C.blackP, floor: FM.conc, wall: FM.navy, window: winOdeum, table: tblDark(C.blackP, 2), sign: { col: 'rgba(250,248,244,.95)', glow: 0.6, b: 1, s: 52, w: 2.0 } },
+    '-15.4:-9.4': { kind: 'grille', name: 'VERRE', floor: FM.conc, wall: M.lacq, skirt: C.steel, fill: fillSpecs, on: [6], I: 4, sign: { col: 'rgba(200,202,204,.92)', metal: 0.7, s: 62 } },
+    '-15.4:2': { kind: 'shutter', name: 'OAK & SALT', sign: { col: 'rgba(222,214,196,.88)', s: 56 } }
+  };
   for (const [y0, y1] of [[0, C1], [F2, C2]]) {
     const up = y0 > 0;
     for (const [c, s] of [[-10.6, 1], [10.6, -1]]) {
       const segs = up ? [[-7.6, -1.8], [1.8, 7.6], [8.2, 15]] : [[-15, -8.2], [-7.6, -1.8], [1.8, 7.6], [8.2, 15]];
-      for (const [a0, a1] of segs) unit('x', a0, a1, c, s, y0, y1, (!up && c < 0 && a0 === -7.6) ? 'open' : 'shut');
+      for (const [a0, a1] of segs) {
+        if (up) unit('x', a0, a1, c, s, y0, y1, 'shut');
+        else if (c < 0 && a0 === -7.6) unit('x', a0, a1, c, s, y0, y1, 'open');
+        else shop1('x', a0, a1, c, s, SHOP[`${c}:${a0}`]);
+      }
       /* the gaps between units, and the wall in the middle of each row */
       if (!up) ch.box(-8.2, y0, c - 0.06, -7.6, y1, c + 0.06, M.gran);
       ch.box(7.6, y0, c - 0.06, 8.2, y1, c + 0.06, M.gran);
@@ -3993,11 +4256,12 @@ async function buildCh3() {
       /* 2F west is open floor, so the first shop on each side needs its own side wall */
       if (up) ch.box(-7.8, y0, Math.min(c, c - s * 4.4), -7.6, y1, Math.max(c, c - s * 4.4), M.wall, { skirt: M.base });
     }
-    unit('z', -9.4, -2, 15.4, -1, y0, y1); unit('z', 2, 9.4, 15.4, -1, y0, y1, up ? 'shut' : 'half');
+    if (up) { unit('z', -9.4, -2, 15.4, -1, y0, y1); unit('z', 2, 9.4, 15.4, -1, y0, y1); }
+    else { shop1('z', -9.4, -2, 15.4, -1, SHOP['15.4:-9.4']); unit('z', 2, 9.4, 15.4, -1, y0, y1, 'half'); }
     ch.box(15.34, y0, -2, 15.46, y1, 2, M.wall, { skirt: M.base });
     for (const sz of [-1, 1]) ch.box(15.0, y0, sz < 0 ? -10.66 : 9.4, 15.46, y1, sz < 0 ? -9.4 : 10.66, M.gran);
     if (!up) {
-      unit('z', -9.4, -2, -15.4, 1, y0, y1); unit('z', 2, 9.4, -15.4, 1, y0, y1);
+      shop1('z', -9.4, -2, -15.4, 1, SHOP['-15.4:-9.4']); shop1('z', 2, 9.4, -15.4, 1, SHOP['-15.4:2']);
       ch.box(-15.46, y0, -2, -15.34, y1, 2, M.wall, { skirt: M.base });
       for (const sz of [-1, 1]) ch.box(-15.46, y0, sz < 0 ? -10.66 : 9.4, -15.0, y1, sz < 0 ? -9.4 : 10.66, M.gran);
     }
@@ -4142,31 +4406,174 @@ async function buildCh3() {
     ch.addGeo(rod(new V3(4.6, 10.42, z - 0.85), new V3(4.6, 10.42, z + 0.85), 0.015), C.steel); ch.addGeo(rod(new V3(4.6, 10.42, z), new V3(4.6, SY, z), 0.003), C.steel);
   }
 
-  /* ---------------------------------------------------------------- 1F: cosmetics counters, half of them already under sheets */
-  const counter = (x, z, ry, covered, seed) => {
-    const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; g.updateMatrixWorld(true); const r = rng(seed);
-    part(g, RB(3.0, 0.9, 1.0, 0.02), M.lacq, 0, 0.45, 0.3);
-    part(g, RB(3.04, 0.04, 1.04, 0.01), M.lacqB, 0, 0.92, 0.3);
-    part(g, RB(2.6, 2.3, 0.35, 0.02), M.lacqB, 0, 1.15, -1.0);
-    if (covered) {
-      part(g, drapeGeo(3.04, 0.94, 1.04, seed * 13, { reach: 0.98 }), M.sheet, 0, 0, 0.3);
-      part(g, drapeGeo(2.62, 2.32, 0.37, seed * 13 + 5, { reach: 2.3, step: 0.05 }), M.sheet, 0, 0, -1.0);
-    } else {
-      part(g, new THREE.BoxGeometry(2.9, 0.22, 0.9), M.glass, 0, 1.05, 0.3);
-      const bot = [ch.m({ color: 0xd9a6a0, roughness: 0.1, transparent: true, opacity: 0.85 }), ch.m({ color: 0x2a2a2a, roughness: 0.2, metalness: 0.6 }), ch.m({ color: 0xe9dcc4, roughness: 0.15 })];
-      for (let i = 0; i < 18; i++) { const hh = 0.08 + r() * 0.08; part(g, new THREE.CylinderGeometry(0.025, 0.028, hh, 16), bot[i % 3], -1.3 + (i % 9) * 0.32, 0.94 + hh / 2, 0.05 + Math.floor(i / 9) * 0.4); }
-      for (let i = 0; i < 3; i++) part(g, new THREE.CylinderGeometry(0.12, 0.12, 0.008, 32).rotateX(Math.PI / 2), C.chrome, -0.9 + i * 0.9, 1.75, -0.82);
-      for (let k = 0; k < 3; k++) { part(g, RB(2.5, 0.02, 0.18, 0.005), M.glass, 0, 0.58 + k * 0.42, -0.74); for (let i = 0; i < 9; i++) part(g, RB(0.06, 0.12, 0.06, 0.01), bot[(i + k) % 3], -1.1 + i * 0.27, 0.65 + k * 0.42, -0.76); }
-      const t = decalTex([{ t: brands[(seed * 5) % brands.length], s: 70 }], { col: 'rgba(236,230,218,.95)', w: 1024, h: 160 }); ch.disposables.push(t);
-      part(g, new THREE.PlaneGeometry(1.8, 0.28), ch.m({ map: t, transparent: true, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: 0.6, roughness: 0.3 }), 0, 2.1, -0.82);
-      const lp = new V3(0, 1.7, 0.2).applyMatrix4(g.matrixWorld);
-      ch.fixture({ type: 'point', x: lp.x, y: lp.y, z: lp.z, I: 1.6, color: 0xfff1e0, dist: 3.5 });
-    }
-    bakeG(g);
-    lcol(g, -1.55, 0, -0.2, 1.55, 1.0, 0.82); lcol(g, -1.32, 0, -1.2, 1.32, 2.3, -0.8);
+  /* ---------------------------------------------------------------- 1F: cosmetics. Every brand's counter is its own design; at close some were sheeted, some not */
+  const lacqP = ch.m({ color: 0xe9d5cf, roughness: 0.2 }), plW = ch.m({ color: 0xf2efe9, roughness: 0.35 });
+  const glassC = ch.m({ color: 0xf4f1ea, roughness: 0.05, transparent: true, opacity: 0.32 });
+  const amber = ch.m({ color: 0x7a3e10, roughness: 0.08, transparent: true, opacity: 0.88 }), ceramic = ch.m({ color: 0xe6e1d6, roughness: 0.55 });
+  const frost = ch.m({ color: 0xf1eee8, roughness: 0.35, transparent: true, opacity: 0.92 }), blush = ch.m({ color: 0xe7b9b0, roughness: 0.12, transparent: true, opacity: 0.85 });
+  const clear = ch.m({ color: 0xe9f0ee, roughness: 0.04, transparent: true, opacity: 0.4 }), juice = ch.m({ color: 0xd9b46a, roughness: 0.1, transparent: true, opacity: 0.75 });
+  const seatW = ch.m({ color: 0xe9e5de, roughness: 0.5 }), seatB = ch.m({ color: 0x1b1a19, roughness: 0.45 });
+  const bottleG = lathe([[0, 0], [0.026, 0], [0.028, 0.006], [0.028, 0.095], [0.01, 0.108], [0.01, 0.118], [0, 0.118]], 16), capG = new THREE.CylinderGeometry(0.012, 0.012, 0.03, 12);
+  const jarG = lathe([[0, 0], [0.034, 0], [0.036, 0.005], [0.036, 0.045], [0.03, 0.05], [0, 0.05]], 18), lidG = new THREE.CylinderGeometry(0.036, 0.036, 0.016, 18);
+  const lipG = new THREE.CylinderGeometry(0.0105, 0.0105, 0.075, 10), compG = new THREE.CylinderGeometry(0.038, 0.038, 0.012, 20), perfG = RB(0.065, 0.085, 0.035, 0.008), pcapG = RB(0.03, 0.028, 0.03, 0.006);
+  /* one product, of a brand's set: glass body, cap */
+  const prod = (g, x, y, z, k, set, r) => {
+    const v = k % 4, ry = (r() - 0.5) * 0.4;
+    if (v === 0) { part(g, bottleG, set.glass, x, y, z); part(g, capG, set.cap, x, y + 0.133, z); }
+    else if (v === 1) { part(g, jarG, set.body, x, y, z); part(g, lidG, set.cap, x, y + 0.058, z); }
+    else if (v === 2) { part(g, perfG, set.glass, x, y + 0.0425, z, 0, ry, 0); part(g, pcapG, set.cap, x, y + 0.099, z, 0, ry, 0); }
+    else { part(g, lipG, set.cap, x, y + 0.0375, z); part(g, new THREE.CylinderGeometry(0.009, 0.0105, 0.018, 10), set.tint || blush, x, y + 0.084, z); }
   };
-  counter(-11, -7.6, 0, true, 1); counter(-11, 7.6, Math.PI, false, 2); counter(11, -7.6, 0, false, 3); counter(11, 7.6, Math.PI, true, 4);
-  counter(-11.4, 0, Math.PI / 2, false, 5); counter(11.4, 0, -Math.PI / 2, true, 6); counter(4.6, 7.8, Math.PI, true, 7); counter(-4.4, 7.8, Math.PI, true, 8);
+  const stoolP = (g, x, z, ry, seatM) => { const b = sub(g, x, 0, z, ry);
+    part(b, lathe([[0, 0], [0.2, 0], [0.2, 0.01], [0.04, 0.03], [0, 0.03]], 32), C.chrome);
+    part(b, new THREE.CylinderGeometry(0.021, 0.021, 0.6, 12), C.chrome, 0, 0.33, 0);
+    part(b, new THREE.TorusGeometry(0.16, 0.008, 6, 28), C.chrome, 0, 0.3, 0, Math.PI / 2, 0, 0);
+    for (let i = 0; i < 3; i++) { const a = i * 2.094; part(b, rod(new V3(0, 0.3, 0), new V3(Math.cos(a) * 0.16, 0.3, Math.sin(a) * 0.16), 0.006), C.chrome); }
+    part(b, lathe([[0, 0], [0.17, 0], [0.185, 0.015], [0.185, 0.055], [0.165, 0.072], [0, 0.076]], 32), seatM, 0, 0.62, 0); };
+  const mirrorP = (g, x, y, z, ry) => { const b = sub(g, x, y, z, ry);
+    part(b, new THREE.CylinderGeometry(0.06, 0.07, 0.012, 24), C.chrome, 0, 0.006, 0); part(b, new THREE.CylinderGeometry(0.006, 0.006, 0.16, 8), C.chrome, 0, 0.09, 0);
+    part(b, new THREE.CylinderGeometry(0.1, 0.1, 0.008, 32), C.chrome, 0, 0.26, 0, Math.PI / 2 - 0.12, 0, 0); };
+  /* a campaign light box: a product still life, not a face */
+  const posterT = (seed, c0, c1, bc, cap, name, line) => canvasTex(512, 704, (q, w, h) => {
+    const r = rng(seed), gr = q.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, c0); gr.addColorStop(1, c1); q.fillStyle = gr; q.fillRect(0, 0, w, h);
+    const rg = q.createRadialGradient(w * 0.42, h * 0.38, 10, w * 0.42, h * 0.38, w * 0.7); rg.addColorStop(0, 'rgba(255,255,255,.4)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = rg; q.fillRect(0, 0, w, h);
+    q.fillStyle = 'rgba(0,0,0,.07)'; q.fillRect(0, h * 0.66, w, h * 0.34);
+    const bw = w * (0.2 + r() * 0.08), bh = h * (0.26 + r() * 0.06), bx = w * 0.5 - bw / 2, by = h * 0.66 - bh;
+    q.fillStyle = 'rgba(0,0,0,.2)'; q.beginPath(); q.ellipse(w * 0.5 + bw * 0.4, h * 0.664, bw * 0.8, bh * 0.05, 0, 0, 6.283); q.fill();
+    const bg = q.createLinearGradient(bx, 0, bx + bw, 0); bg.addColorStop(0, bc[0]); bg.addColorStop(0.35, bc[1]); bg.addColorStop(1, bc[0]); q.fillStyle = bg; q.beginPath(); q.roundRect(bx, by, bw, bh, bw * 0.1); q.fill();
+    q.fillStyle = cap; q.beginPath(); q.roundRect(w * 0.5 - bw * 0.2, by - bh * 0.2, bw * 0.4, bh * 0.21, 5); q.fill();
+    q.fillStyle = 'rgba(255,255,255,.35)'; q.fillRect(bx + bw * 0.16, by + bh * 0.08, bw * 0.06, bh * 0.82);
+    q.fillStyle = 'rgba(40,34,30,.55)'; q.textAlign = 'center'; q.font = '500 15px Pretendard, sans-serif'; q.fillText(name, w * 0.5, by + bh * 0.55);
+    q.fillStyle = 'rgba(30,26,22,.88)'; q.font = '600 40px Pretendard, sans-serif'; q.fillText(name, w / 2, h * 0.84);
+    q.font = '400 21px Pretendard, sans-serif'; q.fillText(line, w / 2, h * 0.9); });
+  const logo = (g, name, col, w, y, z, glow) => { const t = decalTex([{ t: name, s: 70 }], { col, w: 1024, h: 160 }); ch.disposables.push(t);
+    part(g, new THREE.PlaneGeometry(w, w * 0.156), ch.m({ map: t, transparent: true, roughness: 0.3, ...(glow ? { emissiveMap: t, emissive: 0xffffff, emissiveIntensity: glow } : {}) }), 0, y, z); };
+  /* kind: 'white' | 'black' | 'wood' | 'round'; cov: 0 open, 1 the counter sheeted, 2 the back unit too */
+  const cosm = (kind, x, z, ry, cov, seed, name, o = {}) => {
+    const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; g.updateMatrixWorld(true); const r = rng(seed);
+    let fw = 0, fh = 0, fd = 0, fz = 0.32, bw = 0, bh = 0, bd = 0, bz = -1.0;
+    if (kind === 'white') {
+      const body = o.blush ? lacqP : M.lacq, set = o.blush ? { glass: blush, body: plW, cap: plW } : { glass: frost, body: frost, cap: FM.gold };
+      fw = 2.8; fh = 0.9; fd = 0.9; bw = 2.6; bh = 2.4; bd = 0.42;
+      part(g, RB(fw - 0.12, 0.08, fd - 0.12, 0.01), M.base, 0, 0.04, fz);
+      part(g, RB(fw, fh - 0.105, fd, 0.045), body, 0, 0.08 + (fh - 0.105) / 2, fz);
+      part(g, RB(fw + 0.02, 0.025, fd + 0.02, 0.01), plW, 0, fh - 0.0125, fz);
+      part(g, RB(bw, bh, bd, 0.03), body, 0, bh / 2, bz);
+      if (cov < 2) {
+        const pt = posterT(seed, o.blush ? '#f1d9d2' : '#e9e6e0', o.blush ? '#d9b0a6' : '#c9c3b8', o.blush ? ['#c98f86', '#f3d0c8'] : ['#d8d4cc', '#ffffff'], o.blush ? '#f6f2ec' : '#c9a86a', name, o.line || '');
+        ch.disposables.push(pt);
+        part(g, RB(1.0, 1.36, 0.04, 0.01), plW, 0, 1.42, bz + bd / 2 + 0.01);
+        part(g, new THREE.PlaneGeometry(0.92, 1.27), ch.m({ map: pt, roughness: 0.3, ...(o.lit ? { emissiveMap: pt, emissive: 0xffffff, emissiveIntensity: 0.5 } : {}) }), 0, 1.42, bz + bd / 2 + 0.031);
+        for (const sx of [-1, 1]) for (let k = 0; k < 3; k++) { const y = 0.95 + k * 0.4, cx = sx * 0.88;
+          part(g, RB(0.62, 0.012, 0.2, 0.003), glassC, cx, y, bz + bd / 2 + 0.1);
+          for (let i = 0; i < 5; i++) { if (r() < 0.15) continue; prod(g, cx - 0.24 + i * 0.12, y + 0.006, bz + bd / 2 + 0.1, i + k, set, r); } }
+        logo(g, name, o.blush ? 'rgba(150,96,88,.95)' : 'rgba(60,56,50,.92)', 1.3, 2.22, bz + bd / 2 + 0.002, o.lit ? 0.25 : 0);
+      }
+      if (!cov) {
+        part(g, RB(fw - 0.3, 0.012, 0.42, 0.004), M.lacqB, 0, fh + 0.006, fz - 0.06);
+        for (let i = 0; i < 2; i++) for (let j = 0; j < 11; j++) if (r() > 0.12) prod(g, -1.1 + j * 0.22 + (r() - 0.5) * 0.03, fh + 0.012, fz - 0.17 + i * 0.13, i ? 3 : j % 3, set, r);
+        mirrorP(g, -0.95, fh, fz + 0.2, 0.15); mirrorP(g, 0.85, fh, fz + 0.22, -0.2);
+        stoolP(g, -0.6, fz + fd / 2 + 0.38, 0.4, seatW); stoolP(g, 0.65, fz + fd / 2 + 0.5, -0.9, seatW);
+      }
+    } else if (kind === 'black') {
+      const set = { glass: C.blackP, body: C.blackP, cap: FM.gold, tint: ch.m({ color: 0x8f1d24, roughness: 0.3 }) };
+      fw = 3.3; fh = cov ? 0.88 : 1.06; fd = 0.95; bw = 3.0; bh = 2.45; bd = 0.4;
+      part(g, RB(fw - 0.1, 0.06, fd - 0.1, 0.005), M.base, 0, 0.03, fz);
+      part(g, RB(fw, 0.8, fd, 0.012), M.lacqB, 0, 0.46, fz);
+      part(g, RB(fw + 0.008, 0.01, fd + 0.008, 0.002), FM.gold, 0, 0.64, fz);
+      part(g, RB(fw - 0.06, 0.02, fd - 0.08, 0.004), M.lacqB, 0, 0.87, fz);
+      part(g, RB(bw, bh, bd, 0.012), M.lacqB, 0, bh / 2, bz);
+      if (cov < 1) {
+        part(g, new THREE.BoxGeometry(fw - 0.08, 0.18, fd - 0.1), M.glass, 0, 0.97, fz);
+        for (const sz of [-1, 1]) part(g, rod(new V3(-(fw - 0.08) / 2, 1.06, fz + sz * (fd - 0.1) / 2), new V3((fw - 0.08) / 2, 1.06, fz + sz * (fd - 0.1) / 2), 0.006, 6), FM.gold);
+        for (const sx of [-1, 1]) part(g, rod(new V3(sx * (fw - 0.08) / 2, 1.06, fz - (fd - 0.1) / 2), new V3(sx * (fw - 0.08) / 2, 1.06, fz + (fd - 0.1) / 2), 0.006, 6), FM.gold);
+        for (let i = 0; i < 3; i++) for (let j = 0; j < 12; j++) { if (r() < 0.2) continue; const px = -1.35 + j * 0.245, pz = fz - 0.28 + i * 0.26;
+          if (i === 1) { part(g, compG, j % 2 ? FM.gold : C.blackP, px, 0.886, pz); } else part(g, lipG, j % 3 ? C.blackP : FM.gold, px, 0.89, pz, Math.PI / 2, 0, 0.3); }
+        part(g, new THREE.BoxGeometry(fw - 0.2, 0.006, 0.012), FM.ledLo, 0, 1.05, fz - 0.38);
+      }
+      if (cov < 2) {
+        for (let i = 0; i <= 5; i++) part(g, RB(0.014, 1.24, 0.3, 0.003), FM.gold, -1.25 + i * 0.5, 1.5, bz + bd / 2 - 0.15 + 0.01);
+        for (let k = 0; k <= 3; k++) part(g, RB(2.514, 0.014, 0.3, 0.003), FM.gold, 0, 0.88 + k * 0.413, bz + bd / 2 - 0.15 + 0.01);
+        for (let k = 0; k < 3; k++) for (let i = 0; i < 5; i++) { const cx = -1.0 + i * 0.5, y = 0.887 + k * 0.413;
+          if (!cov) part(g, new THREE.BoxGeometry(0.46, 0.005, 0.012), FM.ledLo, cx, y + 0.395, bz + bd / 2 - 0.02);
+          for (let j = 0; j < 3; j++) if (r() > 0.2) prod(g, cx - 0.14 + j * 0.14, y, bz + bd / 2 - 0.15, (i + j + k) % 4, set, r); }
+        logo(g, name, 'rgba(214,186,132,.95)', 1.5, 2.3, bz + bd / 2 + 0.003, cov ? 0 : 0.2);
+      }
+    } else if (kind === 'wood') {
+      const set = { glass: amber, body: ceramic, cap: C.blackP };
+      fw = 2.6; fh = 0.92; fd = 0.82; bw = 2.5; bh = 2.2; bd = 0.36; bz = -0.98;
+      part(g, RB(fw, 0.88, fd, 0.02), FM.oak, 0, 0.44, fz); part(g, RB(fw + 0.06, 0.04, fd + 0.06, 0.008), FM.marble, 0, 0.9, fz);
+      part(g, RB(bw, bh, 0.04, 0.006), FM.sage, 0, bh / 2, bz - bd / 2 + 0.02);
+      for (const sx of [-1, 1]) part(g, RB(0.04, bh, bd, 0.006), FM.oak, sx * (bw / 2 - 0.02), bh / 2, bz);
+      for (let k = 0; k < 4; k++) { const y = 0.5 + k * 0.42; part(g, RB(bw - 0.08, 0.025, bd - 0.02, 0.004), FM.oak, 0, y, bz);
+        if (cov < 2) for (let i = 0; i < 9; i++) if (r() > 0.2) prod(g, -1.05 + i * 0.26 + (r() - 0.5) * 0.04, y + 0.0125, bz + (r() - 0.5) * 0.08, (i * 3 + k) % 3 === 0 ? 1 : 0, set, r); }
+      part(g, RB(bw, 0.05, bd, 0.006), FM.oak, 0, bh - 0.025, bz);
+      if (cov < 2) { const t = decalTex([{ t: name, s: 64, b: 1 }], { col: 'rgba(40,46,38,.9)', w: 1024, h: 128 }); ch.disposables.push(t); part(g, new THREE.PlaneGeometry(1.1, 0.1375), ch.m({ map: t, transparent: true, roughness: 0.6 }), 0, 2.05, bz - bd / 2 + 0.045); }
+      if (!cov) { part(g, RB(0.6, 0.02, 0.3, 0.004), ceramic, -0.6, 0.93, fz - 0.05); for (let i = 0; i < 6; i++) prod(g, -0.82 + i * 0.09, 0.94, fz - 0.05 + (i % 2) * 0.06, i % 2, set, r);
+        part(g, lathe([[0, 0], [0.08, 0], [0.11, 0.03], [0.12, 0.05], [0, 0.04]], 24), ceramic, 0.6, 0.92, fz + 0.05);
+        if (mPlant) { const p = g.localToWorld(new V3(fw / 2 + 0.45, 0, fz - 0.1)); placeModel(ch, mPlant, p.x, 0, p.z, { ry: 1.3, s: 0.8, collide: true, pad: 0.1 }); } }
+    } else {
+      /* fragrance: a round island under a hung ring */
+      const R0 = 0.95, set = { glass: clear, body: clear, cap: FM.gold };
+      part(g, new THREE.CylinderGeometry(R0 - 0.06, R0 - 0.06, 0.08, 48), M.base, 0, 0.04, 0);
+      part(g, new THREE.CylinderGeometry(R0, R0, 0.8, 64), M.lacq, 0, 0.48, 0);
+      part(g, new THREE.TorusGeometry(R0, 0.006, 6, 64), FM.gold, 0, 0.88, 0, Math.PI / 2, 0, 0);
+      part(g, new THREE.CylinderGeometry(R0 + 0.01, R0 + 0.01, 0.02, 64), plW, 0, 0.89, 0);
+      part(g, new THREE.CylinderGeometry(0.55, 0.55, 0.16, 48), M.lacq, 0, 0.98, 0); part(g, new THREE.CylinderGeometry(0.3, 0.3, 0.18, 40), M.lacq, 0, 1.15, 0);
+      for (const [rr, y, n] of [[0.78, 0.9, 16], [0.45, 1.06, 10], [0.18, 1.24, 5]]) for (let i = 0; i < n; i++) { if (r() < 0.12) continue; const a = i / n * 6.283 + r() * 0.1;
+        const v = i % 3; if (v === 1) { part(g, perfG, clear, Math.cos(a) * rr, y + 0.0425, Math.sin(a) * rr, 0, -a, 0); part(g, new THREE.BoxGeometry(0.05, 0.06, 0.02), juice, Math.cos(a) * rr, y + 0.036, Math.sin(a) * rr, 0, -a, 0); part(g, pcapG, FM.gold, Math.cos(a) * rr, y + 0.099, Math.sin(a) * rr, 0, -a, 0); }
+        else { part(g, bottleG, clear, Math.cos(a) * rr, y, Math.sin(a) * rr); part(g, new THREE.CylinderGeometry(0.022, 0.022, 0.07, 12), juice, Math.cos(a) * rr, y + 0.045, Math.sin(a) * rr); part(g, capG, v ? C.blackP : FM.gold, Math.cos(a) * rr, y + 0.133, Math.sin(a) * rr); } }
+      part(g, new THREE.TorusGeometry(0.9, 0.03, 10, 80), plW, 0, 3.3, 0, Math.PI / 2, 0, 0);
+      part(g, new THREE.TorusGeometry(0.9, 0.008, 6, 80), FM.led, 0, 3.27, 0, Math.PI / 2, 0, 0);
+      for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.4; part(g, rod(new V3(Math.cos(a) * 0.9, 3.33, Math.sin(a) * 0.9), new V3(Math.cos(a) * 0.9, C1, Math.sin(a) * 0.9), 0.002, 4), C.steel); }
+      logo(g, name, 'rgba(40,36,32,.85)', 0.5, 0.62, R0 + 0.003, 0);
+      const p = g.localToWorld(new V3(0, 3.1, 0)); ch.fixture({ type: 'point', x: p.x, y: p.y, z: p.z, I: 2.2, color: 0xffe9cf, dist: 5 });
+      bakeG(g); ch.col(x - R0, 0, z - R0, x + R0, 1.3, z + R0); return;
+    }
+    if (cov) part(g, drapeGeo(fw + 0.04, fh + 0.01, fd + 0.04, seed * 13, { reach: fh + 0.05 }), M.sheet, 0, 0, fz);
+    if (cov > 1) part(g, drapeGeo(bw + 0.02, bh + 0.02, bd + 0.02, seed * 13 + 5, { reach: bh, step: 0.05 }), M.sheet, 0, 0, bz);
+    if (!cov) { const lp = g.localToWorld(new V3(0, 1.7, 0.2)); ch.fixture({ type: 'point', x: lp.x, y: lp.y, z: lp.z, I: 1.6, color: 0xfff1e0, dist: 3.5 }); }
+    bakeG(g);
+    lcol(g, -fw / 2 - 0.03, 0, fz - fd / 2 - 0.03, fw / 2 + 0.03, fh, fz + fd / 2 + 0.03); lcol(g, -bw / 2, 0, bz - bd / 2, bw / 2, bh, bz + bd / 2);
+  };
+  cosm('black', -11, -7.6, 0, 0, 1, 'SOLÈNE');
+  cosm('white', -10.8, 7.6, Math.PI, 0, 2, 'HALCYON', { lit: 1, line: 'Hydra Serum  No.3' });
+  cosm('wood', 11.1, -7.5, 0, 0, 3, 'MIRA');
+  cosm('white', 11, 7.6, Math.PI, 2, 4, 'LYS', { blush: 1 });
+  cosm('round', -11.2, 0.2, 0, 0, 5, 'BRUME');
+  cosm('black', 11.4, 0, -Math.PI / 2, 1, 6, 'CÉLESTE');
+  cosm('white', 4.6, 7.8, Math.PI, 2, 7, 'NUÉE');
+  cosm('wood', -4.4, 7.8, Math.PI, 2, 8, 'TERRE');
+  /* tomorrow's stock, delivered after close: a wrapped pallet by the staff door, the jack left beside it */
+  { const pw = ch.m({ color: 0xc9b08a, roughness: 0.85 }), card = [0xb88d5c, 0xa98256, 0xc49a68].map(c => ch.m({ color: c, roughness: 0.9 })), tape = ch.m({ color: 0xc8a46c, roughness: 0.3 });
+    const g = new THREE.Group(); g.position.set(1.05, 0, 8.85); g.rotation.y = 0.12; const r = rng(90);
+    for (const z of [-0.35, 0, 0.35]) part(g, RB(1.2, 0.022, 0.1, 0.003), pw, 0, 0.011, z);
+    for (const x of [-0.53, 0, 0.53]) for (const z of [-0.35, 0, 0.35]) part(g, RB(0.145, 0.078, 0.1, 0.004), pw, x, 0.061, z);
+    for (const x of [-0.53, 0, 0.53]) part(g, RB(0.145, 0.022, 0.8, 0.003), pw, x, 0.111, 0);
+    for (let i = 0; i < 5; i++) part(g, RB(1.2, 0.022, 0.1, 0.003), pw, 0, 0.133, -0.34 + i * 0.17);
+    const bx = 0.58, by = 0.36, bz2 = 0.38; let top = 0.144;
+    for (let k = 0; k < 3; k++) { for (const x of [-0.3, 0.3]) for (const z of [-0.2, 0.2]) { if (k === 2 && x > 0 && z > 0) continue; const ry2 = (r() - 0.5) * 0.04;
+        part(g, RB(bx - 0.01, by - 0.004, bz2 - 0.01, 0.01), card[(k + (x > 0 ? 1 : 0)) % 3], x + (r() - 0.5) * 0.015, top + by / 2, z + (r() - 0.5) * 0.015, 0, ry2, 0);
+        part(g, new THREE.BoxGeometry(bx - 0.008, 0.002, 0.05), tape, x, top + by - 0.001, z, 0, ry2, 0); }
+      top += by; }
+    const wrap = new THREE.BoxGeometry(1.22, 0.95, 0.82, 12, 8, 8), wp = wrap.attributes.position;
+    for (let i = 0; i < wp.count; i++) { const x = wp.getX(i), y = wp.getY(i), zz = wp.getZ(i), bulge = 0.012 * Math.sin((y / 0.95 + 0.5) * 9.4) * (1 - Math.abs(x) / 0.61 * Math.abs(zz) / 0.41);
+      wp.setXYZ(i, x * (1 + bulge), y, zz * (1 + bulge * 1.5)); }
+    const keep = [0, 1, 4, 5].map(k => wrap.groups[k]), idx = wrap.index.array, nidx = [];
+    for (const gr of keep) for (let i = gr.start; i < gr.start + gr.count; i++) nidx.push(idx[i]);
+    wrap.setIndex(nidx); wrap.clearGroups(); wrap.computeVertexNormals();
+    const wm = ch.m({ color: 0xffffff, roughness: 0.1, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide });
+    const wmesh = part(g, wrap, wm, 0, 0.144 + 0.95 / 2 + 0.02, 0); wmesh.castShadow = false;
+    const note = paperTex([{ t: '거래명세서', b: 1, s: 30 }, '', '납품처  1F 화장품 · 잡화', '품목  기프트 세트 (홀리데이)', '수량  11 BOX', '', '12. 10  22:40 입고', { t: '검수 전', hand: 1, s: 40 }], { w: 420, h: 594, size: 22, lh: 38, y: 90, seed: 91, bg: '#f4f2ec' });
+    bakeG(g); ch.col(0.4, 0, 8.4, 1.7, 1.25, 9.3);
+    const np = new V3(0.95, 1.231, 8.85); sheet(ch, note, 0.21, 0.297, np.x, np.y, np.z, { rx: -Math.PI / 2, rz: 0.4 });
+    /* the jack */
+    const j = new THREE.Group(); j.position.set(2.35, 0, 8.6); j.rotation.y = -0.55; const red = ch.m({ color: 0xb2261d, roughness: 0.45, metalness: 0.2 });
+    for (const sx of [-0.21, 0.21]) { part(j, RB(0.16, 0.06, 1.15, 0.008), red, sx, 0.05, 0.2); part(j, new THREE.CylinderGeometry(0.03, 0.03, 0.05, 12), C.blackP, sx, 0.03, 0.72, 0, 0, Math.PI / 2); }
+    part(j, RB(0.6, 0.16, 0.22, 0.02), red, 0, 0.12, -0.45); part(j, new THREE.CylinderGeometry(0.035, 0.04, 0.3, 14), C.steel, 0, 0.3, -0.48);
+    part(j, new THREE.CylinderGeometry(0.08, 0.08, 0.06, 18), C.blackP, -0.1, 0.08, -0.55, 0, 0, Math.PI / 2); part(j, new THREE.CylinderGeometry(0.08, 0.08, 0.06, 18), C.blackP, 0.1, 0.08, -0.55, 0, 0, Math.PI / 2);
+    part(j, rod(new V3(0, 0.42, -0.5), new V3(0, 1.15, -0.86), 0.016), red); part(j, new THREE.TorusGeometry(0.11, 0.016, 8, 20), red, 0, 1.22, -0.9, 0.45, 0, 0);
+    bakeG(j); lcol(j, -0.32, 0, -0.65, 0.32, 0.5, 0.78); }
   /* information desk by the back corridor */
   { const g = new THREE.Group(); g.position.set(4.6, 0, -8.4);
     part(g, RB(2.4, 1.05, 0.7, 0.05), M.lacq, 0, 0.525, 0); part(g, RB(2.5, 0.04, 0.8, 0.01), M.gran, 0, 1.07, 0);
