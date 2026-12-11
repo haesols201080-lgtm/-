@@ -2714,6 +2714,34 @@ function ceilKit(ch, C) {
   };
 }
 
+/* a dust sheet thrown over a box w × h × d (base at y = 0, centred): flat on top with a little sag, rolled over the edges,
+   hanging in folds, a loose ear at each corner, the spare lying on the floor. reach: how far it hangs down each side. */
+function drapeGeo(w, h, d, seed, o = {}) {
+  const r = rng(seed), R = 0.03, reach = o.reach ?? h + 0.14, step = o.step || 0.04, W = w + 2 * reach, D = d + 2 * reach;
+  /* thrown, not laid: the sheet sits a little off centre, so one side reaches the floor and another stops short */
+  const g = new THREE.PlaneGeometry(W, D, Math.round(W / step), Math.round(D / step)).rotateX(-Math.PI / 2).translate((r() - 0.5) * 0.35, 0, (r() - 0.5) * 0.22), p = g.attributes.position;
+  const ph = [0, 1, 2, 3, 4, 5].map(() => r() * 6.28);
+  for (let i = 0; i < p.count; i++) {
+    const u = p.getX(i), v = p.getZ(i), sx = Math.sign(u) || 1, sz = Math.sign(v) || 1, dx = Math.abs(u) - w / 2, dz = Math.abs(v) - d / 2;
+    if (dx <= 0 && dz <= 0) { const a = u / (w / 2), b = v / (d / 2); p.setXYZ(i, u, h + 0.009 - 0.004 * (1 - a * a) * (1 - b * b) + 0.002 * Math.sin(u * 11 + v * 7 + ph[0]) * (1 - b * b), v); continue; }
+    let s, nx, nz, tan, ear = 0;
+    if (dx > 0 && dz > 0) { s = Math.hypot(dx, dz); ear = Math.min(0.22, Math.min(dx, dz) * 0.3); const l = Math.hypot(w, d); nx = sx * w / l; nz = sz * d / l; tan = (dx - dz) * 2; }
+    else if (dx > 0) { s = dx; nx = sx; nz = 0; tan = v; } else { s = dz; nx = 0; nz = sz; tan = u; }
+    /* over the edge, then down, then out along the floor */
+    const arc = R * Math.PI / 2, hang = h - R - 0.004;
+    let out, y;
+    if (s < arc) { const a = s / R; out = R * Math.sin(a) + 0.006; y = h + 0.006 - R * (1 - Math.cos(a)); }
+    else if (s - arc < hang) { const dn = s - arc; out = R + 0.006 + 0.035 * Math.pow(dn / h, 2); y = h + 0.006 - R - dn; }
+    else { out = R + 0.035 + (s - arc - hang) * 0.9; y = 0.004; }
+    const depth = Math.min(1, Math.max(0, (h - y) / h));
+    out += 0.022 * Math.pow(depth, 1.2) * (Math.sin(tan * 7.5 + ph[1]) * 0.65 + Math.sin(tan * 17 + ph[2]) * 0.35) + 0.004 * Math.sin(tan * 31 + ph[3]) * depth;
+    if (y < 0.01) out += 0.04 * Math.sin(tan * 3 + ph[4]);
+    const bx = dx > 0 ? sx * w / 2 : Math.max(-w / 2, Math.min(w / 2, u)), bz = dz > 0 ? sz * d / 2 : Math.max(-d / 2, Math.min(d / 2, v));
+    p.setXYZ(i, bx + nx * out + (dx > 0 && dz > 0 ? sx * ear : 0), y, bz + nz * out + (dx > 0 && dz > 0 ? sz * ear : 0));
+  }
+  g.computeVertexNormals(); return g;
+}
+
 /* ================================================================== CHAPTER 1: B3, the night-shift floor
    관제실 (the CCTV room you sat in every night) → the open office → a passage your own packed box fills →
    the archive (a mezzanine without its ladder) → a light well whose bridge lies in pieces → a room with a
@@ -3858,6 +3886,7 @@ async function buildCh3() {
     glass: ch.m({ color: 0xdfe9e7, roughness: 0.03, metalness: 0, transparent: true, opacity: 0.16, depthWrite: false }),
     glass2: ch.m({ color: 0xdfe9e7, roughness: 0.03, metalness: 0, transparent: true, opacity: 0.14, depthWrite: false, side: THREE.DoubleSide }),
     cloth: ch.m(pLinen ? { ...pLinen, color: 0xeeebe4 } : { color: 0xeeebe4, roughness: 0.95 }),
+    sheet: ch.m(pLinen ? { ...pLinen, color: 0xe9e6de, side: THREE.DoubleSide } : { color: 0xe9e6de, roughness: 0.95, side: THREE.DoubleSide }),
     wood: ch.m(pWood ? { ...pWood, color: 0xd9c8b0 } : { color: 0x9a7650, roughness: 0.45 }),
     carpet: ch.m(pCarpet ? { ...pCarpet, color: 0x8f8a86 } : { color: 0x6a6662, roughness: 0.95 }),
     veneer: ch.m(pVen ? { ...pVen, color: 0x8a6448 } : { color: 0x6a4a34, roughness: 0.5 }),
@@ -4120,11 +4149,8 @@ async function buildCh3() {
     part(g, RB(3.04, 0.04, 1.04, 0.01), M.lacqB, 0, 0.92, 0.3);
     part(g, RB(2.6, 2.3, 0.35, 0.02), M.lacqB, 0, 1.15, -1.0);
     if (covered) {
-      const cg = new THREE.BoxGeometry(3.2, 1.0, 1.2, 24, 8, 8), p = cg.attributes.position;
-      for (let i = 0; i < p.count; i++) { const y = p.getY(i), xx = p.getX(i), zz = p.getZ(i); const sag = y > 0.49 ? -0.03 * Math.cos(xx * 3) : 0, flare = (0.5 - y) * 0.06; p.setXYZ(i, xx * (1 + flare * 0.03) + Math.sin(zz * 9 + xx * 4) * 0.012 * (0.5 - y), y + sag + Math.sin(xx * 5 + zz * 3) * 0.01, zz * (1 + flare)); }
-      cg.computeVertexNormals(); part(g, cg, M.cloth, 0, 0.52, 0.3);
-      const cg2 = new THREE.PlaneGeometry(2.8, 2.4, 20, 16), p2 = cg2.attributes.position; for (let i = 0; i < p2.count; i++) p2.setZ(i, Math.sin(p2.getX(i) * 6 + p2.getY(i) * 2) * 0.02 + 0.21);
-      cg2.computeVertexNormals(); part(g, cg2, M.cloth, 0, 1.15, -1.0);
+      part(g, drapeGeo(3.04, 0.94, 1.04, seed * 13, { reach: 0.98 }), M.sheet, 0, 0, 0.3);
+      part(g, drapeGeo(2.62, 2.32, 0.37, seed * 13 + 5, { reach: 2.3, step: 0.05 }), M.sheet, 0, 0, -1.0);
     } else {
       part(g, new THREE.BoxGeometry(2.9, 0.22, 0.9), M.glass, 0, 1.05, 0.3);
       const bot = [ch.m({ color: 0xd9a6a0, roughness: 0.1, transparent: true, opacity: 0.85 }), ch.m({ color: 0x2a2a2a, roughness: 0.2, metalness: 0.6 }), ch.m({ color: 0xe9dcc4, roughness: 0.15 })];
