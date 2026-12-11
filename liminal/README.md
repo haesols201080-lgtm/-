@@ -36,7 +36,7 @@
 - **조명**: 실제 형광등처럼 면광원(RectAreaLight)을 씁니다. 가까운 등만 실제 광원으로 켜고, 광원마다 방 범위를 정해 벽 너머로 빛이 새지 않게 했어요. 방을 큐브맵으로 두 번 찍어 간접광(한 번 튀는 빛)을 만듭니다. 그 위에 GTAO(주변광 차폐), 블룸, AgX 톤 매핑을 얹었어요.
 - **소품**: 사무 책상, 골판지 상자, 의자, 소화기, 화재경보기, 벽시계, 콘솔, 액자, 화분, 구명환, 감시 카메라 같은 소품은 사진 기반 3D 스캔 모델을 씁니다. 계단 난간, 사다리, 선베드, 문, 룸서비스 트레이, 창틀과 미닫이 창짝, 에어컨, 빨래 건조대, 이불처럼 맞는 모델이 없는 것은 모서리를 둥글린 부품과 회전체로 실제 치수대로 만들었어요.
 - **재질**: 실제 표면을 촬영한 스캔 텍스처(컬러·노멀·거칠기 맵)를 씁니다. 같은 무늬를 여러 재질에 돌려쓰지 않고, 표면마다 실제로 그 자리에 쓰이는 재료를 골랐어요. 사무실은 루프 카펫과 리놀륨, 수영장은 유약 타일과 미끄럼 방지 타일, 백화점은 대형 석재 바닥과 셔터, 호텔은 석회석과 무늬목과 직물 벽지로 마감했습니다. 벽 아래쪽의 물때와 카펫 얼룩은 월드 좌표 노이즈로 칠해서 반복 무늬가 드러나지 않게 했어요.
-- **공간 구성**: 실제 건물처럼 층과 동선이 맞물리게 짰습니다. 백화점 층 안내판과 엘리베이터 표시가 실제 층 배치와 같아요. 호텔 로비는 낮춘 테두리 천장과 간접조명이 든 우물천장, 석재 기둥, 창가 라운지, 프런트로 이루어져 있습니다. 백화점 2층에는 벽면 진열대, 계산대, 피팅룸이 있어요.
+- **공간 구성**: 실제 건물처럼 층과 동선이 맞물리게 짰습니다. 백화점 층 안내판과 엘리베이터 표시가 실제 층 배치와 같아요. 호텔 로비는 낮춘 테두리 천장과 간접조명이 든 우물천장, 석재 기둥, 창가 라운지, 프런트로 이루어져 있습니다. 엘리베이터 옆에는 벤치와 액자, 화분, 우산꽂이, 물 마시는 곳이 있고, 프런트 앞에는 대기줄 차단봉이, 데스크 위에는 호접란 화분이 놓여 있어요. 백화점 2층에는 벽면 진열대, 계산대, 피팅룸이 있어요.
 - **물**: 평면 반사, 잔물결, 프레넬 효과, 물속 커스틱이 있어요. 물속에 들어가면 화면이 흔들리고 소리가 먹먹해집니다.
 - **카메라**: 캠코더 느낌의 렌즈 왜곡, 색수차, 필름 그레인, 비네팅, 녹화 시각 표시를 넣었어요. 걸음에 따른 흔들림과 손떨림도 있습니다. 설정에서 끌 수 있어요.
 - **소리**: 녹음 파일 없이 WebAudio로 전부 합성합니다. 형광등 험 소리와 깜빡이는 등의 지지직 소리, 바닥 재질마다 다른 발소리, 공간 크기에 맞춘 잔향, 물 떨어지는 소리, 엘리베이터 음악, 새벽의 새소리가 있어요.
@@ -61,11 +61,11 @@
 | `ceilpl_*` | ceiling_interior | 천장 회반죽 |
 | `veneer_*` | white_oak_veneer | 무늬목 벽판, 문, 진열대 |
 | `woodfl_*` | wood_floor | 원목 마루 |
-| `linen_*` | rough_linen | 호텔 복도 벽지, 커튼, 옷, 침구 |
+| `linen_*` | rough_linen | 호텔 복도 벽지, 커튼, 벤치 천갈이, 옷, 침구 |
 
 `models/` 폴더의 3D 모델도 [Poly Haven](https://polyhaven.com)의 CC0 자료예요. 1K 텍스처로 줄여 GLB 하나로 묶었습니다.
 
-`binder_notebook`, `bleach_bottle`, `brass_vase_01`, `cardboard_box_01`, `ceramic_vase_02`, `clipboard`, `desk_lamp_arm_01`, `dining_chair_02`, `drawer_cabinet`, `fire_alarm`, `garden_hose_wall_mounted_01`, `hanging_picture_frame_01`, `korean_fire_extinguisher_01`, `ladder_sectioned_01`, `lifebuoy`, `megaphone_01`, `metal_office_desk`, `metal_trash_can`, `modern_arm_chair_01`, `modern_ceiling_lamp_01`, `modern_coffee_table_01`, `ottoman_01`, `ornate_mirror_01`, `painted_wooden_bench`, `plastic_bottle_gallon`, `plastic_broom`, `plastic_crate_01`, `plastic_monobloc_chair_01`, `potted_plant_02`, `potted_plant_04`, `power_box_01`, `round_wooden_table_01`, `rubber_duck_toy`, `security_camera_02`, `side_table_tall_01`, `sofa_02`, `vintage_stapler`, `vintage_suitcase`, `wall_clock`, `wetfloorsign_01`와 새벽 방 소품(`mid_century_lounge_chair`, `modern_wooden_cabinet`, `side_table_01`, `hanging_picture_frame_02`, `standing_picture_frame_01`, `wicker_basket_02`, `round_spectacles`, `throw_pillows_01`, `pull_chain_light_socket`, `lightbulb_01`, `postcard_set_01`)
+`binder_notebook`, `bleach_bottle`, `brass_vase_01`, `cardboard_box_01`, `ceramic_vase_02`, `clipboard`, `desk_lamp_arm_01`, `dining_chair_02`, `fire_alarm`, `garden_hose_wall_mounted_01`, `hanging_picture_frame_01`, `korean_fire_extinguisher_01`, `ladder_sectioned_01`, `lifebuoy`, `metal_office_desk`, `metal_trash_can`, `modern_arm_chair_01`, `modern_ceiling_lamp_01`, `modern_coffee_table_01`, `ottoman_01`, `ornate_mirror_01`, `painted_wooden_bench`, `plastic_bottle_gallon`, `plastic_broom`, `plastic_crate_01`, `plastic_monobloc_chair_01`, `potted_plant_02`, `potted_plant_04`, `power_box_01`, `round_wooden_table_01`, `rubber_duck_toy`, `security_camera_02`, `side_table_tall_01`, `sofa_02`, `vintage_stapler`, `vintage_suitcase`, `wall_clock`, `wetfloorsign_01`와 새벽 방 소품(`mid_century_lounge_chair`, `modern_wooden_cabinet`, `side_table_01`, `hanging_picture_frame_02`, `standing_picture_frame_01`, `wicker_basket_02`, `round_spectacles`, `throw_pillows_01`, `pull_chain_light_socket`, `lightbulb_01`, `postcard_set_01`)
 
 `fonts/` 폴더의 글꼴은 게임에 나오는 글자만 남겨 줄인 것입니다. 모두 SIL Open Font License 1.1을 따릅니다.
 - [Pretendard](https://github.com/orioncactus/pretendard): 안내판, 명판, 인쇄물

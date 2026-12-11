@@ -1986,7 +1986,7 @@ async function buildCh5() {
     rb(W - cd, WY0, WZ0 - cas, W + 0.002, WY1 + cas, WZ0, M.trim, 0.004);
     rb(W - cd, WY0, WZ1, W + 0.002, WY1 + cas, WZ1 + cas, M.trim, 0.004);
     rb(W - cd, WY1, WZ0 - cas, W + 0.002, WY1 + cas, WZ1 + cas, M.trim, 0.004);
-    ch.box(W - 0.075, WY0 - 0.03, WZ0 - 0.09, W + 0.12, WY0, WZ1 + 0.09, M.stone);
+    ch.box(W - 0.075, WY0 - 0.03, WZ0 - 0.09, W + 0.12, WY0 + 0.003, WZ1 + 0.09, M.stone);
     const fx0 = W + 0.08, fx1 = W + 0.225, fw = 0.055;
     rb(fx0, WY0, WZ0, fx1, WY0 + fw, WZ1, M.pvc, 0.006);
     rb(fx0, WY1 - fw, WZ0, fx1, WY1, WZ1, M.pvc, 0.006);
@@ -2181,7 +2181,7 @@ async function buildCh5() {
   /* ---- phone left on the floor, charging */
   { const px = 1.82, pz = 3.12, pr = 0.35, g = new THREE.Group();
     part(g, RB(0.072, 0.0078, 0.15, 0.007), M.phone, 0, 0.0039, 0);
-    part(g, new THREE.PlaneGeometry(0.068, 0.146).rotateX(-Math.PI / 2), M.glassBlk, 0, 0.0079, 0);
+    part(g, new THREE.PlaneGeometry(0.066, 0.144).rotateX(-Math.PI / 2), M.glassBlk, 0, 0.0083, 0);
     g.position.set(px, 0, pz); g.rotation.y = pr; bakeGroup(ch, g);
     const port = new V3(px - 0.077 * Math.sin(pr), 0.004, pz - 0.077 * Math.cos(pr));
     ch.addGeo(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([port, new V3(port.x - 0.03, 0.003, port.z - 0.07), new V3(1.5, 0.003, 2.84), new V3(1.0, 0.003, 2.79), new V3(0.4, 0.003, 2.77), new V3(0.08, 0.003, 2.73), new V3(0.03, 0.02, 2.72), new V3(0.026, 0.14, 2.72), new V3(0.026, 0.243, 2.72)], false, 'centripetal'), 90, 0.0017, 6), M.cord);
@@ -2620,7 +2620,7 @@ function elevator(ch, E, C, x, y, z, ry = 0, o = {}) {
   const add = (geo, M, px, py, pz, rx = 0, ryy = 0, rz = 0) => part(root, geo, M, px, py, pz, rx, ryy, rz);
   const dark = ch.m({ color: 0x141516, roughness: 0.9 });
   /* car: floor, ceiling, walls of hairline panels with dark reveals over a kick plate */
-  add(new THREE.BoxGeometry(W, 0.06, D + 0.05), E.floor, 0, -0.03, zi - D / 2 + 0.025);
+  add(new THREE.BoxGeometry(W, 0.06, D + 0.05), E.floor, 0, -0.029, zi - D / 2 + 0.025);
   add(new THREE.BoxGeometry(W + 0.06, 0.04, D + 0.1), E.ceil, 0, H + 0.02, zi - D / 2);
   for (const sx of [-1, 1]) add(new THREE.BoxGeometry(0.03, H, D + 0.06), dark, sx * (W / 2 + 0.015), H / 2, zi - D / 2);
   add(new THREE.BoxGeometry(W + 0.06, H, 0.03), dark, 0, H / 2, zr - 0.015);
@@ -2674,7 +2674,7 @@ function elevator(ch, E, C, x, y, z, ry = 0, o = {}) {
   add(new THREE.BoxGeometry(2 * xc + 0.08, 0.006, 0.09), sill, 0, 0.003, 0.0);
   add(new THREE.BoxGeometry(2 * xc - 0.02, 0.006, 0.07), sill, 0, 0.003, cz + 0.005);
   for (const zz of [-0.012, cz - 0.004]) add(new THREE.PlaneGeometry(2 * xc - 0.04, 0.008).rotateX(-Math.PI / 2), C.slot || dark, 0, 0.006, zz);
-  add(new THREE.BoxGeometry(2 * xc, 0.05, cz + 0.04 - (-0.045)), dark, 0, -0.025, (-0.045 + cz + 0.04) / 2);
+  add(new THREE.BoxGeometry(2 * xc, 0.05, cz + 0.04 - (-0.045)), dark, 0, -0.024, (-0.045 + cz + 0.04) / 2);
   /* call station: up and down, the up one lit by whoever pressed it last */
   add(RB(0.1, 0.24, 0.012, 0.004), E.steel, xh + 0.27, 1.1, 0.006);
   for (const [yy, up] of [[1.15, 1], [1.05, 0]]) { add(new THREE.CylinderGeometry(0.019, 0.019, 0.01, 22).rotateX(Math.PI / 2), E.btn, xh + 0.27, yy, 0.016);
@@ -3404,7 +3404,7 @@ async function buildCh1() {
     onWall('N', 22.4, 1.55, g => { part(g, new THREE.BoxGeometry(1.2, 0.8, 0.012), cork, 0, 0, 0.008); for (const [w, h, y] of [[1.24, 0.02, 0.41], [1.24, 0.02, -0.41]]) part(g, RB(w, h, 0.02, 0.004, 1), M.alu, 0, y, 0.01);
       for (const sx of [-1, 1]) part(g, RB(0.02, 0.84, 0.02, 0.004, 1), M.alu, sx * 0.61, 0, 0.01);
       const rr = rng(404); for (let i = 0; i < 6; i++) { const px = -0.42 + (i % 3) * 0.42 + (rr() - 0.5) * 0.08, py = i < 3 ? 0.15 : -0.17, rz = (rr() - 0.5) * 0.08;
-        part(g, new THREE.PlaneGeometry(0.21, 0.297), C.paperW, px, py, 0.0145, 0, 0, rz); part(g, new THREE.SphereGeometry(0.006, 8, 6), pins[i % 4], px + Math.sin(rz) * 0.13, py + 0.13, 0.019); } }); }
+        part(g, new THREE.PlaneGeometry(0.21, 0.297), C.paperW, px, py, 0.0158, 0, 0, rz); part(g, new THREE.SphereGeometry(0.006, 8, 6), pins[i % 4], px + Math.sin(rz) * 0.13, py + 0.13, 0.021); } }); }
   /* tall cabinets along the walls, plants by the columns */
   for (const [x, z, ry] of [[13.0, 19.76, Math.PI], [13.92, 19.76, Math.PI], [18.8, 19.76, Math.PI], [27.76, 3.0, -Math.PI / 2], [10.0, 19.76, Math.PI], [10.92, 19.76, Math.PI]]) officeCab(x, z, ry);
   for (const [x, z] of [[8.2, 10.6], [14.6, 6.1], [21.2, 13.9]]) placeModel(ch, mPlant, x, 0, z, { ry: x, collide: true, pad: 0.15, s: 1.2 });
@@ -3529,7 +3529,7 @@ async function buildCh1() {
 
   /* ---------------------------------------------------------------- the passage to the archive, and the box in it */
   ch.box(28, -0.3, 15.1, 34, 0, 17.3, M.carpet);
-  ch.box(28, 2.4, 15.1, 34, 2.6, 17.3, M.ceil);
+  ch.box(28.2, 2.4, 15.1, 33.8, 2.6, 17.3, M.ceil);
   ch.wall('x', 28.2, 33.8, 15.1, 15.3, 0, 2.4, M.wall, [], sk);
   ch.wall('x', 28.2, 33.8, 17.1, 17.3, 0, 2.4, M.wall, [], sk);
 
@@ -3922,8 +3922,8 @@ async function buildCh2() {
     ch.col(a, 3.6, 34.95, b, 4.6, 35.08);
   }
   railing(ch, M.chrome, [14.015, 35.03], [14.015, 39.97], 3.6, 4.58, { span: 1.0 }); ch.col(13.95, 3.6, 35, 14.08, 4.6, 40);
-  ch.box(22.4, 3.3, 40.3, 24.4, 3.6, 46, M.deck); ch.box(22.4, 5.8, 40.3, 24.4, 6.1, 46, M.tile);
-  ch.box(22.2, 3.6, 40.3, 22.6, 5.8, 46, M.wtile); ch.box(24.2, 3.6, 40.3, 24.6, 5.8, 46, M.wtile);
+  ch.box(22.4, 3.3, 40.3, 24.4, 3.6, 46, M.deck); ch.box(22.4, 5.8, 40.3, 24.4, 6.1, 45.8, M.tile);
+  ch.box(22.2, 3.6, 40.3, 22.6, 5.8, 45.8, M.wtile); ch.box(24.2, 3.6, 40.3, 24.6, 5.8, 45.8, M.wtile);
   /* ladders into the channel */
   const ladder = (x, z, s) => {
     for (const dx of [-0.25, 0.25]) {
@@ -4219,7 +4219,7 @@ async function buildCh2Back(ch, M, C, S, EM, md) {
   const TW = 0.16, TR = 0.48, TF = -0.5, TWY = 0.36;
   ch.slab(12, -9.2, 20.2, -0.3, -0.3, 0, M.tile, TUBS.map(t => [t.x0 + TW, t.z0 + TW, t.x1, t.z1 - TW]).concat([[12.25, -8.62, 19.95, -8.38]]));
   ch.box(12, LH, -9.2, 20.2, LH + 0.2, -0.3, M.ceil);
-  ch.wall('x', 12, 20.2, -9.2, -9, 0, LH, M.wtile);
+  ch.wall('x', 12.2, 20.2, -9.2, -9, 0, LH, M.wtile);
   ch.wall('z', -9, -0.3, 20, 20.2, 0, LH, M.wtile);
   const BM = {
     solid: ch.m({ color: 0xf1f0ec, roughness: 0.3 }), mir: ch.m({ color: 0xc3cbcc, metalness: 0.35, roughness: 0.22 }),
@@ -5786,7 +5786,7 @@ async function buildCh4() {
   ch.wall('z', LZ0, 0, LX0 - 0.2, LX0, 0, LH, venL);
   ch.wall('z', LZ0, 0, LX1, LX1 + 0.2, 0, LH, ML.paint, WIN.map(([a, b]) => [a, b, 0.12, WH]), { skirt: M.trim, skirtH: 0.12 });
   ch.wall('x', LX0 - 0.2, LX1 + 0.2, 0, 0.2, 0, LH, ML.paint, [[-1.25, 1.25, 0, 2.6]], { skirt: M.trim, skirtH: 0.12 });
-  ch.box(-1.33, 0, -0.04, -1.25, 2.68, 0.2, M.trim, { collide: false }); ch.box(1.25, 0, -0.04, 1.33, 2.68, 0.2, M.trim, { collide: false }); ch.box(-1.33, 2.6, -0.04, 1.33, 2.68, 0.2, M.trim, { collide: false });
+  ch.box(-1.33, 0, -0.04, -1.25, 2.68, 0.21, M.trim, { collide: false }); ch.box(1.25, 0, -0.04, 1.33, 2.68, 0.21, M.trim, { collide: false }); ch.box(-1.25, 2.6, -0.04, 1.25, 2.68, 0.21, M.trim, { collide: false });
   /* windows over the street: bronze frames, a mullion, the office block opposite */
   for (const [a, b] of WIN) {
     ch.box(LX1 + 0.09, 0.12, a, LX1 + 0.11, WH, b, ML.glass);
@@ -5929,7 +5929,7 @@ async function buildCh4() {
     ch.obj(g, { x: DX - 0.53, y: 1.141, z: -6.1, ry: Math.PI / 2, name: '엽서', surf: 'soft', minS: 0.3, maxS: 8 }); }
 
   /* the lounge by the windows */
-  ch.box(3.2, 0, -10.6, 8.2, 0.012, -4.6, ML.rug, { collide: false });
+  ch.box(3.34, 0, -10.46, 8.06, 0.012, -4.74, ML.rug, { collide: false });
   if (mSofa) placeModel(ch, mSofa, 7.45, 0.012, -7.6, { ry: -Math.PI / 2, collide: true, pad: 0.05 });
   if (mArm) for (const z of [-8.3, -6.9]) placeModel(ch, mArm, 3.95, 0.012, z, { ry: Math.PI / 2 + (z < -7.5 ? 0.12 : -0.1), collide: true, pad: 0.08 });
   if (mTable) placeModel(ch, mTable, 5.6, 0.012, -7.6, { collide: true, pad: 0.02 });
@@ -6044,8 +6044,8 @@ async function buildCh4() {
     ch.box(X - 0.72, 0.18, -0.39, X + 0.72, 0.2, -0.05, br, { collide: false });
     ch.col(X - 0.76, 0, -0.43, X + 0.76, 0.85, 0);
     ch.bake(lathe([[0.001, 0], [0.18, 0], [0.2, 0.03], [0.205, 0.035], [0.001, 0.035]], 40), C.brass, X - 0.35, 0.83, -0.22);
-    ch.bake(RB(0.24, 0.05, 0.17, 0.004), ch.m({ color: 0x2d3a44, roughness: 0.7 }), X + 0.4, 0.855, -0.22, { ry: 0.1 });
-    ch.bake(RB(0.22, 0.035, 0.16, 0.004), ch.m({ color: 0xcfc5b2, roughness: 0.7 }), X + 0.4, 0.897, -0.22, { ry: -0.05 });
+    ch.bake(RB(0.24, 0.05, 0.17, 0.004), ch.m({ color: 0x2d3a44, roughness: 0.7 }), X + 0.08, 0.855, -0.22, { ry: 0.1 });
+    ch.bake(RB(0.22, 0.035, 0.16, 0.004), ch.m({ color: 0xcfc5b2, roughness: 0.7 }), X + 0.08, 0.897, -0.22, { ry: -0.05 });
     ch.bake(RB(0.6, 0.12, 0.3, 0.004), ch.m({ color: 0xd8d2c6, roughness: 0.95 }), X, 0.26, -0.22); }
   /* a steel bin with an ash tray between the lifts */
   { const X = 1.0, Z = LZ0 + 0.2;
@@ -6063,6 +6063,166 @@ async function buildCh4() {
       ch.bake(ring, C.steel, x, SH - 0.008, z, { rx: Math.PI, cast: false }); ch.bake(disc, on ? dOn : dOff, x, SH - 0.004, z, { cast: false });
       if (on) ch.fixture({ type: 'spot', x, y: SH - 0.03, z, I: 9, color: 0xffe2c2, dist: 8, angle: 0.62, pen: 0.85 });
     } }
+  /* ---------------------------------------------------------------- what a lobby collects: a bench by the lifts, umbrellas, a queue lane, an orchid, water */
+  const pFab = await photo('linen', 0.3), mWet = await model('wetfloorsign_01');
+  const woodD = ch.m({ ...(pVen || {}), color: pVen ? 0x5e3e2a : 0x4a3020, roughness: 0.45, normalScale: new THREE.Vector2(0.3, 0.3) });
+  const glassL = ch.m({ color: 0xeaf2f0, roughness: 0.03, metalness: 0, transparent: true, opacity: 0.2, depthWrite: false });
+  /* a folded broadsheet: the top half of the front page */
+  const newsTex = (seed, head) => canvasTex(1024, 720, (g, w, h) => {
+    const r = rng(seed), syl = '가나다라마바사아자차카타파하고노도로모보소오조초구누두루무부수우주그는을를이에의다한서기도지시리장정부대국민회의경제사업';
+    const line = n => { let s = ''; for (let k = 0; k < n; k++) s += syl[Math.floor(r() * syl.length)] + (r() < 0.18 ? ' ' : ''); return s; };
+    g.fillStyle = '#ebe6da'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#1b1b1b'; g.font = '900 84px Pretendard, sans-serif'; g.fillText('한결일보', 34, 96);
+    g.font = '500 20px Pretendard, sans-serif'; g.fillText('2019년 3월 2일 토요일   제21904호', 40, 130); g.fillRect(30, 144, w - 60, 3); g.fillRect(30, 151, w - 60, 1);
+    g.font = '800 44px Pretendard, sans-serif'; g.fillText(head, 34, 210);
+    g.fillStyle = '#8f8b84'; g.fillRect(560, 238, 430, 280); for (let i = 0; i < 46; i++) { g.fillStyle = `rgba(30,30,30,${0.1 + r() * 0.25})`; g.fillRect(560 + r() * 400, 238 + r() * 250, 20 + r() * 90, 6 + r() * 60); }
+    g.fillStyle = '#2a2a2a'; g.font = '400 15px Pretendard, sans-serif';
+    for (let c = 0; c < 3; c++) for (let y = 252; y < h - 14; y += 21) g.fillText(line(9), 34 + c * 172, y);
+    for (let y = 546; y < h - 14; y += 21) g.fillText(line(24), 560, y); });
+  const newspaper = (x, y, z, ry, seed, head) => { const t = newsTex(seed, head); ch.disposables.push(t);
+    ch.bake(RB(0.39, 0.006, 0.275, 0.002), ch.m({ color: 0xe6e1d4, roughness: 0.9 }), x, y + 0.003, z, { ry, cast: false });
+    ch.mesh(new THREE.PlaneGeometry(0.386, 0.271).rotateX(-Math.PI / 2), ch.m({ map: t, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1 }), x, y + 0.0062, z, { ry, cast: false }); };
+  /* botanical prints, a matched pair */
+  const botan = (seed, kind) => canvasTex(600, 840, (g, w, h) => { const r = rng(seed);
+    g.fillStyle = '#f3eee2'; g.fillRect(0, 0, w, h); for (let i = 0; i < 1500; i++) { g.fillStyle = `rgba(120,100,70,${r() * 0.03})`; g.fillRect(r() * w, r() * h, 2, 2); }
+    g.strokeStyle = 'rgba(90,80,60,.35)'; g.lineWidth = 2; g.strokeRect(46, 46, w - 92, h - 92);
+    const P = t => [w * 0.5 + Math.sin(t * 2.2 + 0.4) * 36 * (kind ? 1 : -0.7), h * 0.8 - t * h * 0.6];
+    g.strokeStyle = '#5a5040'; g.lineWidth = kind ? 4 : 3; g.lineCap = 'round'; g.beginPath(); for (let t = 0; t <= 1.001; t += 0.02) { const [x, y] = P(t); t ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
+    for (let i = 1; i < 14; i++) { if (kind && i % 2) continue; const t = i / 14, [x, y] = P(t), s = kind ? 1 - t * 0.3 : 1 - t * 0.65;
+      for (const sd of [-1, 1]) { g.save(); g.translate(x, y); g.rotate(sd * (kind ? 0.95 : 1.15) + (r() - 0.5) * 0.2);
+        g.globalAlpha = 0.85; g.fillStyle = kind ? '#7d9488' : '#4f6a55'; g.beginPath(); if (kind) g.ellipse(0, -30 * s, 24 * s, 28 * s, 0, 0, 6.3); else g.ellipse(0, -58 * s, 11 * s, 58 * s, 0, 0, 6.3); g.fill();
+        g.globalAlpha = 0.35; g.strokeStyle = '#2e3a28'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, kind ? -54 * s : -112 * s); g.stroke(); g.restore(); } }
+    g.globalAlpha = 1; g.fillStyle = '#4a4236'; g.textAlign = 'center'; g.font = 'italic 400 24px Georgia, serif'; g.fillText(kind ? 'Eucalyptus cinerea' : 'Polystichum munitum', w / 2, h - 82);
+    g.font = '400 14px Georgia, serif'; g.fillText(kind ? 'PL. XII' : 'PL. VII', w / 2, h - 60); });
+  const hangArt = (x, y, z, ry, s, art) => { const f = placeModel(ch, mArt, x, y, z, { ry, s }); if (!f) return;
+    f.traverse(o => { if (o.isMesh) o.material = [].concat(o.material).map(mm => { const c = cloneMat(mm); c.name = mm.name; ch.mats.push(c); return c; }).reduce((a, b, i, A) => A.length > 1 ? A : b, null); });
+    ch.disposables.push(art); frameArt(f, art); };
+
+  /* a bench against the stone west of the lifts: an upholstered seat on a walnut frame, a paper someone left */
+  { const X = -5.6, Z = LZ0 + 0.33, L = 1.9, Dp = 0.46, fab = ch.m({ ...(pFab || {}), color: pFab ? 0x6a7570 : 0x46524f, roughness: 0.95, normalScale: new THREE.Vector2(0.7, 0.7) });
+    const leg = new THREE.BoxGeometry(0.045, 0.32, 0.045); { const P = leg.attributes.position; for (let i = 0; i < P.count; i++) if (P.getY(i) < 0) { P.setX(i, P.getX(i) * 0.62); P.setZ(i, P.getZ(i) * 0.62); } leg.computeVertexNormals(); }
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) ch.bake(leg.clone(), woodD, X + sx * (L / 2 - 0.07), 0.16, Z + sz * (Dp / 2 - 0.06));
+    ch.bake(RB(L, 0.07, Dp, 0.008), woodD, X, 0.355, Z);
+    ch.bake(RB(L - 0.012, 0.1, Dp - 0.012, 0.035), fab, X, 0.44, Z);
+    ch.col(X - L / 2, 0, Z - Dp / 2, X + L / 2, 0.49, Z + Dp / 2); contact(ch, X, 0, Z, L, Dp, 0, 0.35);
+    newspaper(X + 0.45, 0.49, Z + 0.03, 0.35, 71, '밤사이 첫 봄비… 주말 내내 흐려');
+    for (const [dx, seed, kind] of [[-0.5, 81, 0], [0.5, 82, 1]]) hangArt(X + dx, 1.5, LZ0 + 0.001, 0, 1.12, botan(seed, kind));
+    /* two wall lights either side: a round back plate, a short arm, a drum of pleated linen */
+    for (const sx of [-1, 1]) { const x = X + sx * 1.38, y = 1.72, zs = LZ0 + 0.16;
+      ch.bake(new THREE.CylinderGeometry(0.055, 0.055, 0.016, 32).rotateX(Math.PI / 2), ML.bronze, x, y - 0.06, LZ0 + 0.008);
+      ch.addGeo(rod(new V3(x, y - 0.06, LZ0 + 0.016), new V3(x, y - 0.06, zs), 0.007), ML.bronze); ch.addGeo(rod(new V3(x, y - 0.067, zs), new V3(x, y + 0.02, zs), 0.006), ML.bronze);
+      const dr = new THREE.CylinderGeometry(0.085, 0.085, 0.16, 48, 1, true), P = dr.attributes.position;
+      for (let i = 0; i < P.count; i++) { const a = Math.atan2(P.getZ(i), P.getX(i)), k = 1 + 0.025 * Math.cos(a * 36); P.setX(i, P.getX(i) * k); P.setZ(i, P.getZ(i) * k); } dr.computeVertexNormals();
+      ch.bake(dr, ML.lamp, x, y, zs, { cast: false }); ch.bake(new THREE.CircleGeometry(0.084, 32).rotateX(Math.PI / 2), ML.lamp, x, y - 0.078, zs, { cast: false });
+      ch.fixture({ type: 'point', x, y: y - 0.02, z: zs + 0.02, I: 1.6, color: 0xffc58a, dist: 4 }); } }
+
+  /* a fig in a tall glazed planter beside it */
+  { const X = -3.65, Z = LZ0 + 0.37;
+    ch.bake(lathe([[0.001, 0], [0.27, 0], [0.29, 0.02], [0.31, 0.5], [0.318, 0.51], [0.302, 0.515], [0.296, 0.49], [0.29, 0.1], [0.001, 0.1]], 48), ch.m({ color: 0x3a3c3d, roughness: 0.28 }), X, 0, Z);
+    ch.bake(new THREE.RingGeometry(0.262, 0.298, 48).rotateX(-Math.PI / 2), ch.m({ color: 0x3a2c20, roughness: 1 }), X, 0.468, Z, { cast: false });
+    if (mPlant) placeModel(ch, mPlant, X, 0.09, Z, { ry: 1.1, s: 1.15 });
+    ch.col(X - 0.32, 0, Z - 0.32, X + 0.32, 1.1, Z + 0.32); contact(ch, X, 0, Z, 0.6, 0.6, 0, 0.4); }
+
+  /* an umbrella stand by the first lift: a black umbrella and a clear one from the shop downstairs */
+  { const X = -1.42, Z = LZ0 + 0.2;
+    ch.bake(lathe([[0.001, 0], [0.105, 0], [0.11, 0.01], [0.112, 0.45], [0.12, 0.456], [0.12, 0.47], [0.106, 0.47], [0.104, 0.03], [0.001, 0.03]], 40), C.steel, X, 0, Z);
+    const umb = (len, rMax, fold) => { const g = lathe([[0.001, 0], [0.006, 0.004], [0.006, 0.03], [0.012, 0.05], [rMax * 0.75, len * 0.45], [rMax, len * 0.78], [rMax * 0.8, len * 0.86], [0.012, len * 0.9], [0.008, len * 0.9]], 32), P = g.attributes.position;
+      for (let i = 0; i < P.count; i++) { const a = Math.atan2(P.getZ(i), P.getX(i)), k = 1 + fold * Math.cos(a * 8); P.setX(i, P.getX(i) * k); P.setZ(i, P.getZ(i) * k); } g.computeVertexNormals(); return g; };
+    const vinyl = ch.m({ color: 0xf4f6f6, roughness: 0.2, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide }), black = ch.m({ color: 0x17181a, roughness: 0.75 });
+    for (const [dx, dz, rx, rz, len, cM, hM] of [[-0.035, 0.01, 0.07, 0.11, 0.82, black, woodD], [0.04, -0.02, -0.06, -0.13, 0.76, vinyl, C.whiteP]]) {
+      const o = { rx, rz }, x = X + dx, z = Z + dz, top = len * 0.9 + 0.11;
+      ch.bake(umb(len, len > 0.7 ? 0.038 : 0.034, 0.14), cM, x, 0.03, z, { ...o, cast: cM === black });
+      ch.bake(new THREE.CylinderGeometry(0.0065, 0.0065, 0.12, 10).translate(0, len * 0.9 + 0.055, 0), C.steel, x, 0.03, z, o);
+      ch.bake(new THREE.CylinderGeometry(0.012, 0.012, 0.05, 14).translate(0, top - 0.025, 0), hM, x, 0.03, z, o);
+      ch.bake(new THREE.TorusGeometry(0.038, 0.012, 10, 24, Math.PI).translate(0.038, top, 0), hM, x, 0.03, z, { ...o, ry: rz > 0 ? 0.6 : 2.4 });
+      ch.bake(new THREE.CylinderGeometry(0.016, 0.016, 0.03, 14).translate(0, len * 0.62, 0), cM === black ? C.blackP : C.whiteP, x, 0.03, z, o); }
+    ch.col(X - 0.13, 0, Z - 0.13, X + 0.13, 0.9, Z + 0.13); contact(ch, X, 0, Z, 0.24, 0.24, 0, 0.4); }
+
+  /* the floor by the lifts has just been mopped */
+  if (mWet) placeModel(ch, mWet, -1.95, 0, -11.7, { ry: 0.55, collide: true });
+
+  /* a queue lane in front of the desk: chrome posts on weighted bases, black retractable belts, a sign on the first post */
+  { const belt = ch.m({ color: 0x161618, roughness: 0.75 }), xs = [-5.0, -3.6, -2.2], zs = [-8.6, -7.4];
+    for (const z of zs) { for (const x of xs) {
+        ch.bake(lathe([[0.001, 0], [0.16, 0], [0.162, 0.008], [0.15, 0.022], [0.09, 0.034], [0.034, 0.042], [0.03, 0.05], [0.001, 0.05]], 40), C.chrome, x, 0, z);
+        ch.bake(new THREE.CylinderGeometry(0.029, 0.029, 0.86, 24), C.chrome, x, 0.475, z);
+        ch.bake(lathe([[0.001, 0], [0.036, 0], [0.038, 0.005], [0.038, 0.07], [0.032, 0.08], [0.012, 0.087], [0.001, 0.088]], 32), C.chrome, x, 0.895, z);
+        contact(ch, x, 0, z, 0.34, 0.34, 0, 0.3); }
+      for (let i = 0; i < xs.length - 1; i++) { const a = xs[i] + 0.036, b = xs[i + 1] - 0.04;
+        ch.bake(new THREE.BoxGeometry(b - a, 0.05, 0.0018), belt, (a + b) / 2, 0.93, z);
+        ch.bake(RB(0.022, 0.058, 0.012, 0.003), C.blackP, b, 0.93, z, { cast: false }); }
+      ch.col(xs[0] - 0.05, 0, z - 0.05, xs[2] + 0.05, 1.0, z + 0.05); }
+    const x = xs[2], z = zs[0];
+    ch.addGeo(rod(new V3(x, 0.98, z), new V3(x, 1.08, z), 0.008), C.chrome);
+    ch.bake(RB(0.012, 0.23, 0.31, 0.003), C.chrome, x + 0.004, 1.17, z, { rz: 0.3 });
+    const t = paperTex([{ t: '잠시 기다려 주십시오', b: 1, s: 34 }, { t: 'Please wait here', s: 24 }, '', { t: '체크인 15:00  ·  체크아웃 11:00', s: 20 }], { w: 512, h: 372, y: 110, lh: 46, seed: 99, bg: '#f6f3ec' });
+    sheet(ch, t, 0.29, 0.21, x + 0.0112, 1.1722, z).rotation.set(0, Math.PI / 2, 0.3, 'ZYX'); }
+
+  /* a white moth orchid in a glazed pot on the guest counter: three stems on green stakes */
+  { const X = DX - 0.36, Y = 1.1, Z = -5.42, r = rng(57);
+    const potM = ch.m({ color: 0xf1efe9, roughness: 0.16 }), barkM = ch.m({ color: 0x4b3a2a, roughness: 1 }), leafM = ch.m({ color: 0x2e4a24, roughness: 0.36, side: THREE.DoubleSide });
+    const stemM = ch.m({ color: 0x4d5a2e, roughness: 0.6 }), petM = ch.m({ color: 0xfbf8f8, roughness: 0.55, side: THREE.DoubleSide, emissive: new THREE.Color(0.05, 0.045, 0.045) }), lipM = ch.m({ color: 0xd4849a, roughness: 0.5 });
+    ch.bake(lathe([[0.001, 0], [0.052, 0], [0.06, 0.01], [0.074, 0.13], [0.078, 0.14], [0.07, 0.14], [0.067, 0.125], [0.064, 0.112]], 40), potM, X, Y, Z);
+    ch.bake(new THREE.CircleGeometry(0.066, 24).rotateX(-Math.PI / 2), barkM, X, Y + 0.118, Z, { cast: false });
+    const leafG = (len, wid, droop) => { const g = new THREE.SphereGeometry(1, 16, 8); g.scale(len / 2, 0.005, wid / 2); g.translate(len / 2, 0, 0);
+      const P = g.attributes.position; for (let i = 0; i < P.count; i++) { const u = P.getX(i) / len; P.setY(i, P.getY(i) + droop * u * u); } g.computeVertexNormals(); return g; };
+    for (let i = 0; i < 5; i++) { const a = (i % 2 ? Math.PI : 0) + 0.4 + (r() - 0.5) * 0.6 + i * 0.12;
+      ch.bake(leafG(0.15 + r() * 0.06, 0.05 + r() * 0.015, -0.07 - r() * 0.04).rotateZ(0.42).rotateY(a), leafM, X, Y + 0.122 + i * 0.006, Z, { cast: false }); }
+    const pet = [], lip = [], q = new THREE.Quaternion(), m4 = new THREE.Matrix4(), S = new V3();
+    const ell = (rx, ry, ox, oy, oz, rot) => new THREE.SphereGeometry(1, 10, 6).scale(rx, ry, 0.0022).rotateZ(rot).translate(ox, oy, oz);
+    const flower = (c, f, s) => { q.setFromUnitVectors(new V3(0, 0, 1), f); m4.compose(c, q, S.set(s, s, s));
+      for (const g of [ell(0.009, 0.019, 0, 0.017, 0, 0), ell(0.008, 0.018, -0.015, -0.009, 0, 2.1), ell(0.008, 0.018, 0.015, -0.009, 0, -2.1), ell(0.019, 0.017, -0.017, 0.003, 0.002, 0.25), ell(0.019, 0.017, 0.017, 0.003, 0.002, -0.25)]) pet.push(g.applyMatrix4(m4));
+      lip.push(new THREE.SphereGeometry(1, 8, 6).scale(0.006, 0.008, 0.005).translate(0, -0.006, 0.005).applyMatrix4(m4)); };
+    for (const [ox, oz, dx, dz, n] of [[0.012, -0.01, 1, -0.45, 6], [-0.01, 0.008, 1, 0.15, 7], [0.004, 0.016, 0.7, 0.7, 5]]) {
+      const d = new V3(dx, 0, dz).normalize(), b = new V3(X + ox, Y + 0.12, Z + oz), at = (h, out, dy = 0) => b.clone().addScaledVector(d, out).add(new V3(0, h + dy, 0));
+      const cv = new THREE.CatmullRomCurve3([at(0, 0), at(0.2, 0.005), at(0.36, 0.01), at(0.43, 0.05), at(0.45, 0.12), at(0.42, 0.2), at(0.37, 0.26)]);
+      ch.addGeo(new THREE.TubeGeometry(cv, 40, 0.0026, 6), stemM, { cast: false });
+      ch.addGeo(rod(at(-0.03, -0.006), at(0.38, -0.006), 0.0022, 6), stemM, { cast: false });
+      for (let i = 0; i < n; i++) { const t = 0.5 + i * 0.075; if (t > 0.97) break; const p = cv.getPoint(t), side = new V3(-d.z, 0, d.x).multiplyScalar((i % 2 ? 1 : -1) * 0.012);
+        if (i >= n - 2) { pet.push(new THREE.SphereGeometry(1, 8, 6).scale(0.009, 0.007, 0.007).translate(p.x, p.y - 0.008, p.z)); continue; }
+        flower(p.clone().add(side).add(new V3(0, -0.022, 0)), d.clone().add(new V3(0, -0.35, 0)).add(side.clone().multiplyScalar(10)).normalize(), 1.05 + r() * 0.12); } }
+    ch.addGeo(mergeGeometries(pet), petM, { cast: false }); ch.addGeo(mergeGeometries(lip), lipM, { cast: false }); }
+
+  /* a water station on the stone east of the lifts: a sideboard, a glass dispenser with lemon slices, tumblers upside down on a tray */
+  { const X = 3.85, Z = LZ0 + 0.24, W = 1.3, D = 0.42;
+    ch.box(X - W / 2, 0.08, Z - D / 2, X + W / 2, 0.82, Z + D / 2, woodD);
+    ch.box(X - W / 2 + 0.04, 0, Z - D / 2 + 0.03, X + W / 2 - 0.04, 0.08, Z + D / 2 - 0.05, C.blackP, { collide: false });
+    for (const sx of [-1, 1]) { ch.bake(RB(W / 2 - 0.012, 0.71, 0.02, 0.003), woodD, X + sx * W / 4, 0.45, Z + D / 2 + 0.008); ch.bake(RB(0.012, 0.18, 0.02, 0.005), ML.bronze, X + sx * 0.05, 0.62, Z + D / 2 + 0.026); }
+    ch.bake(RB(W + 0.03, 0.03, D + 0.03, 0.004), ML.top, X, 0.835, Z);
+    contact(ch, X, 0, Z, W, D, 0, 0.35);
+    const T = 0.85, jx = X - 0.38, jz = Z - 0.03, jb = T + 0.125;
+    for (const y of [T + 0.006, T + 0.12]) ch.bake(new THREE.TorusGeometry(0.1, 0.005, 8, 40).rotateX(Math.PI / 2), C.chrome, jx, y, jz, { cast: false });
+    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; ch.addGeo(rod(new V3(jx + Math.cos(a) * 0.1, T, jz + Math.sin(a) * 0.1), new V3(jx + Math.cos(a) * 0.1, T + 0.12, jz + Math.sin(a) * 0.1), 0.004), C.chrome); }
+    ch.bake(lathe([[0.001, 0], [0.1, 0], [0.108, 0.012], [0.11, 0.3], [0.104, 0.3], [0.102, 0.014], [0.001, 0.014]], 48), glassL, jx, jb, jz, { cast: false });
+    ch.bake(new THREE.CylinderGeometry(0.099, 0.099, 0.2, 40), ch.m({ color: 0xb6cfcc, roughness: 0.04, transparent: true, opacity: 0.3, depthWrite: false }), jx, jb + 0.115, jz, { cast: false });
+    const lemon = ch.m({ color: 0xe9d24e, roughness: 0.55 }), rr = rng(58);
+    for (let i = 0; i < 4; i++) ch.bake(new THREE.CylinderGeometry(0.028, 0.028, 0.004, 20), lemon, jx + (rr() - 0.5) * 0.08, jb + 0.05 + i * 0.04, jz + (rr() - 0.5) * 0.08, { rx: rr() * 2, rz: rr() * 2, cast: false });
+    ch.bake(lathe([[0.001, 0.034], [0.03, 0.03], [0.11, 0.008], [0.114, 0], [0.104, 0]], 40), C.chrome, jx, jb + 0.3, jz);
+    ch.bake(new THREE.SphereGeometry(0.012, 12, 8), C.chrome, jx, jb + 0.338, jz);
+    ch.addGeo(rod(new V3(jx, jb + 0.035, jz + 0.1), new V3(jx, jb + 0.035, jz + 0.15), 0.011, 16), C.chrome);
+    ch.addGeo(rod(new V3(jx, jb + 0.035, jz + 0.15), new V3(jx, jb + 0.005, jz + 0.15), 0.006, 12), C.chrome);
+    ch.bake(RB(0.012, 0.03, 0.022, 0.004), C.blackP, jx, jb + 0.06, jz + 0.14, { rx: -0.3 });
+    ch.bake(RB(0.1, 0.012, 0.08, 0.004), C.steel, jx, T + 0.006, jz + 0.16);
+    ch.bake(RB(0.3, 0.012, 0.2, 0.004), C.steel, X + 0.1, T + 0.006, Z);
+    for (let i = 0; i < 6; i++) ch.bake(lathe([[0.001, 0.095], [0.031, 0.095], [0.035, 0.004], [0.036, 0], [0.033, 0], [0.029, 0.09], [0.001, 0.09]], 24), glassL, X + 0.1 + ((i % 3) - 1) * 0.08, T + 0.012, Z + (i < 3 ? -0.045 : 0.045), { cast: false });
+    const tc = paperTex([{ t: '물  ·  WATER', b: 1, s: 30 }, { t: '자유롭게 드세요', s: 22 }], { w: 320, h: 200, y: 80, lh: 46, seed: 98, bg: '#f7f4ec' });
+    sheet(ch, tc, 0.1, 0.065, X + 0.45, T + 0.032, Z + 0.09, { rx: -0.28 });
+    ch.bake(new THREE.PlaneGeometry(0.1, 0.065), C.paperW, X + 0.45, T + 0.032, Z + 0.07, { rx: 0.28, ry: Math.PI, cast: false }); }
+
+  /* the lounge rug gets a bound border */
+  { const rb = ch.m({ ...(pCarpet || {}), color: pCarpet ? 0x2f363e : 0x262c33, roughness: 0.95 }), b = 0.14;
+    for (const [x0, z0, x1, z1] of [[3.2, -10.6, 8.2, -10.6 + b], [3.2, -4.6 - b, 8.2, -4.6], [3.2, -10.6 + b, 3.2 + b, -4.6 - b], [8.2 - b, -10.6 + b, 8.2, -4.6 - b]]) ch.box(x0, 0, z0, x1, 0.012, z1, rb, { collide: false }); }
+  newspaper(5.45, 0.402, -7.95, 0.25, 72, '도심 호텔 객실 점유율 석 달째 하락');
+  /* a table lamp on the console under the mirror */
+  { const X = 6.1, Z = -0.22, T = 0.83;
+    ch.bake(lathe([[0.001, 0], [0.06, 0], [0.065, 0.01], [0.09, 0.08], [0.095, 0.15], [0.075, 0.24], [0.03, 0.28], [0.022, 0.3], [0.001, 0.3]], 40), ch.m({ color: 0xd8d0c0, roughness: 0.2 }), X, T, Z);
+    ch.addGeo(rod(new V3(X, T + 0.3, Z), new V3(X, T + 0.42, Z), 0.008), ML.bronze);
+    ch.bake(new THREE.CylinderGeometry(0.13, 0.16, 0.2, 48, 1, true), ML.lamp, X, T + 0.47, Z, { cast: false });
+    ch.fixture({ type: 'point', x: X, y: T + 0.42, z: Z - 0.05, I: 1.6, color: 0xffc58a, dist: 4 }); }
+  /* dome cameras in the ceiling */
+  { const dome = ch.m({ color: 0x141619, roughness: 0.06, metalness: 0.2 });
+    for (const [x, z] of [[-4.6, -12.5], [7.6, -2.0], [-7.4, -4.0]]) { ch.bake(new THREE.CylinderGeometry(0.075, 0.08, 0.024, 32), C.whiteP, x, SH - 0.012, z, { cast: false });
+      ch.bake(new THREE.SphereGeometry(0.056, 24, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), dome, x, SH - 0.024, z, { cast: false }); } }
   /* the way to the rooms */
   plateWall(decalTex([{ t: '객실  301 – 317', s: 64, b: 1 }], { col: 'rgba(206,178,124,.98)', w: 1024, h: 128 }), 1.3, 0.16, 0, 2.82, -0.004, { ry: Math.PI, metal: 0.85, rough: 0.25 });
   for (const x of [-1.9, 1.9]) { ch.bake(RB(0.12, 0.3, 0.08, 0.02), ML.bronze, x, 1.75, -0.04); ch.bake(lathe([[0.001, 0], [0.07, 0], [0.09, 0.22], [0.001, 0.22]], 24), ML.lamp, x, 1.82, -0.1, { cast: false }); ch.fixture({ type: 'point', x, y: 1.9, z: -0.25, I: 2.5, color: 0xffc58a, dist: 5 }); }
