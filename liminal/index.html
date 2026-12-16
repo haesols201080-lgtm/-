@@ -4302,14 +4302,15 @@ async function buildCh2Back(ch, M, C, S, EM, md) {
   /* ---------------------------------------------------------------- service corridor */
   const CH_ = 2.6;
   ch.box(-13.2, -0.3, -8.6, -11.6, 0, 6.0, M.deck);
-  ch.box(-11.6, -0.3, -8.6, 0, 0, -7.0, M.deck);
+  ch.box(-11.6, -0.3, -8.6, -0.2, 0, -7.0, M.deck);
   ch.box(-13.4, CH_, -8.8, -11.4, CH_ + 0.2, 6.0, M.paint);
-  ch.box(-11.4, CH_, -8.8, 0, CH_ + 0.2, -6.8, M.paint);
+  ch.box(-11.4, CH_, -8.8, -0.2, CH_ + 0.2, -6.8, M.paint);
   const tw = (ax, a0, a1, c0, c1, holes = []) => { ch.wall(ax, a0, a1, c0, c1, 0, 1.4, M.wtile, holes); ch.wall(ax, a0, a1, c0, c1, 1.4, CH_, M.paint, holes); };
   tw('z', -8.8, 6.0, -13.4, -13.2);
   tw('z', -7.0, 6.0, -11.6, -11.4);
-  tw('x', -13.4, 0, -8.8, -8.6);
-  tw('x', -11.4, 0, -7.0, -6.8);
+  /* the corridor walls stop at the back of the changing-room wall, so the doorway's jambs are that wall's own */
+  tw('x', -13.4, -0.2, -8.8, -8.6);
+  tw('x', -11.4, -0.2, -7.0, -6.8);
   /* pipes along the ceiling, strip lights */
   for (const [y, r, Mm] of [[2.42, 0.05, C.steel], [2.3, 0.035, S.rail], [2.47, 0.025, C.whiteP]]) {
     ch.addGeo(rod(new V3(-12.9 + r, y, 5.9), new V3(-12.9 + r, y, -8.3 + 0.05), r), Mm);
