@@ -2808,7 +2808,7 @@ function elevator(ch, E, C, x, y, z, ry = 0, o = {}) {
     const m = new THREE.Group(); root.add(m);
     const pw = ow / 2 - 0.002;
     const pnl = new THREE.Mesh(RB(pw, oh - 0.006, 0.026, 0.003), Mm); pnl.position.set(sx * 0.003, oh / 2, 0); pnl.castShadow = pnl.receiveShadow = true; m.add(pnl);
-    const edge = new THREE.Mesh(new THREE.BoxGeometry(0.007, oh - 0.03, 0.02), C.rubber || dark); edge.position.set(-sx * (pw / 2 - 0.0005) + sx * 0.003, oh / 2, 0); m.add(edge);
+    const edge = new THREE.Mesh(new THREE.BoxGeometry(0.007, oh - 0.03, 0.016), C.rubber || dark); edge.position.set(-sx * (pw / 2 - 0.0005) + sx * 0.003, oh / 2, 0); m.add(edge);
     m.position.z = zz; doors.push({ m, sx });
   }
   /* colliders: car walls, car front returns, the jambs, the floor; the doors when shut */
