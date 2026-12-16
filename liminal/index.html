@@ -2754,8 +2754,9 @@ function elevator(ch, E, C, x, y, z, ry = 0, o = {}) {
   add(new THREE.BoxGeometry(0.9, 1.05, 0.008), C.chrome, 0, 1.5, zr + 0.016);
   /* front return walls inside the car, the transom over the car doors */
   const sw = (W - ow) / 2;
-  for (const sx of [-1, 1]) add(new THREE.BoxGeometry(sw, H, 0.04), E.steelD, sx * (ow / 2 + sw / 2), H / 2, cz - 0.05);
-  add(new THREE.BoxGeometry(ow, H - oh, 0.04), E.steelD, 0, (H + oh) / 2, cz - 0.05);
+  /* they start at the back of the landing wall, so their edges meet the entrance frame end to end instead of overlapping it */
+  for (const sx of [-1, 1]) add(new THREE.BoxGeometry(sw, H, 0.03), E.steelD, sx * (ow / 2 + sw / 2), H / 2, cz - 0.055);
+  add(new THREE.BoxGeometry(ow, H - oh, 0.03), E.steelD, 0, (H + oh) / 2, cz - 0.055);
   /* ceiling: a steel tray with four round lights, a ventilation slot */
   add(new THREE.BoxGeometry(W - 0.1, 0.02, D - 0.1), E.steelD, 0, H - 0.01, zi - D / 2);
   for (const [lx, lz] of [[-0.35, -0.35], [0.35, -0.35], [-0.35, 0.35], [0.35, 0.35]]) { add(new THREE.CylinderGeometry(0.06, 0.06, 0.012, 24), E.led, lx, H - 0.026, zi - D / 2 + lz); add(new THREE.TorusGeometry(0.064, 0.006, 6, 24).rotateX(Math.PI / 2), E.steel, lx, H - 0.028, zi - D / 2 + lz); }
@@ -2779,10 +2780,10 @@ function elevator(ch, E, C, x, y, z, ry = 0, o = {}) {
   /* indicators: one over the car doors inside, one in a black glass plate over the landing frame */
   const disp = canvasTex(256, 96, () => {}); ch.disposables.push(disp);
   const show = txt => { const c = disp.userData.canvas, g = c.getContext('2d'); g.fillStyle = '#050505'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#ff8a24'; g.font = '700 64px "VT323", monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, c.width / 2, c.height / 2 + 4); disp.needsUpdate = true; };
-  const dM = ch.m({ map: disp, emissiveMap: disp, emissive: 0xffffff, emissiveIntensity: 2.2, roughness: 0.3 });
-  add(new THREE.PlaneGeometry(0.2, 0.075), dM, 0, oh + 0.12, cz - 0.071, 0, Math.PI, 0);
+  const dM = ch.m({ map: disp, emissiveMap: disp, emissive: 0xffffff, emissiveIntensity: 2.2, roughness: 0.3, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  add(new THREE.PlaneGeometry(0.2, 0.075), dM, 0, oh + 0.12, cz - 0.0716, 0, Math.PI, 0);
   add(RB(0.36, 0.13, 0.014, 0.004), ch.m({ color: 0x0b0c0d, roughness: 0.12, metalness: 0.3 }), 0, oh + 0.36, 0.007);
-  add(new THREE.PlaneGeometry(0.2, 0.075), dM, 0, oh + 0.36, 0.0145);
+  add(new THREE.PlaneGeometry(0.2, 0.075), dM, 0, oh + 0.36, 0.0154);
   /* landing: the entrance frame. Jambs and head fill the reveal; their faces lap onto the wall */
   for (const sx of [-1, 1]) {
     add(new THREE.BoxGeometry(xh - xc, oh, 0.2), E.steel, sx * (xc + xh) / 2, oh / 2, -0.1);
@@ -4100,14 +4101,14 @@ async function buildCh2() {
   /* B4: no daylight down here. The hall at night: half the ceiling panels on, the pool lit from inside */
   const SK = [3.5, 10.5, 17.5, 24.5], SZ = [5, 15, 25, 35];
   ch.slab(-0.3, -0.3, 28.3, 40.3, 6.5, 6.9, M.ceil, []);
-  M.led = ch.m({ color: 0xffffff, emissive: new THREE.Color(0.96, 0.98, 1.0), emissiveIntensity: 3.2, roughness: 0.4 });
-  M.ledOff = ch.m({ color: 0xd8dcdc, roughness: 0.4 });
+  M.led = ch.m({ color: 0xffffff, emissive: new THREE.Color(0.96, 0.98, 1.0), emissiveIntensity: 3.2, roughness: 0.4, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  M.ledOff = ch.m({ color: 0xd8dcdc, roughness: 0.4, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const onSet = new Set(['3.5,15', '10.5,5', '17.5,25', '24.5,15', '10.5,35', '24.5,35', '3.5,35', '17.5,5', '10.5,25']);
   for (const x of SK) for (const z of SZ) {
     ch.box(x - 0.66, 6.44, z - 0.66, x + 0.66, 6.5, z + 0.66, C.whiteP, { collide: false });
     const on = onSet.has(x + ',' + z);
     ch.fixture({ x, y: 6.44, z, w: 1.2, d: 1.2, I: 7, color: 0xf2f6ff, on, flick: x === 17.5 && z === 25 ? 1 : 0 });
-    ch.bake(new THREE.PlaneGeometry(1.2, 1.2).rotateX(Math.PI / 2), on ? M.led : M.ledOff, x, 6.437, z, { cast: false });
+    ch.bake(new THREE.PlaneGeometry(1.2, 1.2).rotateX(Math.PI / 2), on ? M.led : M.ledOff, x, 6.434, z, { cast: false });
   }
   /* exposed services under the slab: two round supply ducts along the long walls, pendant sprinklers */
   { const galv = ch.m({ color: 0xb4b8ba, metalness: 0.85, roughness: 0.42 }), K = ceilKit(ch, C);
@@ -4130,14 +4131,15 @@ async function buildCh2() {
       ch.fixture({ type: 'point', x, y: -1.0, z: z + s * 0.4, I: 7, color: 0xc8ecff, dist: 9 });
     } }
   ch.U.uPoolB.value.set(0, 9, 28, 12.6); ch.U.uCeilC.value = 0.55;
-  ch.wall('x', -0.3, 28.3, -0.3, 0, -3.6, 6.5, M.wtile, [[4.5, 5.5, 0, 2.15], [15.5, 16.5, 0, 2.15]]);
-  ch.wall('x', -0.3, 28.3, 40, 40.3, -3.6, 6.5, M.wtile, [[22.6, 24.2, 3.6, 5.8]]);
+  /* the hall walls stand on the deck: below it the slab and the pool's own tiled ends take over, so the two never share a face */
+  ch.wall('x', -0.3, 28.3, -0.3, 0, 0, 6.5, M.wtile, [[4.5, 5.5, 0, 2.15], [15.5, 16.5, 0, 2.15]]);
+  ch.wall('x', -0.3, 28.3, 40, 40.3, 0, 6.5, M.wtile, [[22.6, 24.2, 3.6, 5.8]]);
   /* doorways: aluminium frames, the two from the changing rooms with frosted leaves held open, drained thresholds */
   { const alu = ch.m({ color: 0xc9ccca, roughness: 0.35, metalness: 0.7 }), frost = ch.m({ color: 0xe4eeee, roughness: 0.35, transparent: true, opacity: 0.55 });
     for (const [a, hs] of [[5, -1], [16, 1]]) doorway(ch, 'x', a, -0.3, 0, 0, 1.0, 2.15, { M: alu, C, sill: C.steel, drain: true, leaf: { M: alu, glass: frost, ang: 1.62, hinge: hs, face: 1 } });
     doorway(ch, 'x', 23.4, 40, 40.3, 3.6, 1.6, 2.2, { M: M.frame, C, sides: [-1], sill: C.steel }); }
-  ch.wall('z', 0, 40, -0.3, 0, -3.6, 6.5, M.wtile);
-  ch.wall('z', 0, 40, 28, 28.3, -3.6, 6.5, M.wtile);
+  ch.wall('z', 0, 40, -0.3, 0, 0, 6.5, M.wtile);
+  ch.wall('z', 0, 40, 28, 28.3, 0, 6.5, M.wtile);
   for (const c of [[7, 29], [14, 29], [25.5, 27.5], [17, 18.25], [22, 18.25], [6, 21], [16.5, 35.5], [26, 35.5]]) {
     const pool = pools.find(p => c[0] > p.x0 && c[0] < p.x1 && c[1] > p.z0 && c[1] < p.z1);
     ch.box(c[0] - 0.5, pool ? pool.f : 0, c[1] - 0.5, c[0] + 0.5, 6.5, c[1] + 0.5, M.tile);
@@ -4371,7 +4373,7 @@ async function buildCh2Back(ch, M, C, S, EM, md) {
       const nt = canvasTex(96 * n, 96, (g, w, h) => { for (let i = 0; i < n; i++) for (let t = 0; t < 2; t++) { const x = i * 96, y = t * 48;
         g.fillStyle = '#f2f2ee'; g.fillRect(x, y, 96, 48); g.fillStyle = '#9aa0a4'; g.fillRect(x, y, 96, 2); g.fillRect(x, y + 46, 96, 2);
         g.fillStyle = '#1e1e1e'; g.font = '700 30px Pretendard, sans-serif'; g.textAlign = 'center'; g.fillText(String(start + i * 2 + t), x + 48, y + 35); } });
-      ch.disposables.push(nt); const plateM = ch.m({ map: nt, roughness: 0.35 });
+      ch.disposables.push(nt); const plateM = ch.m({ map: nt, roughness: 0.35, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
       const G = new THREE.Group();
       const ry = { 'x+': Math.PI / 2, 'x-': -Math.PI / 2, 'z+': 0, 'z-': Math.PI }[f];
       G.position.set(f === 'x+' ? x1 : f === 'x-' ? x0 : (x0 + x1) / 2, 0, f === 'z+' ? z1 : f === 'z-' ? z0 : (z0 + z1) / 2); G.rotation.y = ry;
@@ -4381,7 +4383,7 @@ async function buildCh2Back(ch, M, C, S, EM, md) {
         for (let k = 0; k < 5; k++) { part(G, slotG, slotM, xc, yc + 0.36 - k * 0.019, 0.0146); part(G, bladeG, doorM, xc, yc + 0.364 - k * 0.019, 0.0158); }
         const pg = new THREE.PlaneGeometry(0.056, 0.028), uv = pg.attributes.uv;
         for (let q = 0; q < uv.count; q++) uv.setXY(q, (i + uv.getX(q)) / n, (1 - t) * 0.5 + uv.getY(q) * 0.5);
-        part(G, pg, plateM, xc, yc + 0.25, 0.0143);
+        part(G, pg, plateM, xc, yc + 0.25, 0.0154);
         part(G, lockG, C.chrome, lx, yc + 0.02, 0.0196); part(G, holeG, slotM, lx, yc + 0.02, 0.0262);
         if (r() < 0.55) { const a = (r() - 0.5) * 0.5; part(G, keyG, C.chrome, lx, yc + 0.006, 0.0272, 0, 0, a); part(G, coilG, coilM[Math.floor(r() * 4)], lx + Math.sin(a) * 0.03, yc - 0.03, 0.03, 0.15, 0.25 * (r() - 0.5), 0); }
       }
