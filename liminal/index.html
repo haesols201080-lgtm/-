@@ -3841,7 +3841,7 @@ async function buildCh1() {
   /* facades of the floors above and below: office windows with the rooms behind them, a few still lit */
   { const face = (T, N, u0, len, cx, cz, ry, seed, lit, ys0 = 4.2) => {
       const cw = len / Math.round(len / 2.4);
-      const Mm = ch.m({ ...(pSlab || tConc), normalScale: new THREE.Vector2(0.8, 0.8), color: pSlab ? 0xc9c6be : 0xffffff, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }, { grime: 0.45, gcol: 0x5c574c, floorY: -10, win: { T, N, o: [u0, 1.0], cell: [cw, 4.6], win: [0.22, 1.0, cw - 0.44, 2.0], depth: 5.5, roomH: 3.0, lit, solid: 0.12, seed } });
+      const Mm = ch.m({ ...(pSlab || tConc), normalScale: new THREE.Vector2(0.8, 0.8), color: pSlab ? 0xc9c6be : 0xffffff }, { grime: 0.45, gcol: 0x5c574c, floorY: -10, win: { T, N, o: [u0, 1.0], cell: [cw, 4.6], win: [0.22, 1.0, cw - 0.44, 2.0], depth: 5.5, roomH: 3.0, lit, solid: 0.12, seed } });
       for (const [ys, ye] of [[ys0, AY1]]) {
         const g = new THREE.PlaneGeometry(len, ye - ys), uv = g.attributes.uv;
         for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * len, ys + uv.getY(i) * (ye - ys));
@@ -3849,10 +3849,11 @@ async function buildCh1() {
       }
     };
     const LZ = AZ1 - AZ0, LX = AX1 - AX0, mz = (AZ0 + AZ1) / 2, mx = (AX0 + AX1) / 2;
-    face(new V3(0, 0, -1), new V3(1, 0, 0), -AZ1, LZ, AX0 + 0.005, mz, Math.PI / 2, 3.1, 0.06, AY0 + 0.35);
-    face(new V3(0, 0, 1), new V3(-1, 0, 0), AZ0, LZ, AX1 - 0.005, mz, -Math.PI / 2, 7.7, 0.07, AY0 + 0.35);
-    face(new V3(1, 0, 0), new V3(0, 0, 1), AX0, LX, mx, AZ0 + 0.005, 0, 5.3, 0.06);
-    face(new V3(-1, 0, 0), new V3(0, 0, -1), -AX1, LX, mx, AZ1 - 0.005, Math.PI, 9.9, 0.05);
+    /* the facades hang a centimetre off the concrete: enough that the two never trade depth, still well behind the slab edges */
+    face(new V3(0, 0, -1), new V3(1, 0, 0), -AZ1, LZ, AX0 + 0.01, mz, Math.PI / 2, 3.1, 0.06, AY0 + 0.35);
+    face(new V3(0, 0, 1), new V3(-1, 0, 0), AZ0, LZ, AX1 - 0.01, mz, -Math.PI / 2, 7.7, 0.07, AY0 + 0.35);
+    face(new V3(1, 0, 0), new V3(0, 0, 1), AX0, LX, mx, AZ0 + 0.01, 0, 5.3, 0.06);
+    face(new V3(-1, 0, 0), new V3(0, 0, -1), -AX1, LX, mx, AZ1 - 0.01, Math.PI, 9.9, 0.05);
     /* slab edges between the floors */
     for (let y = 1.0; y < AY1; y += 4.6) {
       for (const [x0, z0, x1, z1] of (y < 4 ? [[AX0, AZ0 + 0.06, AX0 + 0.06, AZ1 - 0.06], [AX1 - 0.06, AZ0 + 0.06, AX1, AZ1 - 0.06]] : [[AX0, AZ0, AX0 + 0.06, AZ1], [AX1 - 0.06, AZ0, AX1, AZ1], [AX0, AZ0, AX1, AZ0 + 0.06], [AX0, AZ1 - 0.06, AX1, AZ1]])) ch.box(x0, y - 0.28, z0, x1, y + 0.02, z1, M.walk, { collide: false }); }
@@ -5551,8 +5552,9 @@ async function buildCh3() {
   const mirM = ch.m({ color: 0xc8cccc, metalness: 1, roughness: 0.04 }), divM = ch.m({ color: 0x1c1c1c, roughness: 0.4 });
   const ledM = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.6, 3.0, 2.3) }); ch.mats.push(ledM);
   const glowT = canvasTex(32, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.18, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }); ch.disposables.push(glowT);
-  const glowMat = k => { const m = new THREE.MeshBasicMaterial({ map: glowT, color: new THREE.Color(1, 0.86, 0.7).multiplyScalar(k), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); ch.mats.push(m); return m; };
-  const lit = (g, x, y, w, h, z, Mg) => { part(g, new THREE.PlaneGeometry(w, h), Mg, x, y - h / 2, z).castShadow = false; };
+  const glowMat = k => { const m = new THREE.MeshBasicMaterial({ map: glowT, color: new THREE.Color(1, 0.86, 0.7).multiplyScalar(k), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }); ch.mats.push(m); return m; };
+  /* the wash sits 5 mm off its panel: clear of it at any distance, and still behind whatever hangs in front */
+  const lit = (g, x, y, w, h, z, Mg) => { part(g, new THREE.PlaneGeometry(w, h), Mg, x, y - h / 2, z + 0.003).castShadow = false; };
   const leather = ch.m({ color: 0x5a3b2a, roughness: 0.42 }), leather2 = ch.m({ color: 0x1e1b19, roughness: 0.35 });
   const SH = {
     knit: { name: 'MAILLE DOUCE', seed: 300, panel: ch.m({ color: 0xf3f1ec, roughness: 0.55 }, { grime: 0.12, gcol: 0x9a958c, floorY: F2 }), shelf: ch.m({ ...(pWood || {}), color: 0xf1e3cd, roughness: 0.5 }), rail: C.steel, std: C.steel,
