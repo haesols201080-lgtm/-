@@ -4737,13 +4737,17 @@ async function buildCh3() {
   ch.wall('x', X0 - 0.2, X1 + 0.2, Z0 - 0.2, Z0, 0, C2 + 0.4, M.wall, [[-1.6, 1.6, 0, 2.7]], { skirt: M.base });
   ch.wall('x', X0 - 0.2, X1 + 0.2, Z1, Z1 + 0.2, 0, C2 + 0.4, M.wall, [], { skirt: M.base });
   ch.wall('z', Z0, Z1, X1, X1 + 0.2, 0, C2 + 0.4, M.wall, [], { skirt: M.base });
-  ch.wall('z', Z0, Z1, X0 - 0.2, X0, 0, C2 + 0.4, M.wall, [[-1.6, 1.6, F2, F2 + 3.0]], { skirt: M.base });
+  /* the hotel passage opening: its sill tucks under the marble, so the threshold is the floor's own stone */
+  ch.wall('z', Z0, Z1, X0 - 0.2, X0, 0, C2 + 0.4, M.wall, [[-1.6, 1.6, F2 - 0.01, F2 + 3.0]], { skirt: M.base });
 
   /* ---------------------------------------------------------------- columns, ceiling lights */
   for (const x of [-14, -7, 7, 14]) for (const z of [-10, -5, 5, 10]) {
     const inV = Math.abs(x) === 7 && Math.abs(z) === 5, mir = (x === 14 && z === -5) || (x === -14 && z === 5);
-    ch.box(x - 0.45, 0, z - 0.45, x + 0.45, C1, z + 0.45, mir ? C.chrome : M.gran, { skirt: M.base });
-    ch.box(x - 0.42, F2, z - 0.42, x + 0.42, C2, z + 0.42, M.wall, { skirt: M.base });
+    /* at the corners of the void the column is seen whole: the lower shaft runs up into the slab and the upper one
+       starts there, its skirt laid separately, so no two faces share the underside hanging over the void */
+    ch.box(x - 0.45, 0, z - 0.45, x + 0.45, inV ? F2 - 0.012 : C1, z + 0.45, mir ? C.chrome : M.gran, { skirt: M.base });
+    if (inV) { ch.box(x - 0.42, F2 - 0.012, z - 0.42, x + 0.42, C2, z + 0.42, M.wall); ch.addGeo(worldBox(x - 0.433, F2, z - 0.433, x + 0.433, F2 + 0.1, z + 0.433), M.base); }
+    else ch.box(x - 0.42, F2, z - 0.42, x + 0.42, C2, z + 0.42, M.wall, { skirt: M.base });
     if (!inV && !mir) for (const sz of [1, -1]) {
       const lab = (x < 0 ? (z < 0 ? 'A' : 'B') : (z < 0 ? 'C' : 'D')) + (Math.abs(x) === 14 ? '1' : '2');
       plate(decalTex([{ t: lab, s: 120, b: 1 }], { col: 'rgba(60,58,54,.85)', w: 256, h: 256 }), 0.16, 0.16, x, 2.6, z + sz * 0.452, sz > 0 ? 0 : Math.PI);
@@ -5546,7 +5550,7 @@ async function buildCh3() {
   const mirM = ch.m({ color: 0xc8cccc, metalness: 1, roughness: 0.04 }), divM = ch.m({ color: 0x1c1c1c, roughness: 0.4 });
   const ledM = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.6, 3.0, 2.3) }); ch.mats.push(ledM);
   const glowT = canvasTex(32, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.18, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }); ch.disposables.push(glowT);
-  const glowMat = k => { const m = new THREE.MeshBasicMaterial({ map: glowT, color: new THREE.Color(1, 0.86, 0.7).multiplyScalar(k), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }); ch.mats.push(m); return m; };
+  const glowMat = k => { const m = new THREE.MeshBasicMaterial({ map: glowT, color: new THREE.Color(1, 0.86, 0.7).multiplyScalar(k), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); ch.mats.push(m); return m; };
   const lit = (g, x, y, w, h, z, Mg) => { part(g, new THREE.PlaneGeometry(w, h), Mg, x, y - h / 2, z).castShadow = false; };
   const leather = ch.m({ color: 0x5a3b2a, roughness: 0.42 }), leather2 = ch.m({ color: 0x1e1b19, roughness: 0.35 });
   const SH = {
@@ -5645,7 +5649,7 @@ async function buildCh3() {
       } else if (s.k === 'art') {
         const t = campTex(S.seed * 7, s.c0, s.c1, S.name, s.line || 'AUTUMN / WINTER 2026', 512, 768, s.kind); ch.disposables.push(t);
         part(g, new THREE.BoxGeometry(s.w - 0.2, 1.84, 0.04), M.lacqB, xm, 1.42, 0.05);
-        part(g, new THREE.PlaneGeometry(s.w - 0.24, 1.8), ch.m({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: 0.05, roughness: 0.55 }), xm, 1.42, 0.071);
+        part(g, new THREE.PlaneGeometry(s.w - 0.24, 1.8), ch.m({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: 0.05, roughness: 0.55, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), xm, 1.42, 0.0718);
       } else if (s.k === 'blank' && s.ledge) {
         part(g, new THREE.BoxGeometry(s.w - 0.2, 0.03, 0.26), S.shelf, xm, 1.12, 0.15);
         bag(g, xm - 0.1 + r() * 0.1, 1.135, 0.16, (r() - 0.5) * 0.4, s.ledge === 1 ? leather : leather2);
@@ -5667,7 +5671,7 @@ async function buildCh3() {
   for (const [z0, z1] of [[-15, -3], [3, 15]]) {
     ch.box(-14.06, F2, z0, -13.94, C2, z1, wall2);
     const ze = z0 < 0 ? z1 : z0, s = z0 < 0 ? 1 : -1;
-    for (const x of [-14.06, -13.94]) ch.bake(RB(0.022, 1.6, 0.022, 0.004), C.steel, x, F2 + 0.95, ze - s * 0.011, { cast: false });
+    for (const x of [-14.06, -13.94]) ch.bake(RB(0.022, 1.6, 0.022, 0.004), C.steel, x, F2 + 0.95, ze, { cast: false });
     ch.box(-14.065, F2, ze - (s > 0 ? 0.002 : 0), -13.935, F2 + 0.1, ze + (s < 0 ? 0.002 : 0), M.base, { collide: false });
   }
   /* shop fronts: a bulkhead over each with the name on it */
@@ -6010,9 +6014,10 @@ async function buildCh3() {
   /* ---------------------------------------------------------------- behind the shutter: the hotel's own lift */
   { const HX0 = -26.2, HY = F2;
     const hc = ch.m(pCarpet ? { ...pCarpet, color: 0x6a3f36 } : { color: 0x5a3028, roughness: 0.95 });
-    ch.box(HX0, HY - 0.3, -3.2, X0, HY, 3.2, hc);
-    ch.box(HX0, HY + 3.0, -3.2, X0, HY + 3.2, 3.2, M.ceil);
-    ch.wall('x', HX0, X0, -3.2, -3.0, HY, HY + 3.0, M.veneer); ch.wall('x', HX0, X0, 3.0, 3.2, HY, HY + 3.0, M.veneer);
+    /* the passage's floor, ceiling and walls end at the back of the mall wall, never in its face */
+    ch.box(HX0, HY - 0.3, -3.2, X0 - 0.2, HY, 3.2, hc);
+    ch.box(HX0, HY + 3.0, -3.2, X0 - 0.2, HY + 3.2, 3.2, M.ceil);
+    ch.wall('x', HX0, X0 - 0.2, -3.2, -3.0, HY, HY + 3.0, M.veneer); ch.wall('x', HX0, X0 - 0.2, 3.0, 3.2, HY, HY + 3.0, M.veneer);
     ch.wall('z', -3.0, 3.0, HX0, HX0 + 0.2, HY, HY + 3.0, M.gran, [[-0.53, 0.53, HY, HY + 2.18]]);
     for (const x of [-24.6, -22.0]) downlight(x, HY + 3.0, 0, true, 6, 0xffd9a8, 7);
     const shade = ch.m({ color: 0xf3e6cc, emissive: new THREE.Color(1, 0.72, 0.42), emissiveIntensity: 1.6, roughness: 0.9 });
