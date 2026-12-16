@@ -6228,7 +6228,7 @@ async function buildCh4() {
   ch.box(DX - 0.7, 0, DZ0 + 0.03, DX - 0.1, 1.06, DZ1 - 0.03, M.wains);
   ch.box(DX - 0.12, 0, DZ0 + 0.03, DX - 0.075, 0.1, DZ1 - 0.03, C.blackP, { collide: false });
   ch.col(DX - 0.06, 0, DZ0, DX, 1.06, DZ1);
-  ch.box(DX - 0.08, 0.1, DZ0 + 0.06, DX - 0.04, 1.02, DZ1 - 0.06, flute, { collide: false });
+  ch.box(DX - 0.08, 0.1, DZ0 + 0.06, DX - 0.043, 1.02, DZ1 - 0.06, flute, { collide: false });
   { const fg = new THREE.CylinderGeometry(0.019, 0.019, 0.92, 10, 1, false, 0, Math.PI);
     for (let z = DZ0 + 0.08; z < DZ1 - 0.07; z += 0.042) ch.bake(fg, flute, DX - 0.04, 0.56, z, { cast: false }); }
   ch.box(DX - 0.06, 1.0, DZ0 + 0.06, DX - 0.015, 1.06, DZ1 - 0.06, ML.bronze, { collide: false });
@@ -6863,9 +6863,10 @@ async function buildCh4() {
       const zc = (h[0] + h[1]) / 2, fz = face - side * 0.02;
       /* moulded casings: a flat face with a raised back band on the outer edge, mitred at the head */
       const cas = (z0, z1, y0, y1, t) => ch.bake(RB(t, y1 - y0, z1 - z0, 0.003, 1), M.trim, face - side * t / 2, (y0 + y1) / 2, (z0 + z1) / 2, { cast: false });
-      cas(h[0] - 0.08, h[0], 0, 2.2, 0.013); cas(h[0] - 0.08, h[0] - 0.056, 0, 2.2, 0.024);
-      cas(h[1], h[1] + 0.08, 0, 2.2, 0.013); cas(h[1] + 0.056, h[1] + 0.08, 0, 2.2, 0.024);
-      cas(h[0] - 0.08, h[1] + 0.08, 2.12, 2.2, 0.013); cas(h[0] - 0.08, h[1] + 0.08, 2.176, 2.2, 0.024);
+      /* the casing stands proud of the skirting that butts into it, never flush with it */
+      cas(h[0] - 0.08, h[0], 0, 2.2, 0.017); cas(h[0] - 0.08, h[0] - 0.056, 0, 2.2, 0.024);
+      cas(h[1], h[1] + 0.08, 0, 2.2, 0.017); cas(h[1] + 0.056, h[1] + 0.08, 0, 2.2, 0.024);
+      cas(h[0] - 0.08, h[1] + 0.08, 2.12, 2.2, 0.017); cas(h[0] - 0.08, h[1] + 0.08, 2.176, 2.2, 0.024);
       const lx = side * 1.4;
       { const d = makeDoor({ leaf: M.leaf, metal: C.brass, w: 1.0, h: 2.11 }); d.g.position.set(lx, 0, zc); d.g.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2; bakeGroup(ch, d.g); }
       ch.col(lx - 0.0225, 0, zc - 0.5, lx + 0.0225, 2.11, zc + 0.5);
