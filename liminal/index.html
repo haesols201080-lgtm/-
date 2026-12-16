@@ -1043,7 +1043,7 @@ class Chapter {
     if (o.panel) {
       const long = f.w > f.d;
       const g = new THREE.PlaneGeometry(long ? f.d : f.w, long ? f.w : f.d);
-      g.rotateX(Math.PI / 2); if (long) g.rotateY(Math.PI / 2); g.translate(o.x, o.y - 0.003, o.z);
+      g.rotateX(Math.PI / 2); if (long) g.rotateY(Math.PI / 2); g.translate(o.x, o.y - 0.005, o.z);
       if (f.flick) { const M = cloneMat(o.panel); this.mats.push(M); f.mesh = new THREE.Mesh(g, M); this.group.add(f.mesh); f.baseEI = M.emissiveIntensity; }
       else this.addGeo(g, f.on ? o.panel : (o.dead || o.panel), { cast: false });
     }
