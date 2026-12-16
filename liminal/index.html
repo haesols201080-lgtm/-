@@ -4791,8 +4791,11 @@ async function buildCh3() {
       const g = new THREE.PlaneGeometry(len - 0.8, h), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (len - 0.8), uv.getY(i) * h);
       const [px, pz] = at(mid, 0.065); ch.mesh(g, M.shut, px, y0 + lo + h / 2, pz, { ry, cast: false });
       const [bx, bz] = at(mid, 0.08); ch.bake(RB(ax === 'x' ? len - 0.8 : 0.05, 0.05, ax === 'x' ? 0.05 : len - 0.8, 0.008), C.steel, bx, y0 + lo + 0.025, bz);
-      if (kind === 'half') { B(a0 + 0.4, a1 - 0.4, y0 + lo, y0 + sh, M.base, { collide: false }); B(a0 + 0.4, a1 - 0.4, y0, y0 + sh, null); }
-      else B(a0 + 0.4, a1 - 0.4, y0, y0 + sh, M.base);
+      /* the dark backing sits 2 cm behind the curtain, so the two never trade depth however far off they are seen */
+      const Bb = (p0, p1, q0, q1, Mm, o = {}) => { const f0 = s > 0 ? c - 0.06 : c - 0.045, f1 = s > 0 ? c + 0.045 : c + 0.06;
+        return ax === 'x' ? ch.box(p0, q0, f0, p1, q1, f1, Mm, o) : ch.box(f0, q0, p0, f1, q1, p1, Mm, o); };
+      if (kind === 'half') { Bb(a0 + 0.4, a1 - 0.4, y0 + lo, y0 + sh, M.base, { collide: false }); B(a0 + 0.4, a1 - 0.4, y0, y0 + sh, null); }
+      else Bb(a0 + 0.4, a1 - 0.4, y0, y0 + sh, M.base);
     }
     const name = brands[bi++ % brands.length], [nx, nz] = at(mid, 0.065);
     plate(decalTex([{ t: name, s: 64 }], { col: 'rgba(222,214,196,.92)', w: 1024, h: 128 }), 2.4, 0.3, nx, y0 + sh + (y1 - y0 - sh) / 2, nz, ry, { metal: 0.4, rough: 0.3 });
