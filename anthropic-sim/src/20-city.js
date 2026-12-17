@@ -217,7 +217,7 @@ function buildSF(progress) {
   S.setTime = ms => {
     const sp = solarPos(ms, 37.7885, -122.396); S.solar = sp;
     const ce = Math.cos(sp.el), dir = new V3(north[0] * Math.cos(sp.az) * ce + east[0] * Math.sin(sp.az) * ce, Math.sin(sp.el), north[1] * Math.cos(sp.az) * ce + east[1] * Math.sin(sp.az) * ce);
-    S.sunDir = dir;
+    S.sunDir = dir; FACADE_SUN.value.copy(dir);
     const elv = Math.max(dir.y, -.2);
     su.sunPosition.value.copy(dir); sky2.material.uniforms.sunPosition.value.copy(dir);
     for (const k of ['turbidity', 'rayleigh', 'mieCoefficient', 'mieDirectionalG']) sky2.material.uniforms[k].value = su[k].value;

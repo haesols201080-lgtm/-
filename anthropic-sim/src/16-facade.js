@@ -3,20 +3,23 @@
 // (ceiling lights, back wall, desks, blinds) is ray-traced in a box per bay/floor and added as emission.
 const FACADE_KINDS = {
   //            bay  floor  window rect (fractions of the bay/floor)  mullion  wall photo / tint (linear)   glass tint      room depth
+  // rev: how deep the glass sits behind the wall face (m) · sill/lint: stone sill and lintel · fc/fw: sash frame colour and width · tr: transom height (fraction of the opening; 0 none)
   curtain:  { bay: 1.52, fl: 4.0, wx: [.02, .98], wy: [.27, .98], mul: .045, wall: 'brushed_concrete', wt: [.07, .08, .09], gt: [.55, .62, .66], depth: 6, spandrelGlass: 1 },
   curtainG: { bay: 1.52, fl: 4.1, wx: [.02, .98], wy: [.24, .98], mul: .04, wall: 'brushed_concrete', wt: [.06, .1, .1], gt: [.42, .62, .6], depth: 6, spandrelGlass: 1 },
   tower:    { bay: 1.52, fl: 4.15, wx: [.07, .93], wy: [.2, .98], mul: .03, wall: 'brushed_concrete', wt: [.55, .56, .56], gt: [.55, .62, .67], depth: 8, fins: 1 },
-  punched:  { bay: 3.0, fl: 3.8, wx: [.14, .86], wy: [.26, .86], mul: .035, wall: 'concrete_wall_004', wt: [.32, .31, .29], gt: [.6, .64, .66], depth: 5 },
-  stone:    { bay: 2.6, fl: 3.9, wx: [.2, .8], wy: [.3, .86], mul: .04, wall: 'concrete_wall_004', wt: [.42, .37, .3], gt: [.62, .64, .64], depth: 5 },
-  brick:    { bay: 2.3, fl: 3.6, wx: [.24, .76], wy: [.28, .86], mul: .05, wall: 'red_brick_03', wt: [1, 1, 1], gt: [.62, .64, .64], depth: 4.5, wscale: 2 },
-  concrete: { bay: 3.2, fl: 3.7, wx: [.08, .92], wy: [.3, .8], mul: .03, wall: 'concrete_wall_004', wt: [.36, .36, .35], gt: [.6, .64, .66], depth: 5 },
+  punched:  { bay: 3.0, fl: 3.8, wx: [.14, .86], wy: [.26, .86], mul: .07, wall: 'concrete_wall_004', wt: [.32, .31, .29], gt: [.6, .64, .66], depth: 5, rev: .2, sill: 1, fc: [.035, .036, .038], fw: .055, tr: .74 },
+  stone:    { bay: 2.6, fl: 3.9, wx: [.2, .8], wy: [.3, .86], mul: .06, wall: 'concrete_wall_004', wt: [.42, .37, .3], gt: [.62, .64, .64], depth: 5, rev: .3, sill: 1, lint: 1, fc: [.05, .04, .03], fw: .06, tr: .7 },
+  brick:    { bay: 2.3, fl: 3.6, wx: [.24, .76], wy: [.28, .86], mul: .05, wall: 'red_brick_03', wt: [1, 1, 1], gt: [.62, .64, .64], depth: 4.5, wscale: 2, rev: .23, sill: 1, lint: 2, fc: [.62, .61, .58], fw: .065, tr: .5 },
+  concrete: { bay: 3.2, fl: 3.7, wx: [.08, .92], wy: [.3, .8], mul: .045, wall: 'concrete_wall_004', wt: [.36, .36, .35], gt: [.6, .64, .66], depth: 5, rev: .15, fc: [.04, .042, .045], fw: .05 },
   foundry:  { bay: 1.52, fl: 4.27, wx: [.02, .98], wy: [.22, .98], mul: .04, wall: 'brushed_concrete', wt: [.05, .09, .09], gt: [.38, .6, .58], depth: 7, spandrelGlass: 1, yoff: 1.38 }, // 500 Howard: floors 2.. start at 5.65 m
-  store:    { bay: 6.0, fl: 4.5, wx: [.03, .97], wy: [.03, .8], mul: .05, wall: 'brushed_concrete', wt: [.1, .1, .1], gt: [.72, .74, .73], depth: 9, store: 1 },
+  store:    { bay: 6.0, fl: 4.5, wx: [.03, .97], wy: [.03, .8], mul: .07, wall: 'brushed_concrete', wt: [.1, .1, .1], gt: [.72, .74, .73], depth: 9, store: 1, rev: .12, fc: [.05, .048, .045], fw: .07, tr: .67 },
 };
+// the sun direction (toward the sun, world space) for shadows inside window reveals; S.setTime updates it
+const FACADE_SUN = { value: new THREE.Vector3(.3, .8, .3) };
 const FACADE_GLSL = /* glsl */`
 varying vec3 vFW; varying vec2 vFUv; varying vec3 vFN;
-uniform float uBay, uFl, uMul, uDepth, uNight, uSeed, uWScale, uSpandrelGlass, uFins, uStore, uDay, uYOff;
-uniform vec4 uWin; uniform vec3 uWT, uGT, uWMean;
+uniform float uBay, uFl, uMul, uDepth, uNight, uSeed, uWScale, uSpandrelGlass, uFins, uStore, uDay, uYOff, uRev, uSill, uLint, uFW, uTr;
+uniform vec4 uWin; uniform vec3 uWT, uGT, uWMean, uFC, uSun;
 float fHash(vec2 p) { p = fract(p * vec2(233.34, 851.73)); p += dot(p, p + 23.45); return fract(p.x * p.y); }
 float fNoise(vec2 p) { vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3. - 2. * f);
   return mix(mix(fHash(i), fHash(i + vec2(1, 0)), u.x), mix(fHash(i + vec2(0, 1)), fHash(i + vec2(1, 1)), u.x), u.y); }
@@ -61,6 +64,11 @@ if (glass > .5) {
   float ax = (fHash(pid + uSeed + 1.7) - .5) * .045, ay = (fHash(pid + uSeed + 4.2) - .5) * .045;
   vec3 tw = fT * (ax + pf.x * .025) + fB * (ay + pf.y * .02);
   normal = normalize(normal + (viewMatrix * vec4(tw, 0.)).xyz);
+} else if (fFace > .5) { // the inside faces of the opening: jambs face sideways, the sill faces up, the head faces down
+  vec3 nw = fFace < 1.5 ? fT : fFace < 2.5 ? -fT : fFace < 3.5 ? fB : -fB;
+  normal = normalize((viewMatrix * vec4(nw, 0.)).xyz);
+} else if (fSillTop > .5) {
+  normal = normalize((viewMatrix * vec4(normalize(fN * .45 + fB), 0.)).xyz);
 }
 `;
 const FACADE_FRAG = /* glsl */`
@@ -68,20 +76,49 @@ float fs = vFUv.x * 6.;                // metres along the façade
 float ft = vFW.y - uYOff;              // metres above the floor grid origin
 vec2 fcell = floor(vec2(fs / uBay, ft / uFl)); vec2 ff = fract(vec2(fs / uBay, ft / uFl));
 vec3 fN = normalize(vFN); vec3 fT = normalize(cross(vec3(0., 1., 0.), fN)); vec3 fB = vec3(0., 1., 0.);
-float inWin = step(uWin.x, ff.x) * step(ff.x, uWin.y) * step(uWin.z, ff.y) * step(ff.y, uWin.w);
-// mullions (vertical split in the middle of wide windows)
-float mulx = abs(ff.x - .5) * uBay; float mull = step(mulx, uMul * .5) * step(2.2, uBay);
-float glass = inWin * (1. - mull);
+vec2 wl = vec2(ff.x * uBay, ff.y * uFl);                                   // position inside this bay/floor (m)
+float X0 = uWin.x * uBay, X1 = uWin.y * uBay, Y0 = uWin.z * uFl, Y1 = uWin.w * uFl;
+float inWin = step(X0, wl.x) * step(wl.x, X1) * step(Y0, wl.y) * step(wl.y, Y1);
+vec3 dirW = normalize(vFW - cameraPosition);
+vec3 rd = normalize(vec3(dot(dirW, fT), dot(dirW, fB), -dot(dirW, fN)));  // view ray in façade space, z into the wall
+vec3 sL = vec3(dot(uSun, fT), uSun.y, -dot(uSun, fN));                     // toward the sun, same space
+// the opening has depth: follow the view ray into the reveal; it lands on the glass plane or on a jamb, the sill or the head
+float fFace = 0., fDepth = 0.; vec2 gl = wl;
+if (inWin > .5 && uRev > 0.) {
+  float tg = uRev / max(rd.z, 1e-3), tb = tg; vec2 pg = wl + rd.xy * tg;
+  if (pg.x < X0) { float t = (X0 - wl.x) / rd.x; if (t < tb) { tb = t; fFace = 1.; } }
+  if (pg.x > X1) { float t = (X1 - wl.x) / rd.x; if (t < tb) { tb = t; fFace = 2.; } }
+  if (pg.y < Y0) { float t = (Y0 - wl.y) / rd.y; if (t < tb) { tb = t; fFace = 3.; } }
+  if (pg.y > Y1) { float t = (Y1 - wl.y) / rd.y; if (t < tb) { tb = t; fFace = 4.; } }
+  vec3 hp = vec3(wl, 0.) + rd * tb; gl = clamp(hp.xy, vec2(X0, Y0), vec2(X1, Y1)); fDepth = hp.z;
+}
+// sun shadow inside the reveal: walk from the hit point toward the sun; if it leaves through the wall, it is shaded
+float fShade = 1.;
+if (inWin > .5 && uRev > 0. && sL.z < -.01) {
+  vec2 q = gl + sL.xy * (fDepth / -sL.z);
+  float outx = max(X0 - q.x, q.x - X1), outy = max(Y0 - q.y, q.y - Y1);
+  fShade = 1. - .72 * smoothstep(-.01, .015, max(outx, outy));
+}
+// sash: frame around the glass, a mullion in wide openings, a transom (or a meeting rail on sash windows)
+float frameIn = 0.;
+if (inWin > .5 && fFace < .5) {
+  float ex = min(gl.x - X0, X1 - gl.x), ey = min(gl.y - Y0, Y1 - gl.y);
+  if (uRev > 0.) frameIn = step(min(ex, ey), uFW);
+  frameIn = max(frameIn, step(abs(gl.x - (X0 + X1) * .5), uMul * .5) * step(1.6, X1 - X0));
+  if (uTr > 0.) frameIn = max(frameIn, step(abs(gl.y - (Y0 + (Y1 - Y0) * uTr)), uFW * .55));
+}
+float glass = inWin * (1. - frameIn) * (1. - step(.5, fFace));
 if (uFins > .5) { float fin = step(abs(ff.x - .02) * uBay, .09); glass *= 1. - fin; }
-vec3 fWall; float fRough = .85;
+vec3 fWall; float fRough = .85, fSillTop = 0.;
 {
   vec2 wuv = vec2(fs, ft) / (2. * uWScale);
   vec3 tx = texture2D(map, wuv).rgb / max(uWMean, vec3(.02));
   fWall = uWT * mix(vec3(1.), tx, .8);
-  // frames: darker aluminium around the glass
-  vec2 e = vec2(min(abs(ff.x - uWin.x), abs(ff.x - uWin.y)) * uBay, min(abs(ff.y - uWin.z), abs(ff.y - uWin.w)) * uFl);
-  float frame = inWin * (1. - glass) + (1. - inWin) * step(min(e.x, e.y), .06) * step(uWin.x - .02, ff.x) * step(ff.x, uWin.y + .02) * step(uWin.z - .02, ff.y) * step(ff.y, uWin.w + .02);
-  fWall = mix(fWall, vec3(.05, .055, .06), clamp(frame, 0., 1.));
+  if (uRev <= 0.) { // curtain wall: darker aluminium around the glass
+    vec2 e = vec2(min(abs(ff.x - uWin.x), abs(ff.x - uWin.y)) * uBay, min(abs(ff.y - uWin.z), abs(ff.y - uWin.w)) * uFl);
+    float frame = inWin * (1. - glass) + (1. - inWin) * step(min(e.x, e.y), .06) * step(uWin.x - .02, ff.x) * step(ff.x, uWin.y + .02) * step(uWin.z - .02, ff.y) * step(ff.y, uWin.w + .02);
+    fWall = mix(fWall, vec3(.05, .055, .06), clamp(frame, 0., 1.));
+  }
   if (uSpandrelGlass > .5 && inWin < .5) { fWall = mix(fWall, uGT * .05, .85); fRough = .15; }
   // weathering: panel-to-panel tone, rain streaks washing down from every sill and from the parapet, splash grime at street level
   fWall *= .9 + .2 * fHash(fcell * 1.31 + uSeed + 2.);
@@ -91,19 +128,35 @@ vec3 fWall; float fRough = .85;
   fWall *= 1. - .28 * streak * (uSpandrelGlass > .5 ? .5 : 1.);
   fWall *= mix(.7, 1., smoothstep(.0, 1.4, ft));                                              // splash / soot band at the base
   fWall *= 1. - .12 * smoothstep(.5, .85, fHash(vec2(floor(fs * .6), floor(ft * .25)) + uSeed)); // patched / repainted areas
+  // stone sill under the opening (sticks out 5 cm: its top catches the light, it throws a shadow on the wall below)
+  if (uSill > .5 && inWin < .5) {
+    float sx = step(X0 - .07, wl.x) * step(wl.x, X1 + .07);
+    float top = sx * step(Y0 - .075, wl.y) * step(wl.y, Y0);
+    vec3 stoneC = vec3(.46, .43, .39) * (.9 + .2 * fHash(fcell + 3.3)) * (.85 + .15 * texture2D(map, wuv * 3.).r / max(uWMean.r, .02));
+    if (top > .5) { fWall = stoneC; fSillTop = step(Y0 - .02, wl.y); fRough = .7; }
+    float shLen = sL.z < -.01 && sL.y > 0. ? clamp(.05 * sL.y / -sL.z, 0., .35) : 0.;
+    fWall *= 1. - .55 * sx * step(Y0 - .075 - shLen, wl.y) * step(wl.y, Y0 - .075);
+    fWall *= 1. - .25 * sx * smoothstep(.5, 0., Y0 - .075 - wl.y) * step(wl.y, Y0 - .075);  // dirt washed off the sill
+  }
+  // lintel over the opening: a smooth stone header, or a soldier course of upright bricks
+  if (uLint > .5 && inWin < .5) {
+    float lx = step(X0 - .1, wl.x) * step(wl.x, X1 + .1) * step(Y1, wl.y) * step(wl.y, Y1 + .23);
+    if (lx > .5) {
+      if (uLint < 1.5) fWall = vec3(.5, .47, .42) * (.9 + .15 * fHash(fcell + 7.1));
+      else { float br = floor(wl.x / .095); fWall = uWT * vec3(.62, .3, .22) * (.75 + .4 * fHash(vec2(br, fcell.y) + fcell.x)); fWall *= .55 + .45 * step(.012, fract(wl.x / .095) * .095); }
+    }
+  }
 }
 vec3 fEm = vec3(0.);
 if (glass > .5) {
-  vec3 dirW = normalize(vFW - cameraPosition);
-  vec3 rd = normalize(vec3(dot(dirW, fT), dot(dirW, fB), -dot(dirW, fN)));
-  float ww = (uWin.y - uWin.x) * uBay, wh = (uWin.w - uWin.z) * uFl;
+  float ww = X1 - X0;
   vec3 room = vec3(ww, uFl * .92, uDepth);
-  vec3 ro = vec3((ff.x - uWin.x) * uBay, (ff.y - uWin.z) * uFl + uFl * (uWin.z - .02), 0.);
+  vec3 ro = vec3(gl.x - X0, gl.y - Y0 + uFl * (uWin.z - .02), 0.);
   float dist; vec3 rc = roomColor(ro, rd, room, fcell, dist);
   // roller blinds partly down
   float blind = fHash(fcell + uSeed + 7.7); float bl = blind > .55 ? (blind - .55) * 1.6 : 0.;
-  float yb = (ff.y - uWin.z) / (uWin.w - uWin.z);
-  if (yb > 1. - bl) rc = vec3(.5, .48, .44) * (.35 + .4 * uDay);
+  float yb = (gl.y - Y0) / (Y1 - Y0);
+  if (yb > 1. - bl) rc = vec3(.5, .48, .44) * (.35 + .4 * uDay) * mix(1., fShade, .6);
   float cosv = clamp(dot(-dirW, fN), 0., 1.); float fres = .04 + .96 * pow(1. - cosv, 5.);
   float pv = fHash(fcell + uSeed * 1.9 + 11.);
   vec3 gt = uGT * (.88 + .24 * pv);                                     // panes from different batches / coatings
@@ -111,6 +164,15 @@ if (glass > .5) {
   fEm = rc * gt * mix(.5, .3, uDay) * (1. - fres) * (uStore > .5 ? .55 : 1.) * (1. - film * .6);
   diffuseColor.rgb = uGT * .015 + vec3(.06, .058, .055) * film;
   fRough = .03 + .25 * film;
+} else if (fFace > .5) {
+  // reveal: the wall material turned inward, darker deeper in, with the sun's shadow from the opposite edge
+  vec2 ruv = (fFace < 2.5 ? vec2(fDepth + fs, ft) : vec2(fs, fDepth + ft)) / (2. * uWScale);
+  vec3 rt = uWT * mix(vec3(1.), texture2D(map, ruv).rgb / max(uWMean, vec3(.02)), .8);
+  if (uLint > 1.5 || uSill > .5) rt = mix(rt, vec3(.45, .42, .38), fFace > 2.5 && fFace < 3.5 ? .85 : 0.); // the sill inside the opening is stone too
+  diffuseColor.rgb = rt * mix(1., .6, fDepth / max(uRev, .01)) * fShade; fRough = .9;
+} else if (inWin > .5) {
+  // sash frame and bars at the glass plane, also in the reveal's shadow
+  diffuseColor.rgb = uFC * (.9 + .2 * fHash(fcell + 5.)) * fShade; fRough = .38;
 } else {
   diffuseColor.rgb = fWall;
 }
@@ -124,7 +186,7 @@ function facadeMat2(kind, variant = 0) {
   const U = {
     uBay: { value: K.bay }, uFl: { value: K.fl }, uMul: { value: K.mul }, uDepth: { value: K.depth }, uNight: { value: 0 }, uDay: { value: 1 }, uSeed: { value: variant * 13.7 + kind.length },
     uWScale: { value: K.wscale || 1.5 }, uSpandrelGlass: { value: K.spandrelGlass || 0 }, uFins: { value: K.fins || 0 }, uStore: { value: K.store || 0 }, uYOff: { value: K.yoff || 0 },
-    uWin: { value: new THREE.Vector4(K.wx[0], K.wx[1], K.wy[0], K.wy[1]) }, uWT: { value: new THREE.Vector3(...wt) }, uGT: { value: new THREE.Vector3(...K.gt) }, uWMean: { value: ph ? ph.mean : new THREE.Vector3(.5, .5, .5) },
+    uWin: { value: new THREE.Vector4(K.wx[0], K.wx[1], K.wy[0], K.wy[1]) }, uRev: { value: K.rev || 0 }, uSill: { value: K.sill || 0 }, uLint: { value: K.lint || 0 }, uFW: { value: K.fw || .05 }, uTr: { value: K.tr || 0 }, uFC: { value: new THREE.Vector3(...(K.fc || [.05, .055, .06])) }, uSun: FACADE_SUN, uWT: { value: new THREE.Vector3(...wt) }, uGT: { value: new THREE.Vector3(...K.gt) }, uWMean: { value: ph ? ph.mean : new THREE.Vector3(.5, .5, .5) },
   };
   m.userData.facade2 = U;
   m.onBeforeCompile = sh => {

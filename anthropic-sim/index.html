@@ -1097,20 +1097,23 @@ function G(kind) { return GMAT[kind] || (GMAT[kind] = groundMat(kind)); }
 // (ceiling lights, back wall, desks, blinds) is ray-traced in a box per bay/floor and added as emission.
 const FACADE_KINDS = {
   //            bay  floor  window rect (fractions of the bay/floor)  mullion  wall photo / tint (linear)   glass tint      room depth
+  // rev: how deep the glass sits behind the wall face (m) · sill/lint: stone sill and lintel · fc/fw: sash frame colour and width · tr: transom height (fraction of the opening; 0 none)
   curtain:  { bay: 1.52, fl: 4.0, wx: [.02, .98], wy: [.27, .98], mul: .045, wall: 'brushed_concrete', wt: [.07, .08, .09], gt: [.55, .62, .66], depth: 6, spandrelGlass: 1 },
   curtainG: { bay: 1.52, fl: 4.1, wx: [.02, .98], wy: [.24, .98], mul: .04, wall: 'brushed_concrete', wt: [.06, .1, .1], gt: [.42, .62, .6], depth: 6, spandrelGlass: 1 },
   tower:    { bay: 1.52, fl: 4.15, wx: [.07, .93], wy: [.2, .98], mul: .03, wall: 'brushed_concrete', wt: [.55, .56, .56], gt: [.55, .62, .67], depth: 8, fins: 1 },
-  punched:  { bay: 3.0, fl: 3.8, wx: [.14, .86], wy: [.26, .86], mul: .035, wall: 'concrete_wall_004', wt: [.32, .31, .29], gt: [.6, .64, .66], depth: 5 },
-  stone:    { bay: 2.6, fl: 3.9, wx: [.2, .8], wy: [.3, .86], mul: .04, wall: 'concrete_wall_004', wt: [.42, .37, .3], gt: [.62, .64, .64], depth: 5 },
-  brick:    { bay: 2.3, fl: 3.6, wx: [.24, .76], wy: [.28, .86], mul: .05, wall: 'red_brick_03', wt: [1, 1, 1], gt: [.62, .64, .64], depth: 4.5, wscale: 2 },
-  concrete: { bay: 3.2, fl: 3.7, wx: [.08, .92], wy: [.3, .8], mul: .03, wall: 'concrete_wall_004', wt: [.36, .36, .35], gt: [.6, .64, .66], depth: 5 },
+  punched:  { bay: 3.0, fl: 3.8, wx: [.14, .86], wy: [.26, .86], mul: .07, wall: 'concrete_wall_004', wt: [.32, .31, .29], gt: [.6, .64, .66], depth: 5, rev: .2, sill: 1, fc: [.035, .036, .038], fw: .055, tr: .74 },
+  stone:    { bay: 2.6, fl: 3.9, wx: [.2, .8], wy: [.3, .86], mul: .06, wall: 'concrete_wall_004', wt: [.42, .37, .3], gt: [.62, .64, .64], depth: 5, rev: .3, sill: 1, lint: 1, fc: [.05, .04, .03], fw: .06, tr: .7 },
+  brick:    { bay: 2.3, fl: 3.6, wx: [.24, .76], wy: [.28, .86], mul: .05, wall: 'red_brick_03', wt: [1, 1, 1], gt: [.62, .64, .64], depth: 4.5, wscale: 2, rev: .23, sill: 1, lint: 2, fc: [.62, .61, .58], fw: .065, tr: .5 },
+  concrete: { bay: 3.2, fl: 3.7, wx: [.08, .92], wy: [.3, .8], mul: .045, wall: 'concrete_wall_004', wt: [.36, .36, .35], gt: [.6, .64, .66], depth: 5, rev: .15, fc: [.04, .042, .045], fw: .05 },
   foundry:  { bay: 1.52, fl: 4.27, wx: [.02, .98], wy: [.22, .98], mul: .04, wall: 'brushed_concrete', wt: [.05, .09, .09], gt: [.38, .6, .58], depth: 7, spandrelGlass: 1, yoff: 1.38 }, // 500 Howard: floors 2.. start at 5.65 m
-  store:    { bay: 6.0, fl: 4.5, wx: [.03, .97], wy: [.03, .8], mul: .05, wall: 'brushed_concrete', wt: [.1, .1, .1], gt: [.72, .74, .73], depth: 9, store: 1 },
+  store:    { bay: 6.0, fl: 4.5, wx: [.03, .97], wy: [.03, .8], mul: .07, wall: 'brushed_concrete', wt: [.1, .1, .1], gt: [.72, .74, .73], depth: 9, store: 1, rev: .12, fc: [.05, .048, .045], fw: .07, tr: .67 },
 };
+// the sun direction (toward the sun, world space) for shadows inside window reveals; S.setTime updates it
+const FACADE_SUN = { value: new THREE.Vector3(.3, .8, .3) };
 const FACADE_GLSL = /* glsl */`
 varying vec3 vFW; varying vec2 vFUv; varying vec3 vFN;
-uniform float uBay, uFl, uMul, uDepth, uNight, uSeed, uWScale, uSpandrelGlass, uFins, uStore, uDay, uYOff;
-uniform vec4 uWin; uniform vec3 uWT, uGT, uWMean;
+uniform float uBay, uFl, uMul, uDepth, uNight, uSeed, uWScale, uSpandrelGlass, uFins, uStore, uDay, uYOff, uRev, uSill, uLint, uFW, uTr;
+uniform vec4 uWin; uniform vec3 uWT, uGT, uWMean, uFC, uSun;
 float fHash(vec2 p) { p = fract(p * vec2(233.34, 851.73)); p += dot(p, p + 23.45); return fract(p.x * p.y); }
 float fNoise(vec2 p) { vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3. - 2. * f);
   return mix(mix(fHash(i), fHash(i + vec2(1, 0)), u.x), mix(fHash(i + vec2(0, 1)), fHash(i + vec2(1, 1)), u.x), u.y); }
@@ -1155,6 +1158,11 @@ if (glass > .5) {
   float ax = (fHash(pid + uSeed + 1.7) - .5) * .045, ay = (fHash(pid + uSeed + 4.2) - .5) * .045;
   vec3 tw = fT * (ax + pf.x * .025) + fB * (ay + pf.y * .02);
   normal = normalize(normal + (viewMatrix * vec4(tw, 0.)).xyz);
+} else if (fFace > .5) { // the inside faces of the opening: jambs face sideways, the sill faces up, the head faces down
+  vec3 nw = fFace < 1.5 ? fT : fFace < 2.5 ? -fT : fFace < 3.5 ? fB : -fB;
+  normal = normalize((viewMatrix * vec4(nw, 0.)).xyz);
+} else if (fSillTop > .5) {
+  normal = normalize((viewMatrix * vec4(normalize(fN * .45 + fB), 0.)).xyz);
 }
 `;
 const FACADE_FRAG = /* glsl */`
@@ -1162,20 +1170,49 @@ float fs = vFUv.x * 6.;                // metres along the façade
 float ft = vFW.y - uYOff;              // metres above the floor grid origin
 vec2 fcell = floor(vec2(fs / uBay, ft / uFl)); vec2 ff = fract(vec2(fs / uBay, ft / uFl));
 vec3 fN = normalize(vFN); vec3 fT = normalize(cross(vec3(0., 1., 0.), fN)); vec3 fB = vec3(0., 1., 0.);
-float inWin = step(uWin.x, ff.x) * step(ff.x, uWin.y) * step(uWin.z, ff.y) * step(ff.y, uWin.w);
-// mullions (vertical split in the middle of wide windows)
-float mulx = abs(ff.x - .5) * uBay; float mull = step(mulx, uMul * .5) * step(2.2, uBay);
-float glass = inWin * (1. - mull);
+vec2 wl = vec2(ff.x * uBay, ff.y * uFl);                                   // position inside this bay/floor (m)
+float X0 = uWin.x * uBay, X1 = uWin.y * uBay, Y0 = uWin.z * uFl, Y1 = uWin.w * uFl;
+float inWin = step(X0, wl.x) * step(wl.x, X1) * step(Y0, wl.y) * step(wl.y, Y1);
+vec3 dirW = normalize(vFW - cameraPosition);
+vec3 rd = normalize(vec3(dot(dirW, fT), dot(dirW, fB), -dot(dirW, fN)));  // view ray in façade space, z into the wall
+vec3 sL = vec3(dot(uSun, fT), uSun.y, -dot(uSun, fN));                     // toward the sun, same space
+// the opening has depth: follow the view ray into the reveal; it lands on the glass plane or on a jamb, the sill or the head
+float fFace = 0., fDepth = 0.; vec2 gl = wl;
+if (inWin > .5 && uRev > 0.) {
+  float tg = uRev / max(rd.z, 1e-3), tb = tg; vec2 pg = wl + rd.xy * tg;
+  if (pg.x < X0) { float t = (X0 - wl.x) / rd.x; if (t < tb) { tb = t; fFace = 1.; } }
+  if (pg.x > X1) { float t = (X1 - wl.x) / rd.x; if (t < tb) { tb = t; fFace = 2.; } }
+  if (pg.y < Y0) { float t = (Y0 - wl.y) / rd.y; if (t < tb) { tb = t; fFace = 3.; } }
+  if (pg.y > Y1) { float t = (Y1 - wl.y) / rd.y; if (t < tb) { tb = t; fFace = 4.; } }
+  vec3 hp = vec3(wl, 0.) + rd * tb; gl = clamp(hp.xy, vec2(X0, Y0), vec2(X1, Y1)); fDepth = hp.z;
+}
+// sun shadow inside the reveal: walk from the hit point toward the sun; if it leaves through the wall, it is shaded
+float fShade = 1.;
+if (inWin > .5 && uRev > 0. && sL.z < -.01) {
+  vec2 q = gl + sL.xy * (fDepth / -sL.z);
+  float outx = max(X0 - q.x, q.x - X1), outy = max(Y0 - q.y, q.y - Y1);
+  fShade = 1. - .72 * smoothstep(-.01, .015, max(outx, outy));
+}
+// sash: frame around the glass, a mullion in wide openings, a transom (or a meeting rail on sash windows)
+float frameIn = 0.;
+if (inWin > .5 && fFace < .5) {
+  float ex = min(gl.x - X0, X1 - gl.x), ey = min(gl.y - Y0, Y1 - gl.y);
+  if (uRev > 0.) frameIn = step(min(ex, ey), uFW);
+  frameIn = max(frameIn, step(abs(gl.x - (X0 + X1) * .5), uMul * .5) * step(1.6, X1 - X0));
+  if (uTr > 0.) frameIn = max(frameIn, step(abs(gl.y - (Y0 + (Y1 - Y0) * uTr)), uFW * .55));
+}
+float glass = inWin * (1. - frameIn) * (1. - step(.5, fFace));
 if (uFins > .5) { float fin = step(abs(ff.x - .02) * uBay, .09); glass *= 1. - fin; }
-vec3 fWall; float fRough = .85;
+vec3 fWall; float fRough = .85, fSillTop = 0.;
 {
   vec2 wuv = vec2(fs, ft) / (2. * uWScale);
   vec3 tx = texture2D(map, wuv).rgb / max(uWMean, vec3(.02));
   fWall = uWT * mix(vec3(1.), tx, .8);
-  // frames: darker aluminium around the glass
-  vec2 e = vec2(min(abs(ff.x - uWin.x), abs(ff.x - uWin.y)) * uBay, min(abs(ff.y - uWin.z), abs(ff.y - uWin.w)) * uFl);
-  float frame = inWin * (1. - glass) + (1. - inWin) * step(min(e.x, e.y), .06) * step(uWin.x - .02, ff.x) * step(ff.x, uWin.y + .02) * step(uWin.z - .02, ff.y) * step(ff.y, uWin.w + .02);
-  fWall = mix(fWall, vec3(.05, .055, .06), clamp(frame, 0., 1.));
+  if (uRev <= 0.) { // curtain wall: darker aluminium around the glass
+    vec2 e = vec2(min(abs(ff.x - uWin.x), abs(ff.x - uWin.y)) * uBay, min(abs(ff.y - uWin.z), abs(ff.y - uWin.w)) * uFl);
+    float frame = inWin * (1. - glass) + (1. - inWin) * step(min(e.x, e.y), .06) * step(uWin.x - .02, ff.x) * step(ff.x, uWin.y + .02) * step(uWin.z - .02, ff.y) * step(ff.y, uWin.w + .02);
+    fWall = mix(fWall, vec3(.05, .055, .06), clamp(frame, 0., 1.));
+  }
   if (uSpandrelGlass > .5 && inWin < .5) { fWall = mix(fWall, uGT * .05, .85); fRough = .15; }
   // weathering: panel-to-panel tone, rain streaks washing down from every sill and from the parapet, splash grime at street level
   fWall *= .9 + .2 * fHash(fcell * 1.31 + uSeed + 2.);
@@ -1185,19 +1222,35 @@ vec3 fWall; float fRough = .85;
   fWall *= 1. - .28 * streak * (uSpandrelGlass > .5 ? .5 : 1.);
   fWall *= mix(.7, 1., smoothstep(.0, 1.4, ft));                                              // splash / soot band at the base
   fWall *= 1. - .12 * smoothstep(.5, .85, fHash(vec2(floor(fs * .6), floor(ft * .25)) + uSeed)); // patched / repainted areas
+  // stone sill under the opening (sticks out 5 cm: its top catches the light, it throws a shadow on the wall below)
+  if (uSill > .5 && inWin < .5) {
+    float sx = step(X0 - .07, wl.x) * step(wl.x, X1 + .07);
+    float top = sx * step(Y0 - .075, wl.y) * step(wl.y, Y0);
+    vec3 stoneC = vec3(.46, .43, .39) * (.9 + .2 * fHash(fcell + 3.3)) * (.85 + .15 * texture2D(map, wuv * 3.).r / max(uWMean.r, .02));
+    if (top > .5) { fWall = stoneC; fSillTop = step(Y0 - .02, wl.y); fRough = .7; }
+    float shLen = sL.z < -.01 && sL.y > 0. ? clamp(.05 * sL.y / -sL.z, 0., .35) : 0.;
+    fWall *= 1. - .55 * sx * step(Y0 - .075 - shLen, wl.y) * step(wl.y, Y0 - .075);
+    fWall *= 1. - .25 * sx * smoothstep(.5, 0., Y0 - .075 - wl.y) * step(wl.y, Y0 - .075);  // dirt washed off the sill
+  }
+  // lintel over the opening: a smooth stone header, or a soldier course of upright bricks
+  if (uLint > .5 && inWin < .5) {
+    float lx = step(X0 - .1, wl.x) * step(wl.x, X1 + .1) * step(Y1, wl.y) * step(wl.y, Y1 + .23);
+    if (lx > .5) {
+      if (uLint < 1.5) fWall = vec3(.5, .47, .42) * (.9 + .15 * fHash(fcell + 7.1));
+      else { float br = floor(wl.x / .095); fWall = uWT * vec3(.62, .3, .22) * (.75 + .4 * fHash(vec2(br, fcell.y) + fcell.x)); fWall *= .55 + .45 * step(.012, fract(wl.x / .095) * .095); }
+    }
+  }
 }
 vec3 fEm = vec3(0.);
 if (glass > .5) {
-  vec3 dirW = normalize(vFW - cameraPosition);
-  vec3 rd = normalize(vec3(dot(dirW, fT), dot(dirW, fB), -dot(dirW, fN)));
-  float ww = (uWin.y - uWin.x) * uBay, wh = (uWin.w - uWin.z) * uFl;
+  float ww = X1 - X0;
   vec3 room = vec3(ww, uFl * .92, uDepth);
-  vec3 ro = vec3((ff.x - uWin.x) * uBay, (ff.y - uWin.z) * uFl + uFl * (uWin.z - .02), 0.);
+  vec3 ro = vec3(gl.x - X0, gl.y - Y0 + uFl * (uWin.z - .02), 0.);
   float dist; vec3 rc = roomColor(ro, rd, room, fcell, dist);
   // roller blinds partly down
   float blind = fHash(fcell + uSeed + 7.7); float bl = blind > .55 ? (blind - .55) * 1.6 : 0.;
-  float yb = (ff.y - uWin.z) / (uWin.w - uWin.z);
-  if (yb > 1. - bl) rc = vec3(.5, .48, .44) * (.35 + .4 * uDay);
+  float yb = (gl.y - Y0) / (Y1 - Y0);
+  if (yb > 1. - bl) rc = vec3(.5, .48, .44) * (.35 + .4 * uDay) * mix(1., fShade, .6);
   float cosv = clamp(dot(-dirW, fN), 0., 1.); float fres = .04 + .96 * pow(1. - cosv, 5.);
   float pv = fHash(fcell + uSeed * 1.9 + 11.);
   vec3 gt = uGT * (.88 + .24 * pv);                                     // panes from different batches / coatings
@@ -1205,6 +1258,15 @@ if (glass > .5) {
   fEm = rc * gt * mix(.5, .3, uDay) * (1. - fres) * (uStore > .5 ? .55 : 1.) * (1. - film * .6);
   diffuseColor.rgb = uGT * .015 + vec3(.06, .058, .055) * film;
   fRough = .03 + .25 * film;
+} else if (fFace > .5) {
+  // reveal: the wall material turned inward, darker deeper in, with the sun's shadow from the opposite edge
+  vec2 ruv = (fFace < 2.5 ? vec2(fDepth + fs, ft) : vec2(fs, fDepth + ft)) / (2. * uWScale);
+  vec3 rt = uWT * mix(vec3(1.), texture2D(map, ruv).rgb / max(uWMean, vec3(.02)), .8);
+  if (uLint > 1.5 || uSill > .5) rt = mix(rt, vec3(.45, .42, .38), fFace > 2.5 && fFace < 3.5 ? .85 : 0.); // the sill inside the opening is stone too
+  diffuseColor.rgb = rt * mix(1., .6, fDepth / max(uRev, .01)) * fShade; fRough = .9;
+} else if (inWin > .5) {
+  // sash frame and bars at the glass plane, also in the reveal's shadow
+  diffuseColor.rgb = uFC * (.9 + .2 * fHash(fcell + 5.)) * fShade; fRough = .38;
 } else {
   diffuseColor.rgb = fWall;
 }
@@ -1218,7 +1280,7 @@ function facadeMat2(kind, variant = 0) {
   const U = {
     uBay: { value: K.bay }, uFl: { value: K.fl }, uMul: { value: K.mul }, uDepth: { value: K.depth }, uNight: { value: 0 }, uDay: { value: 1 }, uSeed: { value: variant * 13.7 + kind.length },
     uWScale: { value: K.wscale || 1.5 }, uSpandrelGlass: { value: K.spandrelGlass || 0 }, uFins: { value: K.fins || 0 }, uStore: { value: K.store || 0 }, uYOff: { value: K.yoff || 0 },
-    uWin: { value: new THREE.Vector4(K.wx[0], K.wx[1], K.wy[0], K.wy[1]) }, uWT: { value: new THREE.Vector3(...wt) }, uGT: { value: new THREE.Vector3(...K.gt) }, uWMean: { value: ph ? ph.mean : new THREE.Vector3(.5, .5, .5) },
+    uWin: { value: new THREE.Vector4(K.wx[0], K.wx[1], K.wy[0], K.wy[1]) }, uRev: { value: K.rev || 0 }, uSill: { value: K.sill || 0 }, uLint: { value: K.lint || 0 }, uFW: { value: K.fw || .05 }, uTr: { value: K.tr || 0 }, uFC: { value: new THREE.Vector3(...(K.fc || [.05, .055, .06])) }, uSun: FACADE_SUN, uWT: { value: new THREE.Vector3(...wt) }, uGT: { value: new THREE.Vector3(...K.gt) }, uWMean: { value: ph ? ph.mean : new THREE.Vector3(.5, .5, .5) },
   };
   m.userData.facade2 = U;
   m.onBeforeCompile = sh => {
@@ -1456,7 +1518,7 @@ function buildSF(progress) {
   S.setTime = ms => {
     const sp = solarPos(ms, 37.7885, -122.396); S.solar = sp;
     const ce = Math.cos(sp.el), dir = new V3(north[0] * Math.cos(sp.az) * ce + east[0] * Math.sin(sp.az) * ce, Math.sin(sp.el), north[1] * Math.cos(sp.az) * ce + east[1] * Math.sin(sp.az) * ce);
-    S.sunDir = dir;
+    S.sunDir = dir; FACADE_SUN.value.copy(dir);
     const elv = Math.max(dir.y, -.2);
     su.sunPosition.value.copy(dir); sky2.material.uniforms.sunPosition.value.copy(dir);
     for (const k of ['turbidity', 'rayleigh', 'mieCoefficient', 'mieDirectionalG']) sky2.material.uniforms[k].value = su[k].value;
@@ -2076,7 +2138,7 @@ function facadeWall(gb, pts, y0, y1, uoff, voff, vs = 8, taper = null, cx = 0, c
 }
 function buildBuildings(S) {
   const sc = S.scene, groups = new Map(), gbFor = mat => { let g = groups.get(mat); if (!g) groups.set(mat, g = new GeoBuf()); return g; };
-  const roofGB = new GeoBuf(), plant = new Batch(), R0 = rng(77);
+  const roofGB = new GeoBuf(), plant = new Batch(), R0 = rng(77), doorC = [];
   const parMat = M('concrete'), plantMats = [std({ color: 0xcfd1cf, roughness: .55, metalness: .3 }), std({ color: 0xb4b8bb, roughness: .4, metalness: .7 }), std({ color: 0xe6e4df, roughness: .7 }), std({ color: 0x8d9195, roughness: .5, metalness: .6 })];
   const phMat = std({ color: 0x9a9c99, roughness: .8 }); // penthouse: painted metal panel / stucco
   const fanMat = std({ color: 0x2a2c2e, roughness: .6, metalness: .5 });
@@ -2156,6 +2218,7 @@ function buildBuildings(S) {
     }
     let top = null;
     for (const m of masses) {
+      if (m.y0 < .5) doorC.push({ pts: m.pts, uoff, store: store && m.y1 > 7, i: b.i, kind });
       if (store && m.y0 < .5 && m.y1 > 7) { wall(sgb, m.pts, 0, 4.5, uoff, 0, 4.5); wall(gb, m.pts, 4.5, m.y1, uoff, voff); }
       else wall(gb, m.pts, m.y0, m.y1, uoff, voff);
       const ma = Math.abs(polyArea(m.pts));
@@ -2171,6 +2234,78 @@ function buildBuildings(S) {
   for (const [mat, gb] of groups) { const m = new THREE.Mesh(gb.geo(), mat); m.castShadow = true; m.receiveShadow = true; sc.add(m); }
   const rm = new THREE.Mesh(roofGB.geo(), groundMat('roof', { vertexColors: true })); rm.receiveShadow = true; rm.castShadow = true; sc.add(rm);
   plant.build(sc);
+  buildStreetDoors(S, doorC);
+}
+
+// ---- doors on the street: shop doors in the storefront bays, entry doors on smaller buildings ----
+// The façade is one flat surface, so each door is built just proud of it with a frame that reads as the opening.
+function buildStreetDoors(S, cands) {
+  const B = new Batch();
+  const alu = std({ color: 0x2b2926, roughness: .35, metalness: .8 }), aluL = std({ color: 0x8b8d8f, roughness: .3, metalness: .9 });
+  const dglass = std({ color: 0x1c2427, roughness: .04, envI: 1.3, transparent: true, opacity: .42 }), steel = std({ color: 0xb8b9b7, roughness: .25, metalness: 1 });
+  const brass = std({ color: 0xb08a4a, roughness: .28, metalness: 1 }), conc = std({ t: T('plaster'), color: 0x8e8a83, roughness: .95, ns: .5 });
+  const white = std({ color: 0xd9d6cf, roughness: .55 }), black = std({ color: 0x141414, roughness: .5 }), lampG = std({ color: 0xfff3dc, emissive: 0xffd9a0, ei: .6, roughness: .3 });
+  const paint = [0x1e2b24, 0x2a1b14, 0x161718, 0x4d1d1a, 0x223047, 0x5b5f61].map(c => std({ t: T('plaster'), color: c, roughness: .45, ns: .15 }));
+  const sticker = std({ color: 0xece9e2, roughness: .6 });
+  let n = 0;
+  for (const c of cands) {
+    const P = c.pts; let per = 0, made = 0;
+    for (let i = 0; i < P.length; i++) {
+      const a = P[i], e = P[(i + 1) % P.length], L = Math.hypot(e[0] - a[0], e[1] - a[1]); if (L < .05) continue;
+      const ex = (e[0] - a[0]) / L, ez = (e[1] - a[1]) / L; let nx = ez, nz = -ex;
+      if (pip((a[0] + e[0]) / 2 + nx * .05, (a[1] + e[1]) / 2 + nz * .05, P)) { nx = -nx; nz = -nz; }
+      const at = s => [a[0] + ex * s, a[1] + ez * s];
+      // only façades that open onto a street: the sidewalk in front, a roadway a few metres out
+      const street = s => { const [x, z] = at(s); return !onRoad(x + nx * 1.2, z + nz * 1.2) && (onRoad(x + nx * 5, z + nz * 5) || onRoad(x + nx * 8, z + nz * 8)) && !buildingAt(x + nx * 1.5, z + nz * 1.5); };
+      const ry = Math.atan2(nx, nz);
+      const put = (s, fn) => { const [x, z] = at(s); if (Math.abs(x) > 380 || Math.abs(z) > 380) return; const y = gy(x + nx * .8, z + nz * .8); (CITY.doorPts = CITY.doorPts || []).push([+x.toFixed(1), +z.toFixed(1), +ry.toFixed(2), c.store ? 's' : 'e']); fn((lx, ly, lz) => [x + ex * lx + nx * lz, y + ly, z + ez * lx + nz * lz], ry); n++; made++; };
+      if (c.store && L > 4.5) {
+        // doors sit in the middle of storefront bays (bays are 6 m along the perimeter, like the glazing)
+        for (let k = Math.ceil((per + c.uoff) / 6) - 1; (k + .5) * 6 - per - c.uoff < L; k++) {
+          const s = (k + .5) * 6 - per - c.uoff; if (s < 1.6 || s > L - 1.6 || made > 3) continue;
+          if (hashN(c.i * 31 + k, 2.7) > .5 || !street(s)) continue;
+          const dbl = hashN(c.i + k, 5.1) < .3, W = dbl ? 1.8 : 1.0, H = 2.4;
+          put(s, (Q, r) => {
+            const box = (m, lx, ly, lz, w, h, d) => { const [x, y, z] = Q(lx, ly, lz); B.box(m, x, y, z, w, h, d, r); };
+            box(alu, -W / 2 - .04, H / 2, .06, .08, H, .12); box(alu, W / 2 + .04, H / 2, .06, .08, H, .12); box(alu, 0, H + .05, .06, W + .16, .1, .12); // frame
+            box(aluL, 0, .01, .12, W + .2, .02, .3); // threshold
+            const leaves = dbl ? [[-W / 4, W / 2], [W / 4, W / 2]] : [[0, W]];
+            leaves.forEach(([cx, lw], li) => {
+              box(dglass, cx, H / 2, .045, lw - .02, H - .02, .015);
+              box(alu, cx - lw / 2 + .055, H / 2, .055, .09, H - .02, .045); box(alu, cx + lw / 2 - .055, H / 2, .055, .09, H - .02, .045); // stiles
+              box(alu, cx, .14, .055, lw - .02, .26, .045); box(alu, cx, H - .06, .055, lw - .02, .1, .045); // rails
+              const hx = dbl ? cx + (li ? -1 : 1) * (lw / 2 - .16) : cx + lw / 2 - .17;
+              const [px, py, pz] = Q(hx, 1.05, .14); B.add(steel, new THREE.CylinderGeometry(.016, .016, .85, 10), mtx(px, py, pz));
+              for (const yy of [.66, 1.44]) box(steel, hx, yy, .1, .025, .025, .07);
+            });
+            if (hashN(c.i + k, 8.8) < .6) box(sticker, dbl ? -W / 4 : 0, 1.52, .056, .18, .12, .004); // opening hours
+          });
+        }
+      } else if (!c.store && L > 3 && made === 0 && street(L / 2)) {
+        // one entry door per small building, on the first street side: panelled, a step, a lamp, a number
+        const W = .95, H = 2.15, pm = paint[Math.floor(hashN(c.i, 3.3) * paint.length)], steelDoor = c.kind === 'concrete';
+        put(L / 2, (Q, r) => {
+          const box = (m, lx, ly, lz, w, h, d) => { const [x, y, z] = Q(lx, ly, lz); B.box(m, x, y, z, w, h, d, r); };
+          box(conc, 0, .08, .32, W + .7, .16, .55); // stoop
+          const casing = c.kind === 'brick' ? white : black;
+          box(casing, -W / 2 - .06, .16 + H / 2, .04, .12, H + .02, .08); box(casing, W / 2 + .06, .16 + H / 2, .04, .12, H + .02, .08); box(casing, 0, .16 + H + .07, .04, W + .26, .14, .08);
+          const door = steelDoor ? std({ color: 0x5d6064, roughness: .45, metalness: .6 }) : pm;
+          box(door, 0, .16 + H / 2, .02, W, H, .045);
+          if (!steelDoor) for (const [px, py, pw, ph] of [[-.2, .55, .3, .62], [.2, .55, .3, .62], [-.2, 1.45, .3, .9], [.2, 1.45, .3, .9]]) box(door, px, .16 + py, .048, pw, ph, .012);
+          else box(std({ color: 0x0c0f11, roughness: .05 }), 0, .16 + 1.6, .046, .25, .35, .01);
+          const [kx, ky, kz] = Q(W / 2 - .12, .16 + 1.02, .07); B.add(steelDoor ? steel : brass, new THREE.SphereGeometry(.03, 12, 8), mtx(kx, ky, kz));
+          box(steelDoor ? steel : brass, W / 2 - .12, .16 + 1.12, .05, .05, .09, .015); // lock
+          box(steelDoor ? steel : brass, 0, .16 + .2, .046, W - .06, .25, .004); // kick plate
+          if (!steelDoor) box(brass, 0, .16 + .95, .05, .28, .05, .01); // mail slot
+          box(white, 0, .16 + H + .28, .03, .32, .12, .02); // house number plate
+          box(black, W / 2 + .5, .16 + 2.0, .06, .14, .24, .12); box(lampG, W / 2 + .5, .16 + 1.98, .125, .1, .16, .01); // wall lamp
+        });
+      }
+      per += L;
+    }
+  }
+  B.build(S.scene, { cast: true, receive: true });
+  CITY.doors = n;
 }
 
 // ===== 24-people.js =====
@@ -3001,7 +3136,16 @@ function buildLobby(S, B, Bin, IM, R) {
   HQ.placard = new V3(-34.9, y0 + 1.3, -34.5);
   // entrance: two sliding glass leaves
   HQ.doorLeaves = [];
-  for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.BoxGeometry(1.62, 2.7, .03), IM.glassIn); m.position.set((HQ.door.x0 + HQ.door.x1) / 2 + s * .8, y0 + 1.35, HQ.door.z - .08); sc.add(m); const fr = new THREE.Mesh(new THREE.BoxGeometry(1.62, .06, .05), IM.mull); fr.position.set(0, 1.33, 0); m.add(fr); HQ.doorLeaves.push({ m, s, x: m.position.x }); }
+  const band = std({ color: 0xe8e8e4, roughness: .7, transparent: true, opacity: .55 }); // frosted safety bands so nobody walks into the glass
+  for (const s of [-1, 1]) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(1.62, 2.7, .02), IM.glassIn); m.position.set((HQ.door.x0 + HQ.door.x1) / 2 + s * .8, y0 + 1.35, HQ.door.z - .08); sc.add(m);
+    const part = (w, h, d, x, y, mat = IM.mull) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); b.position.set(x, y, 0); b.castShadow = true; m.add(b); };
+    part(.05, 2.7, .05, -.785, 0); part(.05, 2.7, .05, .785, 0); part(1.62, .07, .05, 0, 1.315); part(1.62, .13, .05, 0, -1.285); // stiles and rails
+    part(1.5, .05, .025, 0, .16, band); part(1.5, .05, .025, 0, -.35, band);
+    HQ.doorLeaves.push({ m, s, x: m.position.x });
+  }
+  Bin.box(IM.mull, (HQ.door.x0 + HQ.door.x1) / 2, y0 + .005, HQ.door.z - .08, 3.4, .01, .09); // floor guide
+  Bin.box(IM.dark, (HQ.door.x0 + HQ.door.x1) / 2, y0 + 2.67, HQ.door.z + .02, .2, .05, .06); Bin.box(std({ color: 0x220000, emissive: 0xff3020, ei: .8 }), (HQ.door.x0 + HQ.door.x1) / 2 + .06, y0 + 2.65, HQ.door.z + .052, .012, .012, .004); // motion sensor
   Bin.box(IM.dark, (HQ.door.x0 + HQ.door.x1) / 2, y0 + 2.8, HQ.door.z - .1, 3.6, .2, .2);
   // a mat at the door
   Bin.box(cm(0x3b3a37, 1), (HQ.door.x0 + HQ.door.x1) / 2, y0 + .006, HQ.door.z - 1.2, 3.0, .012, 2.0);
@@ -3214,12 +3358,20 @@ function rainTex() {
     for (let i = 0; i < 40; i++) { const x = R() * w, y = R() * w, L = 20 + R() * 90; g.strokeStyle = `rgba(210,225,240,${.15 + R() * .2})`; g.lineWidth = 1 + R() * 1.5; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < L; k += 6) g.lineTo(x + Math.sin(k * .2 + i) * 1.5, y + k); g.stroke(); }
   });
 }
+function wallpaperTex() {
+  return cTex(512, 512, (g, w, h) => {
+    const R = rng(31); g.fillStyle = '#efeae1'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 9000; i++) { const x = R() * w, y = R() * h; g.fillStyle = R() < .5 ? 'rgba(255,255,255,.18)' : 'rgba(120,110,95,.07)'; g.fillRect(x, y, 1 + R() * 3, 1); } // linen weave
+    for (let y = 0; y < h; y += 3) { g.fillStyle = `rgba(110,100,90,${.015 + R() * .02})`; g.fillRect(0, y, w, 1); }
+    g.fillStyle = 'rgba(90,80,70,.10)'; g.fillRect(0, 0, 2, h); // the seam between paper widths
+  });
+}
 function buildSeoul() {
   const S = { name: 'seoul', scene: new THREE.Scene(), col: new Collider(), items: [], upd: [], exposure: 1.15 };
   const sc = S.scene, B = new Batch(), W = 3.4, D = 4.6, H = 2.35;
   sc.background = new THREE.Color(0x05070c);
   const mat = {
-    floor: std({ t: T('oak'), color: 0xc9a982, roughness: .55, ns: .4 }), wall: std({ t: T('plaster'), color: 0xf1ece2, roughness: .95, ns: .3 }), ceil: std({ color: 0xf3f1ec, roughness: .95 }),
+    floor: std({ t: T('oak'), color: 0xc9a982, roughness: .55, ns: .4 }), wall: std({ map: wallpaperTex(), roughness: .92 }), ceil: std({ color: 0xf3f1ec, roughness: .95 }),
     white: std({ color: 0xf0eee9, roughness: .5 }), wood: std({ t: T('oak'), color: 0xe9dcc6, roughness: .7, ns: .3 }), dark: std({ color: 0x2a2b2e, roughness: .5, metalness: .3 }),
     duvet: std({ t: T('fabric'), color: 0xe9e6df, roughness: 1, ns: .8 }), grey: std({ t: T('fabric'), color: 0x6f747b, roughness: 1, ns: .7 }), steel: std({ color: 0xbcc0c4, roughness: .35, metalness: .9 }),
     tile: std({ color: 0x8d8a84, roughness: .6 }), black: std({ color: 0x151618, roughness: .5 }), cup: std({ color: 0xc8352c, roughness: .6 }), alu: std({ color: 0xc9ccd0, roughness: .3, metalness: .9 }),
@@ -3239,6 +3391,8 @@ function buildSeoul() {
   const glass = new THREE.Mesh(new THREE.PlaneGeometry(wx1 - wx0, wy1 - wy0), new THREE.MeshStandardMaterial({ map: rt, transparent: true, opacity: .9, roughness: .1, color: 0xffffff, depthWrite: false }));
   glass.position.set((wx0 + wx1) / 2, (wy0 + wy1) / 2, -.01); sc.add(glass);
   S.upd.push(dt => { rt.offset.y -= dt * .012; });
+  const fly = new THREE.Mesh(new THREE.PlaneGeometry((wx1 - wx0) / 2, wy1 - wy0), new THREE.MeshStandardMaterial({ color: 0x1a1c1f, transparent: true, opacity: .38, roughness: .9, depthWrite: false }));
+  fly.position.set((wx0 + wx1) * .5 + (wx1 - wx0) / 4, (wy0 + wy1) / 2, -.1); sc.add(fly); // 방충망: the insect screen on the outer track
   const view = new THREE.Mesh(new THREE.PlaneGeometry(26, 13), new THREE.MeshBasicMaterial({ map: seoulNightTex(), fog: false })); view.position.set(W / 2, 1.2, -9); sc.add(view);
   // blackout curtain pushed to one side
   B.box(mat.grey, wx1 + .18, 1.35, .08, .32, 2.3, .08); B.box(mat.steel, W / 2, 2.27, .1, W - .2, .02, .02);
@@ -3266,9 +3420,34 @@ function buildSeoul() {
   wbox(B, mat.white, .32, 1.27, 3.9, .5, .3, .45, 0, 1); B.box(mat.black, .58, 1.27, 3.9, .01, .2, .3);
   S.col.box(.32, 3.2, .65, 2.9, 0, -1, 3);
   B.box(mat.tile, 2.0, .005, 4.35, 1.4, .01, .5);
-  B.box(std({ t: T('oak'), color: 0x8a6a4a, roughness: .6 }), 2.0, 1.0, D - .02, .9, 2.0, .04);
+  // front door: a steel fire door with a wood-grain film inside, white casing, lever handle, a digital door lock, closer, peephole, stopper
+  { const dx = 2.0, dz = D, leaf = std({ t: T('oak'), color: 0x7a5c40, roughness: .5, ns: .2 }), cas = std({ color: 0xece9e3, roughness: .5 }), groove = std({ color: 0x3d2c1f, roughness: .7 });
+    const silver = std({ color: 0xc5c7c9, roughness: .25, metalness: 1 }), lockB = std({ color: 0x2c2e31, roughness: .35, metalness: .4 });
+    B.box(cas, dx - .5, 1.05, dz - .03, .08, 2.1, .06); B.box(cas, dx + .5, 1.05, dz - .03, .08, 2.1, .06); B.box(cas, dx, 2.12, dz - .03, 1.08, .08, .06); // casing
+    B.box(leaf, dx, 1.02, dz - .035, .9, 2.04, .04);
+    for (const y of [.62, 1.42]) B.box(groove, dx, y, dz - .056, .78, .006, .003);
+    B.box(groove, dx - .39, 1.02, dz - .056, .006, 1.9, .003); B.box(groove, dx + .39, 1.02, dz - .056, .006, 1.9, .003);
+    const hx = dx - .34; // hinge on the right as you face the door from inside
+    B.add(silver, new THREE.CylinderGeometry(.03, .03, .012, 20), mtx(hx, .98, dz - .06, 0).multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2)));
+    B.box(silver, hx + .06, .98, dz - .085, .13, .022, .022); B.box(silver, hx, .98, dz - .07, .02, .02, .03);
+    B.box(lockB, hx, 1.32, dz - .075, .08, .3, .045); B.box(std({ color: 0x0b0c0e, emissive: 0x3d7bd9, ei: .9 }), hx, 1.38, dz - .098, .045, .07, .002); B.box(silver, hx, 1.23, dz - .098, .05, .02, .004); // door lock, inside unit
+    B.box(lockB, dx + .22, 2.0, dz - .07, .3, .06, .06); B.box(silver, dx + .05, 2.02, dz - .12, .3, .015, .02); // closer and its arm
+    B.add(silver, new THREE.CylinderGeometry(.008, .008, .02, 10), mtx(dx, 1.55, dz - .06).multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2)));
+    B.add(silver, new THREE.CylinderGeometry(.02, .02, .05, 12), mtx(dx + .35, .025, dz - .32)); }
   for (const x of [1.4, 2.4]) B.box(mat.steel, x, .7, 3.0, .02, 1.4, .02); B.box(mat.steel, 1.9, 1.38, 3.0, 1.0, .02, .02);
   for (const [x, c] of [[1.6, 0x2f4a6b], [1.85, 0xe8e4dc], [2.1, 0x5a5d62]]) B.box(std({ t: T('fabric'), color: c, roughness: 1 }), x, 1.12, 3.0, .2, .5, .03);
+  // baseboards (걸레받이), a light switch by the door, outlets with a power strip and chargers, a slim double-glazed PVC frame
+  const base = std({ color: 0x8d7a66, roughness: .6 });
+  B.box(base, .012, .04, D / 2, .025, .08, D); B.box(base, W - .012, .04, D / 2, .025, .08, D); B.box(base, wx0 / 2, .04, .012, wx0, .08, .025); B.box(base, (W + wx1) / 2, .04, .012, W - wx1, .08, .025); B.box(base, (wx0 + wx1) / 2, .04, .012, wx1 - wx0, .08, .025);
+  B.box(base, .8, .04, D - .012, 1.0, .08, .025); B.box(base, 3.0, .04, D - .012, .8, .08, .025);
+  B.box(mat.white, 2.62, 1.2, D - .008, .08, .12, .012); B.box(std({ color: 0xdedbd4, roughness: .5 }), 2.62, 1.2, D - .016, .03, .05, .01);
+  for (const [x, z, rot] of [[.006, .9, 1], [W - .006, 4.2, 1], [1.9, .006, 0]]) B.box(mat.white, x, .3, z, rot ? .012 : .08, .12, rot ? .08 : .012);
+  B.box(mat.white, 1.55, .02, .12, .3, .035, .06, .2); B.box(mat.black, 1.42, .03, .25, .012, .012, .3, .6); B.box(mat.black, 1.3, .38, .52, .01, .008, .7, 1.2);
+  const pvc = std({ color: 0xe9e8e4, roughness: .45 });
+  B.box(pvc, (wx0 + wx1) / 2, wy0 - .03, -.06, wx1 - wx0 + .12, .06, .16); B.box(pvc, (wx0 + wx1) / 2, wy1 + .03, -.06, wx1 - wx0 + .12, .06, .16);
+  for (const x of [wx0 - .03, wx1 + .03]) B.box(pvc, x, (wy0 + wy1) / 2, -.06, .06, wy1 - wy0 + .12, .16);
+  B.box(pvc, (wx0 + wx1) / 2 - .03, (wy0 + wy1) / 2, -.075, .07, wy1 - wy0, .05); B.box(pvc, (wx0 + wx1) / 2 + .03, (wy0 + wy1) / 2, -.035, .07, wy1 - wy0, .05);
+  B.box(mat.steel, (wx0 + wx1) / 2 - .09, 1.45, -.04, .02, .12, .03); // latch
   B.build(sc, { cast: true, receive: true });
   // light: the desk lamp (warm, shadows), the laptop glow, cold city light through the window, a little skylight bounce
   // the shade sends most of the lamp's light down onto the desk; a little leaks out of the top and bounces off the ceiling

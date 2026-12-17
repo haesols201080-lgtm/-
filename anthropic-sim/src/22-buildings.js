@@ -38,7 +38,7 @@ function facadeWall(gb, pts, y0, y1, uoff, voff, vs = 8, taper = null, cx = 0, c
 }
 function buildBuildings(S) {
   const sc = S.scene, groups = new Map(), gbFor = mat => { let g = groups.get(mat); if (!g) groups.set(mat, g = new GeoBuf()); return g; };
-  const roofGB = new GeoBuf(), plant = new Batch(), R0 = rng(77);
+  const roofGB = new GeoBuf(), plant = new Batch(), R0 = rng(77), doorC = [];
   const parMat = M('concrete'), plantMats = [std({ color: 0xcfd1cf, roughness: .55, metalness: .3 }), std({ color: 0xb4b8bb, roughness: .4, metalness: .7 }), std({ color: 0xe6e4df, roughness: .7 }), std({ color: 0x8d9195, roughness: .5, metalness: .6 })];
   const phMat = std({ color: 0x9a9c99, roughness: .8 }); // penthouse: painted metal panel / stucco
   const fanMat = std({ color: 0x2a2c2e, roughness: .6, metalness: .5 });
@@ -118,6 +118,7 @@ function buildBuildings(S) {
     }
     let top = null;
     for (const m of masses) {
+      if (m.y0 < .5) doorC.push({ pts: m.pts, uoff, store: store && m.y1 > 7, i: b.i, kind });
       if (store && m.y0 < .5 && m.y1 > 7) { wall(sgb, m.pts, 0, 4.5, uoff, 0, 4.5); wall(gb, m.pts, 4.5, m.y1, uoff, voff); }
       else wall(gb, m.pts, m.y0, m.y1, uoff, voff);
       const ma = Math.abs(polyArea(m.pts));
@@ -133,4 +134,76 @@ function buildBuildings(S) {
   for (const [mat, gb] of groups) { const m = new THREE.Mesh(gb.geo(), mat); m.castShadow = true; m.receiveShadow = true; sc.add(m); }
   const rm = new THREE.Mesh(roofGB.geo(), groundMat('roof', { vertexColors: true })); rm.receiveShadow = true; rm.castShadow = true; sc.add(rm);
   plant.build(sc);
+  buildStreetDoors(S, doorC);
+}
+
+// ---- doors on the street: shop doors in the storefront bays, entry doors on smaller buildings ----
+// The façade is one flat surface, so each door is built just proud of it with a frame that reads as the opening.
+function buildStreetDoors(S, cands) {
+  const B = new Batch();
+  const alu = std({ color: 0x2b2926, roughness: .35, metalness: .8 }), aluL = std({ color: 0x8b8d8f, roughness: .3, metalness: .9 });
+  const dglass = std({ color: 0x1c2427, roughness: .04, envI: 1.3, transparent: true, opacity: .42 }), steel = std({ color: 0xb8b9b7, roughness: .25, metalness: 1 });
+  const brass = std({ color: 0xb08a4a, roughness: .28, metalness: 1 }), conc = std({ t: T('plaster'), color: 0x8e8a83, roughness: .95, ns: .5 });
+  const white = std({ color: 0xd9d6cf, roughness: .55 }), black = std({ color: 0x141414, roughness: .5 }), lampG = std({ color: 0xfff3dc, emissive: 0xffd9a0, ei: .6, roughness: .3 });
+  const paint = [0x1e2b24, 0x2a1b14, 0x161718, 0x4d1d1a, 0x223047, 0x5b5f61].map(c => std({ t: T('plaster'), color: c, roughness: .45, ns: .15 }));
+  const sticker = std({ color: 0xece9e2, roughness: .6 });
+  let n = 0;
+  for (const c of cands) {
+    const P = c.pts; let per = 0, made = 0;
+    for (let i = 0; i < P.length; i++) {
+      const a = P[i], e = P[(i + 1) % P.length], L = Math.hypot(e[0] - a[0], e[1] - a[1]); if (L < .05) continue;
+      const ex = (e[0] - a[0]) / L, ez = (e[1] - a[1]) / L; let nx = ez, nz = -ex;
+      if (pip((a[0] + e[0]) / 2 + nx * .05, (a[1] + e[1]) / 2 + nz * .05, P)) { nx = -nx; nz = -nz; }
+      const at = s => [a[0] + ex * s, a[1] + ez * s];
+      // only façades that open onto a street: the sidewalk in front, a roadway a few metres out
+      const street = s => { const [x, z] = at(s); return !onRoad(x + nx * 1.2, z + nz * 1.2) && (onRoad(x + nx * 5, z + nz * 5) || onRoad(x + nx * 8, z + nz * 8)) && !buildingAt(x + nx * 1.5, z + nz * 1.5); };
+      const ry = Math.atan2(nx, nz);
+      const put = (s, fn) => { const [x, z] = at(s); if (Math.abs(x) > 380 || Math.abs(z) > 380) return; const y = gy(x + nx * .8, z + nz * .8); (CITY.doorPts = CITY.doorPts || []).push([+x.toFixed(1), +z.toFixed(1), +ry.toFixed(2), c.store ? 's' : 'e']); fn((lx, ly, lz) => [x + ex * lx + nx * lz, y + ly, z + ez * lx + nz * lz], ry); n++; made++; };
+      if (c.store && L > 4.5) {
+        // doors sit in the middle of storefront bays (bays are 6 m along the perimeter, like the glazing)
+        for (let k = Math.ceil((per + c.uoff) / 6) - 1; (k + .5) * 6 - per - c.uoff < L; k++) {
+          const s = (k + .5) * 6 - per - c.uoff; if (s < 1.6 || s > L - 1.6 || made > 3) continue;
+          if (hashN(c.i * 31 + k, 2.7) > .5 || !street(s)) continue;
+          const dbl = hashN(c.i + k, 5.1) < .3, W = dbl ? 1.8 : 1.0, H = 2.4;
+          put(s, (Q, r) => {
+            const box = (m, lx, ly, lz, w, h, d) => { const [x, y, z] = Q(lx, ly, lz); B.box(m, x, y, z, w, h, d, r); };
+            box(alu, -W / 2 - .04, H / 2, .06, .08, H, .12); box(alu, W / 2 + .04, H / 2, .06, .08, H, .12); box(alu, 0, H + .05, .06, W + .16, .1, .12); // frame
+            box(aluL, 0, .01, .12, W + .2, .02, .3); // threshold
+            const leaves = dbl ? [[-W / 4, W / 2], [W / 4, W / 2]] : [[0, W]];
+            leaves.forEach(([cx, lw], li) => {
+              box(dglass, cx, H / 2, .045, lw - .02, H - .02, .015);
+              box(alu, cx - lw / 2 + .055, H / 2, .055, .09, H - .02, .045); box(alu, cx + lw / 2 - .055, H / 2, .055, .09, H - .02, .045); // stiles
+              box(alu, cx, .14, .055, lw - .02, .26, .045); box(alu, cx, H - .06, .055, lw - .02, .1, .045); // rails
+              const hx = dbl ? cx + (li ? -1 : 1) * (lw / 2 - .16) : cx + lw / 2 - .17;
+              const [px, py, pz] = Q(hx, 1.05, .14); B.add(steel, new THREE.CylinderGeometry(.016, .016, .85, 10), mtx(px, py, pz));
+              for (const yy of [.66, 1.44]) box(steel, hx, yy, .1, .025, .025, .07);
+            });
+            if (hashN(c.i + k, 8.8) < .6) box(sticker, dbl ? -W / 4 : 0, 1.52, .056, .18, .12, .004); // opening hours
+          });
+        }
+      } else if (!c.store && L > 3 && made === 0 && street(L / 2)) {
+        // one entry door per small building, on the first street side: panelled, a step, a lamp, a number
+        const W = .95, H = 2.15, pm = paint[Math.floor(hashN(c.i, 3.3) * paint.length)], steelDoor = c.kind === 'concrete';
+        put(L / 2, (Q, r) => {
+          const box = (m, lx, ly, lz, w, h, d) => { const [x, y, z] = Q(lx, ly, lz); B.box(m, x, y, z, w, h, d, r); };
+          box(conc, 0, .08, .32, W + .7, .16, .55); // stoop
+          const casing = c.kind === 'brick' ? white : black;
+          box(casing, -W / 2 - .06, .16 + H / 2, .04, .12, H + .02, .08); box(casing, W / 2 + .06, .16 + H / 2, .04, .12, H + .02, .08); box(casing, 0, .16 + H + .07, .04, W + .26, .14, .08);
+          const door = steelDoor ? std({ color: 0x5d6064, roughness: .45, metalness: .6 }) : pm;
+          box(door, 0, .16 + H / 2, .02, W, H, .045);
+          if (!steelDoor) for (const [px, py, pw, ph] of [[-.2, .55, .3, .62], [.2, .55, .3, .62], [-.2, 1.45, .3, .9], [.2, 1.45, .3, .9]]) box(door, px, .16 + py, .048, pw, ph, .012);
+          else box(std({ color: 0x0c0f11, roughness: .05 }), 0, .16 + 1.6, .046, .25, .35, .01);
+          const [kx, ky, kz] = Q(W / 2 - .12, .16 + 1.02, .07); B.add(steelDoor ? steel : brass, new THREE.SphereGeometry(.03, 12, 8), mtx(kx, ky, kz));
+          box(steelDoor ? steel : brass, W / 2 - .12, .16 + 1.12, .05, .05, .09, .015); // lock
+          box(steelDoor ? steel : brass, 0, .16 + .2, .046, W - .06, .25, .004); // kick plate
+          if (!steelDoor) box(brass, 0, .16 + .95, .05, .28, .05, .01); // mail slot
+          box(white, 0, .16 + H + .28, .03, .32, .12, .02); // house number plate
+          box(black, W / 2 + .5, .16 + 2.0, .06, .14, .24, .12); box(lampG, W / 2 + .5, .16 + 1.98, .125, .1, .16, .01); // wall lamp
+        });
+      }
+      per += L;
+    }
+  }
+  B.build(S.scene, { cast: true, receive: true });
+  CITY.doors = n;
 }

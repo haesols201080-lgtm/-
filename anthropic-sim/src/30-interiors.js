@@ -254,7 +254,16 @@ function buildLobby(S, B, Bin, IM, R) {
   HQ.placard = new V3(-34.9, y0 + 1.3, -34.5);
   // entrance: two sliding glass leaves
   HQ.doorLeaves = [];
-  for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.BoxGeometry(1.62, 2.7, .03), IM.glassIn); m.position.set((HQ.door.x0 + HQ.door.x1) / 2 + s * .8, y0 + 1.35, HQ.door.z - .08); sc.add(m); const fr = new THREE.Mesh(new THREE.BoxGeometry(1.62, .06, .05), IM.mull); fr.position.set(0, 1.33, 0); m.add(fr); HQ.doorLeaves.push({ m, s, x: m.position.x }); }
+  const band = std({ color: 0xe8e8e4, roughness: .7, transparent: true, opacity: .55 }); // frosted safety bands so nobody walks into the glass
+  for (const s of [-1, 1]) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(1.62, 2.7, .02), IM.glassIn); m.position.set((HQ.door.x0 + HQ.door.x1) / 2 + s * .8, y0 + 1.35, HQ.door.z - .08); sc.add(m);
+    const part = (w, h, d, x, y, mat = IM.mull) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); b.position.set(x, y, 0); b.castShadow = true; m.add(b); };
+    part(.05, 2.7, .05, -.785, 0); part(.05, 2.7, .05, .785, 0); part(1.62, .07, .05, 0, 1.315); part(1.62, .13, .05, 0, -1.285); // stiles and rails
+    part(1.5, .05, .025, 0, .16, band); part(1.5, .05, .025, 0, -.35, band);
+    HQ.doorLeaves.push({ m, s, x: m.position.x });
+  }
+  Bin.box(IM.mull, (HQ.door.x0 + HQ.door.x1) / 2, y0 + .005, HQ.door.z - .08, 3.4, .01, .09); // floor guide
+  Bin.box(IM.dark, (HQ.door.x0 + HQ.door.x1) / 2, y0 + 2.67, HQ.door.z + .02, .2, .05, .06); Bin.box(std({ color: 0x220000, emissive: 0xff3020, ei: .8 }), (HQ.door.x0 + HQ.door.x1) / 2 + .06, y0 + 2.65, HQ.door.z + .052, .012, .012, .004); // motion sensor
   Bin.box(IM.dark, (HQ.door.x0 + HQ.door.x1) / 2, y0 + 2.8, HQ.door.z - .1, 3.6, .2, .2);
   // a mat at the door
   Bin.box(cm(0x3b3a37, 1), (HQ.door.x0 + HQ.door.x1) / 2, y0 + .006, HQ.door.z - 1.2, 3.0, .012, 2.0);

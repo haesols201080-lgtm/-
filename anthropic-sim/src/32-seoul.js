@@ -33,12 +33,20 @@ function rainTex() {
     for (let i = 0; i < 40; i++) { const x = R() * w, y = R() * w, L = 20 + R() * 90; g.strokeStyle = `rgba(210,225,240,${.15 + R() * .2})`; g.lineWidth = 1 + R() * 1.5; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < L; k += 6) g.lineTo(x + Math.sin(k * .2 + i) * 1.5, y + k); g.stroke(); }
   });
 }
+function wallpaperTex() {
+  return cTex(512, 512, (g, w, h) => {
+    const R = rng(31); g.fillStyle = '#efeae1'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 9000; i++) { const x = R() * w, y = R() * h; g.fillStyle = R() < .5 ? 'rgba(255,255,255,.18)' : 'rgba(120,110,95,.07)'; g.fillRect(x, y, 1 + R() * 3, 1); } // linen weave
+    for (let y = 0; y < h; y += 3) { g.fillStyle = `rgba(110,100,90,${.015 + R() * .02})`; g.fillRect(0, y, w, 1); }
+    g.fillStyle = 'rgba(90,80,70,.10)'; g.fillRect(0, 0, 2, h); // the seam between paper widths
+  });
+}
 function buildSeoul() {
   const S = { name: 'seoul', scene: new THREE.Scene(), col: new Collider(), items: [], upd: [], exposure: 1.15 };
   const sc = S.scene, B = new Batch(), W = 3.4, D = 4.6, H = 2.35;
   sc.background = new THREE.Color(0x05070c);
   const mat = {
-    floor: std({ t: T('oak'), color: 0xc9a982, roughness: .55, ns: .4 }), wall: std({ t: T('plaster'), color: 0xf1ece2, roughness: .95, ns: .3 }), ceil: std({ color: 0xf3f1ec, roughness: .95 }),
+    floor: std({ t: T('oak'), color: 0xc9a982, roughness: .55, ns: .4 }), wall: std({ map: wallpaperTex(), roughness: .92 }), ceil: std({ color: 0xf3f1ec, roughness: .95 }),
     white: std({ color: 0xf0eee9, roughness: .5 }), wood: std({ t: T('oak'), color: 0xe9dcc6, roughness: .7, ns: .3 }), dark: std({ color: 0x2a2b2e, roughness: .5, metalness: .3 }),
     duvet: std({ t: T('fabric'), color: 0xe9e6df, roughness: 1, ns: .8 }), grey: std({ t: T('fabric'), color: 0x6f747b, roughness: 1, ns: .7 }), steel: std({ color: 0xbcc0c4, roughness: .35, metalness: .9 }),
     tile: std({ color: 0x8d8a84, roughness: .6 }), black: std({ color: 0x151618, roughness: .5 }), cup: std({ color: 0xc8352c, roughness: .6 }), alu: std({ color: 0xc9ccd0, roughness: .3, metalness: .9 }),
@@ -58,6 +66,8 @@ function buildSeoul() {
   const glass = new THREE.Mesh(new THREE.PlaneGeometry(wx1 - wx0, wy1 - wy0), new THREE.MeshStandardMaterial({ map: rt, transparent: true, opacity: .9, roughness: .1, color: 0xffffff, depthWrite: false }));
   glass.position.set((wx0 + wx1) / 2, (wy0 + wy1) / 2, -.01); sc.add(glass);
   S.upd.push(dt => { rt.offset.y -= dt * .012; });
+  const fly = new THREE.Mesh(new THREE.PlaneGeometry((wx1 - wx0) / 2, wy1 - wy0), new THREE.MeshStandardMaterial({ color: 0x1a1c1f, transparent: true, opacity: .38, roughness: .9, depthWrite: false }));
+  fly.position.set((wx0 + wx1) * .5 + (wx1 - wx0) / 4, (wy0 + wy1) / 2, -.1); sc.add(fly); // 방충망: the insect screen on the outer track
   const view = new THREE.Mesh(new THREE.PlaneGeometry(26, 13), new THREE.MeshBasicMaterial({ map: seoulNightTex(), fog: false })); view.position.set(W / 2, 1.2, -9); sc.add(view);
   // blackout curtain pushed to one side
   B.box(mat.grey, wx1 + .18, 1.35, .08, .32, 2.3, .08); B.box(mat.steel, W / 2, 2.27, .1, W - .2, .02, .02);
@@ -85,9 +95,34 @@ function buildSeoul() {
   wbox(B, mat.white, .32, 1.27, 3.9, .5, .3, .45, 0, 1); B.box(mat.black, .58, 1.27, 3.9, .01, .2, .3);
   S.col.box(.32, 3.2, .65, 2.9, 0, -1, 3);
   B.box(mat.tile, 2.0, .005, 4.35, 1.4, .01, .5);
-  B.box(std({ t: T('oak'), color: 0x8a6a4a, roughness: .6 }), 2.0, 1.0, D - .02, .9, 2.0, .04);
+  // front door: a steel fire door with a wood-grain film inside, white casing, lever handle, a digital door lock, closer, peephole, stopper
+  { const dx = 2.0, dz = D, leaf = std({ t: T('oak'), color: 0x7a5c40, roughness: .5, ns: .2 }), cas = std({ color: 0xece9e3, roughness: .5 }), groove = std({ color: 0x3d2c1f, roughness: .7 });
+    const silver = std({ color: 0xc5c7c9, roughness: .25, metalness: 1 }), lockB = std({ color: 0x2c2e31, roughness: .35, metalness: .4 });
+    B.box(cas, dx - .5, 1.05, dz - .03, .08, 2.1, .06); B.box(cas, dx + .5, 1.05, dz - .03, .08, 2.1, .06); B.box(cas, dx, 2.12, dz - .03, 1.08, .08, .06); // casing
+    B.box(leaf, dx, 1.02, dz - .035, .9, 2.04, .04);
+    for (const y of [.62, 1.42]) B.box(groove, dx, y, dz - .056, .78, .006, .003);
+    B.box(groove, dx - .39, 1.02, dz - .056, .006, 1.9, .003); B.box(groove, dx + .39, 1.02, dz - .056, .006, 1.9, .003);
+    const hx = dx - .34; // hinge on the right as you face the door from inside
+    B.add(silver, new THREE.CylinderGeometry(.03, .03, .012, 20), mtx(hx, .98, dz - .06, 0).multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2)));
+    B.box(silver, hx + .06, .98, dz - .085, .13, .022, .022); B.box(silver, hx, .98, dz - .07, .02, .02, .03);
+    B.box(lockB, hx, 1.32, dz - .075, .08, .3, .045); B.box(std({ color: 0x0b0c0e, emissive: 0x3d7bd9, ei: .9 }), hx, 1.38, dz - .098, .045, .07, .002); B.box(silver, hx, 1.23, dz - .098, .05, .02, .004); // door lock, inside unit
+    B.box(lockB, dx + .22, 2.0, dz - .07, .3, .06, .06); B.box(silver, dx + .05, 2.02, dz - .12, .3, .015, .02); // closer and its arm
+    B.add(silver, new THREE.CylinderGeometry(.008, .008, .02, 10), mtx(dx, 1.55, dz - .06).multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2)));
+    B.add(silver, new THREE.CylinderGeometry(.02, .02, .05, 12), mtx(dx + .35, .025, dz - .32)); }
   for (const x of [1.4, 2.4]) B.box(mat.steel, x, .7, 3.0, .02, 1.4, .02); B.box(mat.steel, 1.9, 1.38, 3.0, 1.0, .02, .02);
   for (const [x, c] of [[1.6, 0x2f4a6b], [1.85, 0xe8e4dc], [2.1, 0x5a5d62]]) B.box(std({ t: T('fabric'), color: c, roughness: 1 }), x, 1.12, 3.0, .2, .5, .03);
+  // baseboards (걸레받이), a light switch by the door, outlets with a power strip and chargers, a slim double-glazed PVC frame
+  const base = std({ color: 0x8d7a66, roughness: .6 });
+  B.box(base, .012, .04, D / 2, .025, .08, D); B.box(base, W - .012, .04, D / 2, .025, .08, D); B.box(base, wx0 / 2, .04, .012, wx0, .08, .025); B.box(base, (W + wx1) / 2, .04, .012, W - wx1, .08, .025); B.box(base, (wx0 + wx1) / 2, .04, .012, wx1 - wx0, .08, .025);
+  B.box(base, .8, .04, D - .012, 1.0, .08, .025); B.box(base, 3.0, .04, D - .012, .8, .08, .025);
+  B.box(mat.white, 2.62, 1.2, D - .008, .08, .12, .012); B.box(std({ color: 0xdedbd4, roughness: .5 }), 2.62, 1.2, D - .016, .03, .05, .01);
+  for (const [x, z, rot] of [[.006, .9, 1], [W - .006, 4.2, 1], [1.9, .006, 0]]) B.box(mat.white, x, .3, z, rot ? .012 : .08, .12, rot ? .08 : .012);
+  B.box(mat.white, 1.55, .02, .12, .3, .035, .06, .2); B.box(mat.black, 1.42, .03, .25, .012, .012, .3, .6); B.box(mat.black, 1.3, .38, .52, .01, .008, .7, 1.2);
+  const pvc = std({ color: 0xe9e8e4, roughness: .45 });
+  B.box(pvc, (wx0 + wx1) / 2, wy0 - .03, -.06, wx1 - wx0 + .12, .06, .16); B.box(pvc, (wx0 + wx1) / 2, wy1 + .03, -.06, wx1 - wx0 + .12, .06, .16);
+  for (const x of [wx0 - .03, wx1 + .03]) B.box(pvc, x, (wy0 + wy1) / 2, -.06, .06, wy1 - wy0 + .12, .16);
+  B.box(pvc, (wx0 + wx1) / 2 - .03, (wy0 + wy1) / 2, -.075, .07, wy1 - wy0, .05); B.box(pvc, (wx0 + wx1) / 2 + .03, (wy0 + wy1) / 2, -.035, .07, wy1 - wy0, .05);
+  B.box(mat.steel, (wx0 + wx1) / 2 - .09, 1.45, -.04, .02, .12, .03); // latch
   B.build(sc, { cast: true, receive: true });
   // light: the desk lamp (warm, shadows), the laptop glow, cold city light through the window, a little skylight bounce
   // the shade sends most of the lamp's light down onto the desk; a little leaks out of the top and bounces off the ceiling
