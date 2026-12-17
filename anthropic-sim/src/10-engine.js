@@ -2,7 +2,7 @@
 //  Engine: renderer, procedural materials, player, collision,
 //  interaction, sun, audio. Everything hangs off ENG.
 // ============================================================
-const ENG = { t: 0, dt: 0, block: 0, scenes: {}, active: null, quality: 'auto', aniso: 8 };
+const ENG = { exK: 1.36, t: 0, dt: 0, block: 0, scenes: {}, active: null, quality: 'auto', aniso: 8 };
 const V3 = THREE.Vector3;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -192,6 +192,7 @@ function facadeTex(kind, seed, night) {
 function std(o = {}) {
   const m = new THREE.MeshStandardMaterial({ color: o.color ?? 0xffffff, roughness: o.roughness ?? 1, metalness: o.metalness ?? 0 });
   if (o.t) { const t = o.t; m.map = t.map; m.roughnessMap = t.rough; if (t.normal) { m.normalMap = t.normal; m.normalScale.set(o.ns ?? 1, o.ns ?? 1); } if (o.metalMap) m.metalnessMap = t.rough; if (t.emis && o.emis) { m.emissiveMap = t.emis; m.emissive = new THREE.Color(o.emis); m.emissiveIntensity = o.ei ?? 1.5; } }
+  if (o.map) m.map = o.map; if (o.alphaTest) m.alphaTest = o.alphaTest; if (o.vertexColors) m.vertexColors = true;
   if (o.emissive) { m.emissive = new THREE.Color(o.emissive); m.emissiveIntensity = o.ei ?? 1; }
   if (o.transparent) { m.transparent = true; m.opacity = o.opacity ?? .3; m.depthWrite = o.depthWrite ?? false; }
   if (o.side) m.side = o.side;
@@ -247,12 +248,12 @@ function M(name) {
 
 // ---------- geometry buffers & batching ----------
 class GeoBuf {
-  constructor() { this.p = []; this.n = []; this.u = []; }
-  v(p, n, u) { this.p.push(p[0], p[1], p[2]); this.n.push(n[0], n[1], n[2]); this.u.push(u[0], u[1]); }
+  constructor() { this.p = []; this.n = []; this.u = []; this.c = []; this.col = null; }
+  v(p, n, u) { this.p.push(p[0], p[1], p[2]); this.n.push(n[0], n[1], n[2]); this.u.push(u[0], u[1]); if (this.col) this.c.push(this.col[0], this.col[1], this.col[2]); }
   tri(a, b, c, n, ua, ub, uc) { this.v(a, n, ua); this.v(b, n, ub); this.v(c, n, uc); }
   quad(a, b, c, d, n, ua, ub, uc, ud) { this.tri(a, b, c, n, ua, ub, uc); this.tri(a, c, d, n, ua, uc, ud); }
   get empty() { return this.p.length === 0; }
-  geo() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2)); g.computeBoundingSphere(); return g; }
+  geo() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2)); if (this.c.length === this.p.length) g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.computeBoundingSphere(); return g; }
 }
 function cleanGeo(g) {
   g = g.index ? g.toNonIndexed() : g.clone();
@@ -369,12 +370,12 @@ const CLOTH = () => {
 
 // ---------- renderer ----------
 function initRenderer() {
-  const r = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', stencil: false });
-  r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.0;
+  const r = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', stencil: false, logarithmicDepthBuffer: !location.search.includes('nolog') }); // log depth: no z-fighting between kerb, paint and paving layers at distance
+  r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.AgXToneMapping; r.toneMappingExposure = 1.0; // AgX: filmic roll-off without ACES's hue shifts
   r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
   $('#stage').appendChild(r.domElement);
   ENG.renderer = r; ENG.aniso = Math.min(8, r.capabilities.getMaxAnisotropy());
-  ENG.camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, .08, 4000);
+  ENG.camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, .1, 4000);
   ENG.camera.rotation.order = 'YXZ';
   RectAreaLightUniformsLib.init();
   ENG.pmrem = new THREE.PMREMGenerator(r);
@@ -387,15 +388,41 @@ function qualityPreset() {
   if (q === 'auto') q = (/Mobi|Android|iPhone|iPad/.test(navigator.userAgent)) ? 'low' : 'mid';
   return { low: { pr: 1, shadow: 1024, ao: false, bloom: false }, mid: { pr: Math.min(devicePixelRatio, 1.5), shadow: 2048, ao: false, bloom: true }, high: { pr: Math.min(devicePixelRatio, 2), shadow: 4096, ao: true, bloom: true } }[q];
 }
+// GTAO reconstructs view positions from a perspective depth buffer; with a logarithmic depth buffer convert first
+function logDepthAO(ao) {
+  const fn = `uniform float uLDNear, uLDFar;
+  float ldToPersp(float d) { if (d >= 1.0) return 1.0; float w = exp2(d * log2(uLDFar + 1.0)) - 1.0; return ((w - uLDNear) * uLDFar) / ((uLDFar - uLDNear) * max(w, 1e-4)); }
+  `;
+  for (const m of [ao.gtaoMaterial, ao.pdMaterial]) {
+    m.uniforms.uLDNear = { value: ENG.camera.near }; m.uniforms.uLDFar = { value: ENG.camera.far };
+    m.fragmentShader = m.fragmentShader.replace(/float getDepth\(/, fn + 'float getDepth(')
+      .replace(/return (textureLod|texelFetch)\(tDepth,([^;]*)\)\.(DEPTH_SWIZZLING|a|r);/g, 'return ldToPersp($1(tDepth,$2).$3);');
+    m.needsUpdate = true;
+  }
+}
 function buildComposer() {
   const r = ENG.renderer, Q = qualityPreset(); ENG.Q = Q;
   r.setPixelRatio(Q.pr); r.setSize(innerWidth, innerHeight);
   const sc = ENG.active ? ENG.active.scene : new THREE.Scene();
   const c = new EffectComposer(r); c.setPixelRatio(Q.pr); c.setSize(innerWidth, innerHeight);
   ENG.renderPass = new RenderPass(sc, ENG.camera); c.addPass(ENG.renderPass);
-  if (Q.ao) { const ao = new GTAOPass(sc, ENG.camera, innerWidth, innerHeight); ao.output = GTAOPass.OUTPUT.Default; ao.blendIntensity = .85; ao.updateGtaoMaterial({ radius: .6, distanceExponent: 1.5, thickness: 1.2, scale: 1.1, samples: 12 }); ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 }); c.addPass(ao); ENG.aoPass = ao; } else ENG.aoPass = null;
+  if (Q.ao) { const ao = new GTAOPass(sc, ENG.camera, innerWidth, innerHeight); ao.output = GTAOPass.OUTPUT.Default; ao.blendIntensity = .85; ao.updateGtaoMaterial({ radius: .6, distanceExponent: 1.5, thickness: 1.2, scale: 1.1, samples: 12 }); ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 }); logDepthAO(ao); c.addPass(ao); ENG.aoPass = ao; } else ENG.aoPass = null;
   if (Q.bloom) { const b = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .22, .5, .92); c.addPass(b); ENG.bloomPass = b; } else ENG.bloomPass = null;
   c.addPass(new OutputPass());
+  // camera-like grade in display space: daylight white balance, gentle S-curve, slightly muted saturation, lens vignette, sensor grain
+  const grade = new ShaderPass({
+    uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uWB: { value: new THREE.Vector3(1.03, 1.0, .955) }, uSat: { value: 1.02 }, uVig: { value: .2 }, uGrain: { value: .014 } },
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime, uSat, uVig, uGrain; uniform vec3 uWB; varying vec2 vUv;
+      float h(vec2 p) { p = fract(p * vec2(443.897, 441.423)); p += dot(p, p.yx + 19.19); return fract((p.x + p.y) * p.x); }
+      void main() { vec4 t = texture2D(tDiffuse, vUv); vec3 c = t.rgb * uWB;
+        float l = dot(c, vec3(.2126, .7152, .0722)); c = mix(vec3(l), c, uSat);
+        c = mix(c, c * c * (3. - 2. * c), .26);
+        float d = length((vUv - .5) * vec2(1.25, 1.)); c *= 1. - uVig * smoothstep(.3, .85, d);
+        c += (h(vUv * 1024. + fract(uTime) * 61.) - .5) * uGrain;
+        gl_FragColor = vec4(clamp(c, 0., 1.), t.a); }`,
+  });
+  c.addPass(grade); ENG.grade = grade;
   c.addPass(new SMAAPass(innerWidth * Q.pr, innerHeight * Q.pr));
   ENG.composer = c;
   for (const s of Object.values(ENG.scenes)) if (s.sun) { s.sun.shadow.mapSize.set(Q.shadow, Q.shadow); if (s.sun.shadow.map) { s.sun.shadow.map.dispose(); s.sun.shadow.map = null; } }
@@ -403,11 +430,12 @@ function buildComposer() {
 function resize() {
   ENG.camera.aspect = innerWidth / innerHeight; ENG.camera.updateProjectionMatrix();
   if (ENG.composer) { ENG.renderer.setSize(innerWidth, innerHeight); ENG.composer.setSize(innerWidth, innerHeight); if (ENG.aoPass) ENG.aoPass.setSize(innerWidth, innerHeight); }
+  for (const s of Object.values(ENG.scenes)) if (s.onResize) s.onResize();
 }
 function setActiveScene(name) {
   const s = ENG.scenes[name]; ENG.active = s;
   ENG.renderPass.scene = s.scene; if (ENG.aoPass) ENG.aoPass.scene = s.scene;
-  ENG.renderer.toneMappingExposure = s.exposure ?? 1;
+  ENG.renderer.toneMappingExposure = (s.exposure ?? 1) * ENG.exK;
   if (s.onEnter) s.onEnter();
 }
 

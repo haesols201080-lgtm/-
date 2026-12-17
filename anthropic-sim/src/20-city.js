@@ -99,6 +99,7 @@ function storefrontMat(v) {
 function setNight(k) { // 0 day .. 1 night: window lights
   for (const m of Object.values(FACADE)) { if (m.userData.facade) m.emissiveIntensity = k * 1.6; else m.emissiveIntensity = .35 + k * 1.2; }
   if (CITY.lampMat) CITY.lampMat.emissiveIntensity = .2 + k * 6;
+  setFacadeNight(k, 1 - k);
 }
 
 function facadeKind(b, r) {
@@ -179,10 +180,37 @@ function buildSF(progress) {
   const sky = new Sky(); sky.scale.setScalar(6000); const su = sky.material.uniforms;
   su.turbidity.value = 3.2; su.rayleigh.value = 1.1; su.mieCoefficient.value = .006; su.mieDirectionalG.value = .82; sc.add(sky); S.sky = sky;
   const skyScene = new THREE.Scene(); const sky2 = new Sky(); sky2.scale.setScalar(6000); skyScene.add(sky2); S.sky2 = sky2;
+  const envGround = new THREE.Mesh(new THREE.CircleGeometry(5000, 32), new THREE.MeshBasicMaterial({ color: 0x4a453f })); envGround.rotation.x = -Math.PI / 2; envGround.position.y = -30; skyScene.add(envGround);
+  // city skyline ring for reflections and ambient light: glass and paint reflect façades near the horizon, not open sky
+  const skyline = (() => {
+    const tex = decalTex((g, w, h) => {
+      const R = rng(808); g.clearRect(0, 0, w, h); let x = 0;
+      while (x < w) {
+        const bw = 18 + R() * 70, top = h * (.12 + R() * .7), k = R();
+        const base = k < .35 ? [96 + R() * 40, 104 + R() * 40, 112 + R() * 40] : k < .7 ? [150 + R() * 50, 142 + R() * 45, 128 + R() * 40] : [70 + R() * 30, 84 + R() * 30, 92 + R() * 30];
+        g.fillStyle = `rgb(${base.map(v => v | 0)})`; g.fillRect(x, top, bw, h - top);
+        const ww = 3 + R() * 3, wh = 4 + R() * 3, gx = ww + 2 + R() * 3, gy = wh + 3 + R() * 3;
+        g.fillStyle = `rgba(30,38,46,${.35 + R() * .35})`;
+        for (let yy = top + 4; yy < h - 4; yy += gy) for (let xx = x + 3; xx < x + bw - ww - 2; xx += gx) g.fillRect(xx, yy, ww, wh);
+        x += bw + (R() < .2 ? R() * 12 : 0);
+      }
+    }, 2048, 512);
+    tex.wrapS = THREE.RepeatWrapping;
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(60, 60, 58, 96, 1, true), new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: .5, side: THREE.BackSide, fog: false }));
+    m.position.y = -1; skyScene.add(m); return m;
+  })();
   const sun = new THREE.DirectionalLight(0xfff1dc, 3.0); sun.castShadow = true;
   sun.shadow.mapSize.set(ENG.Q.shadow, ENG.Q.shadow); const sh = sun.shadow.camera; sh.left = -70; sh.right = 70; sh.top = 70; sh.bottom = -70; sh.near = 10; sh.far = 900;
-  sun.shadow.bias = -.0003; sun.shadow.normalBias = .04; sc.add(sun); sc.add(sun.target); S.sun = sun;
-  const hemi = new THREE.HemisphereLight(0xcfe0f0, 0x8a8478, .55); sc.add(hemi); S.hemi = hemi;
+  sun.shadow.bias = -.0003; sun.shadow.normalBias = .04; S.sun = sun;
+  // cascaded shadow maps: sharp shadows at the player's feet and building shadows out to ~900 m on the same sun
+  let csm = null;
+  if (!CITY.noCSM) {
+    csm = new CSM({ camera: ENG.camera, parent: sc, cascades: ENG.Q.shadow >= 4096 ? 4 : 3, maxFar: 900, mode: 'practical', shadowMapSize: Math.min(ENG.Q.shadow, 2048), shadowBias: -.00025, lightDirection: new V3(0, -1, 0), lightIntensity: 3, lightNear: 1, lightFar: 3000, lightMargin: 400 });
+    csm.fade = true;
+    for (const l of csm.lights) { l.shadow.normalBias = .05; l.color.setHex(0xfff1dc); }
+    S.csm = csm;
+  } else { sc.add(sun); sc.add(sun.target); }
+  const hemi = new THREE.HemisphereLight(0xdde4ea, 0x9a8f80, .3); sc.add(hemi); S.hemi = hemi;
   sc.fog = new THREE.FogExp2(0xc9d2d8, .0016);
   S.setTime = ms => {
     const sp = solarPos(ms, 37.7885, -122.396); S.solar = sp;
@@ -191,14 +219,17 @@ function buildSF(progress) {
     const elv = Math.max(dir.y, -.2);
     su.sunPosition.value.copy(dir); sky2.material.uniforms.sunPosition.value.copy(dir);
     for (const k of ['turbidity', 'rayleigh', 'mieCoefficient', 'mieDirectionalG']) sky2.material.uniforms[k].value = su[k].value;
+    sky2.material.uniforms.rayleigh.value = su.rayleigh.value * .55; sky2.material.uniforms.turbidity.value = 6;
     const day = smooth(clamp((elv + .05) / .25, 0, 1)), low = 1 - smooth(clamp(elv / .35, 0, 1));
-    sun.intensity = 3.4 * day; sun.color.setRGB(1, lerp(.97, .78, low), lerp(.92, .6, low));
-    hemi.intensity = .18 + .5 * day; hemi.color.setRGB(lerp(.35, .8, day), lerp(.4, .87, day), lerp(.55, .95, day));
+    envGround.material.color.setRGB(.3, .28, .25).multiplyScalar(.04 + .96 * day);
+    sun.intensity = 4.2 * day; sun.color.setRGB(1, lerp(.97, .78, low), lerp(.92, .6, low));
+    if (csm) { csm.lightDirection.copy(dir).multiplyScalar(-1); for (const l of csm.lights) { l.intensity = sun.intensity; l.color.copy(sun.color); } }
+    hemi.intensity = .12 + .22 * day; hemi.color.setRGB(lerp(.35, .86, day), lerp(.4, .88, day), lerp(.55, .9, day));
     const fogC = new THREE.Color().setRGB(lerp(.09, .79, day), lerp(.1, .82, day), lerp(.14, .85, day)); sc.fog.color.copy(fogC);
     sc.fog.density = S.fogBase ?? .0016;
-    S.night = 1 - day; setNight(S.night);
-    S.exposure = lerp(1.25, .92, day); if (ENG.active === S) ENG.renderer.toneMappingExposure = S.exposure;
-    if (!S.envAt || Math.abs(S.envAt - ms) > 20 * 60000) { S.envAt = ms; if (S.envRT) S.envRT.dispose(); S.envRT = ENG.pmrem.fromScene(skyScene, .02); sc.environment = S.envRT.texture; sc.environmentIntensity = .25 + .75 * day; }
+    S.night = 1 - day; setNight(S.night); if (S.fleet) S.fleet.night(S.night);
+    S.exposure = lerp(1.25, .92, day); if (ENG.active === S) ENG.renderer.toneMappingExposure = S.exposure * ENG.exK; skyline.material.color.setScalar(.03 + 1.9 * day);
+    if (!S.envAt || Math.abs(S.envAt - ms) > 20 * 60000) { S.envAt = ms; if (S.envRT) S.envRT.dispose(); S.envRT = ENG.pmrem.fromScene(skyScene, .02); sc.environment = S.envRT.texture; sc.environmentIntensity = .2 + .38 * day; }
   };
   S.followSun = () => {
     const p = PLAYER.pos, d = S.sunDir || new V3(0, 1, 0); const tx = Math.round(p.x / 2) * 2, tz = Math.round(p.z / 2) * 2;
@@ -209,78 +240,9 @@ function buildSF(progress) {
   buildStreets(S);
   progress(.35);
 
+  const addGB = (gb, mat, cast = false) => { if (gb.empty) return; const m = new THREE.Mesh(gb.geo(), mat); m.receiveShadow = true; m.castShadow = cast; sc.add(m); return m; };
   // ---------- buildings ----------
-  const bat = new Batch(), roofGB = new GeoBuf(), roofB = new Batch();
-  const groups = new Map(); const gbFor = mat => { let g = groups.get(mat); if (!g) groups.set(mat, g = new GeoBuf()); return g; };
-  const R0 = rng(77);
-  for (const b of CITY.B) {
-    if (b.n === 'Foundry Square IV') continue; // 500 Howard is built in detail separately
-    let pts = b.pts.slice(); if (pts.length < 3) continue;
-    if (polyArea(pts) < 0) pts.reverse(); // make winding consistent (area > 0)
-    const r = hashN(b.i, 4.2), kind = facadeKind(b, r);
-    const isTower = /Salesforce Tower/.test(b.n || ''), isSTC = /Transit Center/.test(b.n || '');
-    let h = b.h; const base = b.mh;
-    if (/^Foundry Square (I|II)$/.test(b.n || '')) h = 46; if (b.n === 'Foundry Square III') h = 44;
-    if (isSTC) { buildTransitCenter(S, b, pts); continue; }
-    if (h - base < .5) continue;
-    let mat;
-    if (isSTC) mat = M('perforated'); else mat = facadeMat(isTower ? 'tower' : kind, kind === 'brick' ? b.i % 3 : b.i % 2);
-    const gb = gbFor(mat);
-    const store = !isSTC && !isTower && base === 0 && h > 7 && kind !== 'tower';
-    const sgb = store ? gbFor(storefrontMat(b.i % 3)) : null;
-    const [cx, cz] = centroid(pts);
-    const taper = isTower ? (y => 1 - .12 * Math.pow(y / h, 1.3)) : null;
-    const uoff = hashN(b.i, 1) * 6, voff = Math.floor(hashN(b.i, 2) * 4) * 2;
-    let per = 0;
-    const levels = isTower ? Array.from({ length: 21 }, (_, i) => h * i / 20) : (store ? [0, 4.5, h] : [base, h]);
-    for (let i = 0; i < pts.length; i++) {
-      const a = pts[i], c = pts[(i + 1) % pts.length]; const L = Math.hypot(c[0] - a[0], c[1] - a[1]); if (L < .05) continue;
-      const ex = (c[0] - a[0]) / L, ez = (c[1] - a[1]) / L; let nx = ez, nz = -ex;
-      // outward test
-      const mx = (a[0] + c[0]) / 2 + nx * .05, mz = (a[1] + c[1]) / 2 + nz * .05; if (pip(mx, mz, pts)) { nx = -nx; nz = -nz; }
-      for (let l = 0; l < levels.length - 1; l++) {
-        const y0 = levels[l], y1 = levels[l + 1];
-        const s0 = taper ? taper(y0) : 1, s1 = taper ? taper(y1) : 1;
-        const P = (p, s, y) => [cx + (p[0] - cx) * s, y, cz + (p[1] - cz) * s];
-        const g = (store && l === 0) ? sgb : gb;
-        const vs = (store && l === 0) ? 4.5 : 8, vo = (store && l === 0) ? 0 : voff;
-        const v0 = -(y0 + vo) / vs, v1 = -(y1 + vo) / vs;
-        const u0 = (per + uoff) / 6, u1 = (per + L + uoff) / 6;
-        quadOut(g, P(a, s0, y0), P(c, s0, y0), P(c, s1, y1), P(a, s1, y1), [nx, 0, nz], [u0, v0], [u1, v0], [u1, v1], [u0, v1]);
-      }
-      per += L;
-    }
-    // roof
-    const sTop = taper ? taper(h) : 1;
-    const tris = THREE.ShapeUtils.triangulateShape(pts.map(p => new THREE.Vector2(p[0], p[1])), []);
-    const rg = isSTC ? gbFor(M('grass')) : roofGB;
-    for (const t of tris) {
-      const q = t.map(k => [cx + (pts[k][0] - cx) * sTop, h, cz + (pts[k][1] - cz) * sTop]);
-      triOut(rg, q[0], q[1], q[2], [0, 1, 0], [q[0][0] / 8, q[0][2] / 8], [q[1][0] / 8, q[1][2] / 8], [q[2][0] / 8, q[2][2] / 8]);
-    }
-    if (base > .5) for (const t of tris) { const q = t.map(k => [pts[k][0], base, pts[k][1]]); triOut(roofGB, q[0], q[1], q[2], [0, -1, 0], [0, 0], [0, 0], [0, 0]); }
-    // rooftop equipment
-    const area = polyArea(pts);
-    if (!isSTC && !isTower && area > 300) {
-      const n = Math.min(4, Math.floor(area / 500) + 1);
-      for (let k = 0; k < n; k++) {
-        const px = cx + (R0() - .5) * Math.sqrt(area) * .45, pz = cz + (R0() - .5) * Math.sqrt(area) * .45;
-        if (!pip(px, pz, pts)) continue;
-        const w = 2 + R0() * 4, d = 2 + R0() * 3, hh = 1.2 + R0() * 2.2;
-        roofB.box(R0() < .5 ? M('concrete') : M('alu'), px, h + hh / 2, pz, w, hh, d, R0() * .1);
-      }
-      // parapet
-      for (let i = 0; i < pts.length; i++) { const a = pts[i], c = pts[(i + 1) % pts.length]; const L = Math.hypot(c[0] - a[0], c[1] - a[1]); if (L < 1) continue; roofB.box(M('concrete'), (a[0] + c[0]) / 2, h + .45, (a[1] + c[1]) / 2, L, .9, .3, -Math.atan2(c[1] - a[1], c[0] - a[0])); }
-    }
-    if (isTower) { // crown
-      const crown = new THREE.Mesh(new THREE.CylinderGeometry(19.5, 21.5, 22, 24, 1, true), std({ color: 0xd8dcdf, roughness: .4, metalness: .6, transparent: true, opacity: .55, side: THREE.DoubleSide }));
-      crown.position.set(cx, h - 11, cz); sc.add(crown);
-    }
-    if (isSTC) S.stcRoof = { pts, h };
-    if (base === 0) S.col.poly(pts, -1, h);
-  }
-  for (const [mat, gb] of groups) { const m = new THREE.Mesh(gb.geo(), mat); m.castShadow = true; m.receiveShadow = true; sc.add(m); }
-  addGB(roofGB, M('roof'), true); roofB.build(sc);
+  buildBuildings(S);
   progress(.55);
 
   // ---------- filler skyline beyond the mapped radius ----------
@@ -302,18 +264,9 @@ function buildSF(progress) {
   progress(.65);
 
   // ---------- street trees, lamps, signals, furniture ----------
-  const TG = treeGeos(), treeM = [], trunkM = [], grateM = [], roofTrees = [];
   const placeY = (x, z) => { const b = buildingAt(x, z); if (!b) return gy(x, z); if (/Transit Center/.test(b.n || '')) return 22; return null; };
-  for (let i = 0; i < SF.trees.length; i += 2) {
-    const x = SF.trees[i], z = SF.trees[i + 1], y = placeY(x, z); if (y == null) continue;
-    const s = .75 + hashN(x, z) * .5, ry = hashN(z, x) * 6.28;
-    treeM.push(mtx(x, y, z, ry, s)); trunkM.push(mtx(x, y, z, ry, new V3(1, s, 1))); if (y < 1) grateM.push(mtx(x, y, z, ry * 0));
-    if (y < 1) S.col.box(x, z, .4, .4, 0, -1, 4);
-  }
-  // Salesforce Park: extra greenery on the transit center roof
-  if (S.stcRoof) { const { pts, h } = S.stcRoof; const R2 = rng(44); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } for (let k = 0; k < 140; k++) { const x = lerp(x0, x1, R2()), z = lerp(z0, z1, R2()); if (!pip(x, z, pts)) continue; const s = .6 + R2() * .6; treeM.push(mtx(x, h, z, R2() * 6, s)); trunkM.push(mtx(x, h, z, 0, new V3(1, s, 1))); } }
-  const leafMat = M('leaf');
-  addInstanced(sc, TG.canopy, leafMat, treeM); addInstanced(sc, TG.trunk, M('bark'), trunkM); addInstanced(sc, TG.grate, M('metalDark'), grateM, { cast: false });
+  buildTrees(S, placeY);
+  buildAreas(S, placeY);
   // lamps (SF cobra-head)
   {
     const pole = cleanGeo(new THREE.CylinderGeometry(.07, .12, 8.5, 8)); pole.translate(0, 4.25, 0);
@@ -344,7 +297,7 @@ function buildSF(progress) {
     const bm = [], nm = [], rm = [];
     for (let i = 0; i < SF.benches.length; i += 2) { const x = SF.benches[i], z = SF.benches[i + 1], y = placeY(x, z); if (y == null) continue; bm.push(mtx(x, y, z, hashN(x, z) * 6)); }
     for (let i = 0; i < SF.bins.length; i += 2) { const x = SF.bins[i], z = SF.bins[i + 1]; if (buildingAt(x, z)) continue; nm.push(mtx(x, gy(x, z), z)); }
-    for (let i = 0; i < SF.bikes.length; i += 2) { const x = SF.bikes[i], z = SF.bikes[i + 1]; if (buildingAt(x, z)) continue; const nr = nearestRoad(x, z, 20); const ry = nr ? Math.atan2(nr.b[0] - nr.a[0], nr.b[1] - nr.a[1]) : 0; rm.push(mtx(x, gy(x, z), z, ry)); }
+    for (let i = 0; i < SF.bikes.length; i += 2) { const x = SF.bikes[i], z = SF.bikes[i + 1]; if (buildingAt(x, z) || (CITY.mask && [[0, 0], [.9, 0], [-.9, 0], [0, .9], [0, -.9]].some(([a, b]) => onRoad(x + a, z + b)))) continue; const nr = nearestRoad(x, z, 20); const ry = nr ? Math.atan2(nr.b[0] - nr.a[0], nr.b[1] - nr.a[1]) : 0; rm.push(mtx(x, gy(x, z), z, ry)); }
     addInstanced(sc, bench, M('walnut'), bm); addInstanced(sc, bin, std({ color: 0x3e4a3f, roughness: .6, metalness: .4 }), nm); addInstanced(sc, rack, M('steel'), rm);
     // Muni shelters
     const roof = cleanGeo(new THREE.BoxGeometry(4.2, .12, 1.6)); roof.translate(0, 2.5, 0);
@@ -363,9 +316,9 @@ function buildSF(progress) {
       if (!best || best.b.n === 'Foundry Square IV') return;
       const { a, c } = best; const L = Math.hypot(c[0] - a[0], c[1] - a[1]); const ex = (c[0] - a[0]) / L, ez = (c[1] - a[1]) / L; let nx = ez, nz = -ex;
       const t = clamp(best.t, 2.4 / L, 1 - 2.4 / L); let px = a[0] + (c[0] - a[0]) * t, pz = a[1] + (c[1] - a[1]) * t; if (pip(px + nx * .1, pz + nz * .1, best.b.pts)) { nx = -nx; nz = -nz; }
-      px += nx * .06; pz += nz * .06; const hw = 1.9, y0 = 3.75, y1 = 4.35; const [u0, v0, u1, v1] = A.uv[i];
+      px += nx * .06; pz += nz * .06; const hw = 1.9, y0 = 3.75, y1 = 4.35; let [u0, v0, u1, v1] = A.uv[i];
+      if (ex * nz - ez * nx < 0) [u0, u1] = [u1, u0]; // text runs left→right for someone facing the shopfront
       quadOut(gb, [px - ex * hw, y0, pz - ez * hw], [px + ex * hw, y0, pz + ez * hw], [px + ex * hw, y1, pz + ez * hw], [px - ex * hw, y1, pz - ez * hw], [nx, 0, nz], [u0, v0], [u1, v0], [u1, v1], [u0, v1]);
-      // make sure the text isn't mirrored: if the quad's right is not +e from the outside, flip u
     });
     if (!gb.empty) { const m = new THREE.Mesh(gb.geo(), std({ map: null, roughness: .5, emissive: 0xffffff, ei: .08 })); m.material.map = A.t; m.material.emissiveMap = A.t; sc.add(m); CITY.signMesh = m; }
   }
@@ -378,73 +331,28 @@ function buildSF(progress) {
   progress(.75);
 
   // ---------- traffic ----------
-  buildTraffic(S);
+  buildCars(S);
+  buildFurniture(S);
   buildWalkers(S);
   progress(.85);
 
   S.surface = () => 'hard';
-  S.update = dt => { for (const f of S.upd) f(dt); S.followSun(); };
+  S.update = dt => { for (const f of S.upd) f(dt); if (csm) csm.update(); else S.followSun(); };
+  if (csm) { // every lit material in the city gets the cascade lookup; keep each material's own shader patch
+    const done = new Set();
+    sc.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) {
+      if (done.has(m) || !(m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial)) continue; done.add(m);
+      const own = m.onBeforeCompile, key = m.customProgramCacheKey(); csm.setupMaterial(m); const theirs = m.onBeforeCompile; m.customProgramCacheKey = () => key + '|csm';
+      m.onBeforeCompile = (sh, r) => { if (own) own.call(m, sh, r); theirs.call(m, sh, r); }; m.needsUpdate = true;
+    } });
+    S.onResize = () => csm.updateFrustums();
+  }
   return S;
-}
-
-// ---------- cars ----------
-function buildTraffic(S) {
-  const sc = S.scene, roads = CITY.R.filter(r => ['primary', 'secondary', 'tertiary'].includes(r.k) && !r.br && r.pts.length > 1);
-  const key = p => Math.round(p[0]) + ',' + Math.round(p[1]);
-  const ends = new Map(); const addEnd = (k, v) => { let a = ends.get(k); if (!a) ends.set(k, a = []); a.push(v); };
-  for (const r of roads) { r.len = 0; r.cum = [0]; for (let i = 1; i < r.pts.length; i++) { r.len += Math.hypot(r.pts[i][0] - r.pts[i - 1][0], r.pts[i][1] - r.pts[i - 1][1]); r.cum.push(r.len); } addEnd(key(r.pts[0]), { r, at: 0 }); addEnd(key(r.pts[r.pts.length - 1]), { r, at: 1 }); }
-  const at = (r, s) => { s = clamp(s, 0, r.len); let i = 1; while (i < r.cum.length - 1 && r.cum[i] < s) i++; const a = r.pts[i - 1], b = r.pts[i], L = r.cum[i] - r.cum[i - 1] || 1, t = (s - r.cum[i - 1]) / L; return { x: a[0] + (b[0] - a[0]) * t, z: a[1] + (b[1] - a[1]) * t, tx: (b[0] - a[0]) / L, tz: (b[1] - a[1]) / L }; };
-  const R = rng(1234), N = 90;
-  const bodyG = cleanGeo(new RoundedBoxGeometry(1.84, .78, 4.5, 3, .22)); bodyG.translate(0, .62, 0);
-  const cabG = cleanGeo(new RoundedBoxGeometry(1.62, .62, 2.4, 3, .2)); cabG.translate(0, 1.22, -.2);
-  const wheelG = mergeGeometries([-1, 1].flatMap(sx => [-1.45, 1.45].map(sz => { const w = cleanGeo(new THREE.CylinderGeometry(.34, .34, .24, 14)); w.rotateZ(Math.PI / 2); w.translate(sx * .82, .34, sz); return w; })));
-  const headG = mergeGeometries([-1, 1].map(sx => { const h = cleanGeo(new THREE.BoxGeometry(.38, .12, .04)); h.translate(sx * .62, .74, 2.25); return h; }));
-  const tailG = mergeGeometries([-1, 1].map(sx => { const h = cleanGeo(new THREE.BoxGeometry(.4, .1, .04)); h.translate(sx * .62, .8, -2.25); return h; }));
-  const lidarG = cleanGeo(new THREE.CylinderGeometry(.28, .3, .28, 16)); lidarG.translate(0, 1.66, -.2);
-  const paint = std({ color: 0xffffff, roughness: .28, metalness: .6, envI: 1.2 });
-  const palette = [0xf2f2f0, 0xf2f2f0, 0x1a1b1d, 0x8d9196, 0x5b6066, 0x24324a, 0x7a1d1d, 0xc9c9c4, 0x2f4a3c];
-  const bodies = new THREE.InstancedMesh(bodyG, paint, N), cabs = new THREE.InstancedMesh(cabG, M('glassDark').clone(), N), wheels = new THREE.InstancedMesh(wheelG, M('blackPlastic'), N);
-  cabs.material.transparent = false; cabs.material.opacity = 1;
-  const heads = new THREE.InstancedMesh(headG, std({ color: 0xffffff, emissive: 0xfff4e0, ei: 2 }), N), tails = new THREE.InstancedMesh(tailG, std({ color: 0x400000, emissive: 0xff2020, ei: 1.5 }), N);
-  const nW = Math.floor(N * .22), lidar = new THREE.InstancedMesh(lidarG, std({ color: 0x222428, roughness: .3, metalness: .5 }), nW);
-  for (const m of [bodies, cabs, wheels]) { m.castShadow = true; m.receiveShadow = true; }
-  for (const m of [bodies, cabs, wheels, heads, tails, lidar]) { m.frustumCulled = false; sc.add(m); }
-  const cars = [];
-  const spawn = c => { const r = roads[Math.floor(R() * roads.length)]; c.r = r; c.dir = r.ow === -1 ? -1 : r.ow ? 1 : (R() < .5 ? 1 : -1); c.s = R() * r.len; c.lane = r.ow ? (-r.hw + 2.2 + R() * Math.max(.1, r.w - 4.4)) : -(r.hw * .5); c.v = 9 + R() * 4; };
-  for (let i = 0; i < N; i++) { const c = { waymo: i < nW }; spawn(c); cars.push(c); bodies.setColorAt(i, new THREE.Color(c.waymo ? 0xf4f4f2 : palette[Math.floor(R() * palette.length)])); }
-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), one = new V3(1, 1, 1), pv = new V3();
-  S.cars = cars;
-  S.upd.push(dt => {
-    const P = PLAYER.pos;
-    cars.forEach((c, i) => {
-      // slow down near the player if on the road in front
-      const p0 = at(c.r, c.s);
-      const hx = p0.tx * c.dir, hz = p0.tz * c.dir;
-      const cx = p0.x + (-p0.tz) * c.lane * c.dir, cz = p0.z + p0.tx * c.lane * c.dir;
-      const dxp = P.x - cx, dzp = P.z - cz, ahead = dxp * hx + dzp * hz, side = Math.abs(dxp * -hz + dzp * hx);
-      let vt = c.v; if (PLAYER.floor < 1 && ahead > 0 && ahead < 14 && side < 1.6) vt = 0;
-      c.cv = lerp(c.cv ?? c.v, vt, 1 - Math.pow(.05, dt));
-      c.s += c.cv * dt * c.dir;
-      if (c.s < 0 || c.s > c.r.len) {
-        const endP = c.s > c.r.len ? c.r.pts[c.r.pts.length - 1] : c.r.pts[0];
-        const opts = (ends.get(key(endP)) || []).filter(o => o.r !== c.r && (!o.r.ow || (o.r.ow === 1 && o.at === 0) || (o.r.ow === -1 && o.at === 1)));
-        if (opts.length) { const o = opts[Math.floor(R() * opts.length)]; c.r = o.r; c.dir = o.at === 0 ? 1 : -1; c.s = o.at === 0 ? 0 : o.r.len; c.lane = o.r.ow ? (-o.r.hw + 2.2 + R() * Math.max(.1, o.r.w - 4.4)) : -(o.r.hw * .5); }
-        else spawn(c);
-      }
-      const p = at(c.r, c.s);
-      const x = p.x + (-p.tz) * c.lane * c.dir, z = p.z + p.tx * c.lane * c.dir; const yaw = Math.atan2(p.tx * c.dir, p.tz * c.dir);
-      c.x = x; c.z = z;
-      e.set(0, yaw, 0); q.setFromEuler(e); pv.set(x, 0, z); m4.compose(pv, q, one);
-      bodies.setMatrixAt(i, m4); cabs.setMatrixAt(i, m4); wheels.setMatrixAt(i, m4); heads.setMatrixAt(i, m4); tails.setMatrixAt(i, m4); if (c.waymo) lidar.setMatrixAt(i, m4);
-      const dp = Math.hypot(P.x - x, P.z - z); if (dp < 9 && !c.heard && PLAYER.floor < 1) { c.heard = true; AUDIO.car(clamp(((x - P.x) * Math.cos(PLAYER.yaw) - (z - P.z) * Math.sin(PLAYER.yaw)) / 9, -1, 1)); } if (dp > 20) c.heard = false;
-    });
-    for (const m of [bodies, cabs, wheels, heads, tails, lidar]) m.instanceMatrix.needsUpdate = true;
-  });
 }
 
 // ---------- pedestrians ----------
 function buildWalkers(S) {
-  const sc = S.scene, F = figureParts(); const R = rng(4321);
+  const sc = S.scene; const R = rng(4321);
   const paths = [];
   for (const r of CITY.R) {
     if (!['primary', 'secondary', 'tertiary', 'residential'].includes(r.k) || r.br) continue;
@@ -457,33 +365,22 @@ function buildWalkers(S) {
     }
   }
   if (!paths.length) return;
-  const N = 110, cloth = [0x2d3a4a, 0x6f7d6c, 0xb7a48a, 0x343437, 0x8c5a48, 0xd8d4cc, 0x55667a, 0x6e5a7e, 0xa8b4bc, 0x404a3c, 0x9a8f80];
-  const upper = new THREE.InstancedMesh(F.upper, std({ color: 0xffffff, roughness: .85 }), N);
-  const legsL = new THREE.InstancedMesh(F.leg, std({ color: 0xffffff, roughness: .85 }), N), legsR = new THREE.InstancedMesh(F.leg, legsL.material, N), hips = new THREE.InstancedMesh(F.hips, legsL.material, N);
-  const walkers = [];
-  for (let i = 0; i < N; i++) {
-    const p = paths[Math.floor(R() * paths.length)]; const w = { p, i: R() * (p.length - 1), dir: R() < .5 ? 1 : -1, v: 1.15 + R() * .45, ph: R() * 6.28, h: .93 + R() * .14 };
-    walkers.push(w); upper.setColorAt(i, new THREE.Color(cloth[Math.floor(R() * cloth.length)])); const lc = new THREE.Color(cloth[Math.floor(R() * 4)]).multiplyScalar(.7); legsL.setColorAt(i, lc);
-  }
-  for (const m of [upper, legsL, legsR, hips]) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; sc.add(m); }
-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sv = new V3(), pv = new V3(), loc = new THREE.Matrix4();
+  const N = 120, crowd = makeCrowd(sc, N), walkers = [];
+  for (let i = 0; i < N; i++) { const p = paths[Math.floor(R() * paths.length)]; walkers.push({ p, i: R() * (p.length - 1), dir: R() < .5 ? 1 : -1, v: 1.15 + R() * .45, ph: R() * 6.28, h: .97 + R() * .06, lat: (R() - .5) * 2.2 }); }
   S.walkers = walkers;
   S.upd.push(dt => {
     walkers.forEach((w, i) => {
       const n = w.p.length; w.i += w.dir * w.v * dt / 2; if (w.i <= 0) { w.i = 0; w.dir = 1; } if (w.i >= n - 1.001) { w.i = n - 1.001; w.dir = -1; }
       const k = Math.floor(w.i), t = w.i - k, a = w.p[k], b = w.p[k + 1];
       const x = lerp(a[0], b[0], t), z = lerp(a[1], b[1], t); const yaw = Math.atan2((b[0] - a[0]) * w.dir, (b[1] - a[1]) * w.dir);
-      w.ph += dt * w.v * 5.2; const sw = Math.sin(w.ph) * .42;
-      const lat = (i % 3 - 1) * .7; const px = x + Math.cos(yaw) * lat, pz = z - Math.sin(yaw) * lat;
+      w.ph += dt * w.v * 5.2;
+      const lat = w.lat * (w.dir > 0 ? 1 : -1) * .5 + (w.dir > 0 ? .45 : -.45); // keep to the right like real pedestrians
+      const px = x + Math.cos(yaw) * lat, pz = z - Math.sin(yaw) * lat;
       w.x = px; w.z = pz;
-      e.set(0, yaw, 0); q.setFromEuler(e); sv.set(w.h, w.h, w.h); pv.set(px, SWY + Math.abs(Math.cos(w.ph)) * .025, pz); m4.compose(pv, q, sv);
-      upper.setMatrixAt(i, m4); hips.setMatrixAt(i, m4);
-      loc.makeRotationX(sw).setPosition(-.09, .92, 0); legsL.setMatrixAt(i, m4.clone().multiply(loc));
-      loc.makeRotationX(-sw).setPosition(.09, .92, 0); legsR.setMatrixAt(i, m4.clone().multiply(loc));
+      crowd.pose(i, px, SWY, pz, yaw, w.ph, .42, w.h);
     });
-    for (const m of [upper, legsL, legsR, hips]) m.instanceMatrix.needsUpdate = true;
+    crowd.flush();
   });
-  legsR.instanceColor = legsL.instanceColor; hips.instanceColor = legsL.instanceColor;
 }
 
 // ---------- Salesforce Transit Center: elevated white skin, glass ground floor, rooftop park ----------
@@ -504,7 +401,7 @@ function buildTransitCenter(S, b, pts) {
   const tris = THREE.ShapeUtils.triangulateShape(pts.map(p => new THREE.Vector2(p[0], p[1])), []), roof = new GeoBuf(), under = new GeoBuf();
   for (const t of tris) { const q = t.map(k => [pts[k][0], H, pts[k][1]]); triOut(roof, q[0], q[1], q[2], [0, 1, 0], [q[0][0] / 6, q[0][2] / 6], [q[1][0] / 6, q[1][2] / 6], [q[2][0] / 6, q[2][2] / 6]); const w = t.map(k => [pts[k][0], LIFT, pts[k][1]]); triOut(under, w[0], w[1], w[2], [0, -1, 0], [0, 0], [0, 0], [0, 0]); }
   const add = (g, m) => { const me = new THREE.Mesh(g.geo(), m); me.castShadow = true; me.receiveShadow = true; sc.add(me); };
-  add(gb, M('perforated')); add(roof, M('grass')); add(under, M('whitePlastic')); add(glass, M('glass')); cb.build(sc);
+  add(gb, M('perforated')); add(roof, G('dirt')); add(under, M('whitePlastic')); add(glass, M('glass')); cb.build(sc);
   // park paths and railing
   const rail = new Batch(); for (let i = 0; i < pts.length; i++) { const a = pts[i], c = pts[(i + 1) % pts.length]; const L = Math.hypot(c[0] - a[0], c[1] - a[1]); if (L < 1) continue; rail.box(M('glass'), (a[0] + c[0]) / 2, H + .55, (a[1] + c[1]) / 2, L, 1.1, .05, -Math.atan2(c[1] - a[1], c[0] - a[0])); }
   rail.build(sc, { cast: false });
@@ -527,18 +424,9 @@ function buildBayBridge(S) {
 }
 // ---------- Foundry Square plaza: bosque trees, big pots, café seating, "Time Signature" ----------
 function buildFoundryPlaza(S) {
-  const sc = S.scene, fb = new Batch(), TG = treeGeos(), tm = [], tr = [];
-  // plaza pavers in the four corner plazas (the notches between the buildings and the corner)
-  const pav = std({ t: T('sidewalk'), color: 0xd9d2c4, roughness: 1 }); pav.map = T('sidewalk').map;
-  for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
-    const g = new THREE.PlaneGeometry(20, 20); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, pav); m.position.set(sx * 18.5, .012, sz * 18.5); m.receiveShadow = true; sc.add(m);
-    // bosque: 3 trees + 2 oversized planters per corner
-    for (let k = 0; k < 3; k++) { const x = sx * (12 + k * 4.2), z = sz * (24 - k * 3.5); if (buildingAt(x, z)) continue; tm.push(mtx(x, .5, z, k, .7)); tr.push(mtx(x, .5, z, 0, new V3(1, .7, 1))); fb.add(M('concrete'), new THREE.CylinderGeometry(1.1, 1.1, .5, 20), mtx(x, .25, z)); S.col.box(x, z, 2, 2, 0, -1, 1); }
-    for (let k = 0; k < 2; k++) { const x = sx * (20 + k * 3), z = sz * (10.5 + k * 2.5); if (buildingAt(x, z)) continue; fb.add(M('potDark'), new THREE.CylinderGeometry(.9, .7, 1.3, 20), mtx(x, .65, z)); fb.add(M('leaf'), new THREE.IcosahedronGeometry(.95, 1), mtx(x, 1.7, z, k, new V3(1, .8, 1))); S.col.box(x, z, 1.8, 1.8, 0, -1, 2); }
-  }
+  const sc = S.scene, fb = new Batch();
   // café tables in the 405 Howard courtyard (SE corner of the intersection in game space: +x,+z)
-  for (let k = 0; k < 6; k++) { const x = 16 + (k % 3) * 3.2, z = 15 + Math.floor(k / 3) * 3.4; fb.add(M('metalDark'), new THREE.CylinderGeometry(.4, .4, .04, 16), mtx(x, .74, z)); fb.add(M('metalDark'), new THREE.CylinderGeometry(.04, .04, .74, 8), mtx(x, .37, z)); for (let c = 0; c < 2; c++) fb.box(M('metalDark'), x + (c ? .7 : -.7), .45, z, .42, .05, .42); }
-  addInstanced(sc, TG.canopy, M('leaf'), tm); addInstanced(sc, TG.trunk, M('bark'), tr);
+  for (let k = 0; k < 6; k++) { const x = 16 + (k % 3) * 3.2, z = 15 + Math.floor(k / 3) * 3.4; fb.add(M('metalDark'), new THREE.CylinderGeometry(.4, .4, .04, 16), mtx(x, SWY + .74, z)); fb.add(M('metalDark'), new THREE.CylinderGeometry(.04, .04, .74, 8), mtx(x, SWY + .37, z)); for (let c = 0; c < 2; c++) fb.box(M('metalDark'), x + (c ? .7 : -.7), SWY + .45, z, .42, .05, .42); }
   fb.build(sc);
   // Richard Deutsch, "Time Signature" (2008): five tall curved stainless-steel vessels in front of 400 Howard
   const ss = std({ color: 0xd9dde0, roughness: .12, metalness: 1, envI: 1.5 });
@@ -546,7 +434,7 @@ function buildFoundryPlaza(S) {
     const hgt = 13.5 + (k % 3) * 1.1, prof = [];
     for (let i = 0; i <= 24; i++) { const t = i / 24; prof.push(new THREE.Vector2(.25 + Math.sin(t * Math.PI) * (.9 + k * .08) + t * .15, t * hgt)); }
     const g = new THREE.LatheGeometry(prof, 28); g.scale(1, 1, .35); const m = new THREE.Mesh(g, ss);
-    m.position.set(16 + k * 2.6, 0, -18 - (k % 2) * 2.2); m.rotation.y = .5 + k * .35; m.rotation.z = (k - 2) * .03; m.castShadow = true; m.receiveShadow = true; sc.add(m);
+    m.position.set(16 + k * 2.6, SWY, -18 - (k % 2) * 2.2); m.rotation.y = .5 + k * .35; m.rotation.z = (k - 2) * .03; m.castShadow = true; m.receiveShadow = true; sc.add(m);
     S.col.box(m.position.x, m.position.z, 1.6, 1.6, 0, -1, 15);
   }
 }

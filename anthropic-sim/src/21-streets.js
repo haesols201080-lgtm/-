@@ -55,7 +55,7 @@ function roadSection(r) {
   const dirOf = k => r.ow ? r.ow : ((left + lw * (k + .5)) > (left + right) / 2 ? 1 : -1);
   for (let k = 0; k < nl; k++) out.lanes.push({ o0: left + lw * k, o1: left + lw * (k + 1), dir: dirOf(k) });
   if (!r.ow) out.center = (left + right) / 2;
-  if (r.bus) { // curb-side red transit lane(s)
+  if (r.bus && nl >= (r.ow ? 2 : 4)) { // curb-side red transit lane(s)
     if (r.ow) { const L = r.ow > 0 ? out.lanes[out.lanes.length - 1] : out.lanes[0]; if (L) L.bus = 1; }
     else { out.lanes[0].bus = 1; out.lanes[out.lanes.length - 1].bus = 1; }
   }
@@ -143,7 +143,8 @@ function buildStreets(S) {
       const inner = b.s > 0 ? b.o0 : b.o1; run(mW, r, ss, inner, .12, null);
       const dir = r.ow || b.s;
       let gp = []; const fl = () => { if (gp.length > 1) ribbon(mG, gp, Math.abs(b.o1 - b.o0) - .15, MY - .001, 4); gp = []; };
-      for (const s of ss) { const o = (b.o0 + b.o1) / 2, x = s.x - s.tz * o, z = s.z + s.tx * o; if (nearX(s, r, 14) && !insideOtherRoad(x, z, r, -1, true) && onRoad(x, z)) gp.push([x, z]); else fl(); } fl();
+      const ng = typeof SFN !== 'undefined' && SFN.green[r.i], allG = ng && ng[b.s > 0 ? 1 : 0] > .35; // green along the whole block where the aerial photo shows it
+      for (const s of ss) { const o = (b.o0 + b.o1) / 2, x = s.x - s.tz * o, z = s.z + s.tx * o; if ((allG || nearX(s, r, 14)) && !insideOtherRoad(x, z, r, -1, true) && onRoad(x, z)) gp.push([x, z]); else fl(); } fl();
       for (const s of samplePoly(r.pts, 45)) { if (nearX(s, r, 16)) continue; const o = (b.o0 + b.o1) / 2; dec.bike.push({ x: s.x - s.tz * o, z: s.z + s.tx * o, yaw: Math.atan2(s.tx * dir, s.tz * dir) }); }
     }
     for (const bf of sec.buffers) {
@@ -195,7 +196,7 @@ function buildStreets(S) {
   const paintW = std({ color: 0xdedbd2, roughness: .75, poly: 2 }), paintY = std({ color: 0xc99a2e, roughness: .75, poly: 2 });
   add(mW.geo(), paintW); add(mY.geo(), paintY);
   if (!mG.empty) add(mG.geo(), std({ color: 0x2f7d4c, roughness: .8, poly: 2 }));
-  if (!mR.empty) add(mR.geo(), std({ color: 0x8e2f27, roughness: .82, poly: 2 }));
+  if (!mR.empty) add(mR.geo(), std({ color: 0x8a3b31, roughness: .85, poly: 2 }));
   // stencil decals (bike symbol, BUS ONLY, lane arrows)
   const decal = (list, tex, w, l) => { if (!list.length) return; const g = new THREE.PlaneGeometry(w, l); g.rotateX(-Math.PI / 2); const m = new THREE.InstancedMesh(g, std({ map: tex, transparent: true, depthWrite: false, roughness: .75, poly: 3 }), list.length); m.material.opacity = .92; list.forEach((d, i) => m.setMatrixAt(i, mtx(d.x, MY + .002, d.z, d.yaw + Math.PI))); m.receiveShadow = true; sc.add(m); };
   decal(dec.bike, decalTex((g, w, h) => { g.strokeStyle = g.fillStyle = '#efece4'; g.lineWidth = 16; g.beginPath(); g.arc(w * .5, h * .78, 52, 0, 7); g.stroke(); g.beginPath(); g.arc(w * .5, h * .32, 52, 0, 7); g.stroke(); g.beginPath(); g.moveTo(w * .5, h * .78); g.lineTo(w * .62, h * .5); g.lineTo(w * .5, h * .32); g.moveTo(w * .62, h * .5); g.lineTo(w * .38, h * .45); g.stroke(); g.beginPath(); g.arc(w * .3, h * .5, 14, 0, 7); g.fill(); g.beginPath(); g.moveTo(w * .5, h * .02); g.lineTo(w * .78, h * .16); g.lineTo(w * .22, h * .16); g.fill(); }), 1.1, 2.2);
@@ -203,3 +204,84 @@ function buildStreets(S) {
   decal(dec.arrow, decalTex((g, w, h) => { g.fillStyle = '#efece4'; g.beginPath(); g.moveTo(w * .5, h * .02); g.lineTo(w * .9, h * .3); g.lineTo(w * .62, h * .3); g.lineTo(w * .62, h * .98); g.lineTo(w * .38, h * .98); g.lineTo(w * .38, h * .3); g.lineTo(w * .1, h * .3); g.fill(); }, 128, 512), .8, 4.6);
 }
 const VEH_K = ['primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'service', 'busway', 'motorway', 'motorway_link', 'secondary_link', 'tertiary_link', 'living_street'];
+
+// ===================== mapped ground areas: plazas, parking lots, lawns, gardens, water, planters (OSM) =====================
+function shrubGeo(seed, n = 34) { // leaf-card cluster in a unit hemisphere
+  const R = rng(seed), pos = [], nrm = [], uv = [], idx = [];
+  for (let k = 0; k < n; k++) {
+    const a = R() * 6.283, e = Math.acos(R()) * .95, r = .55 + R() * .4; const c = new V3(Math.cos(a) * Math.sin(e) * r, Math.cos(e) * r * .8 + .1, Math.sin(a) * Math.sin(e) * r);
+    const s = .28 + R() * .18, ax = new V3(R() - .5, R() - .5, R() - .5).normalize(); let up = new V3(R() - .5, R() - .5, R() - .5).normalize(); const right = new V3().crossVectors(up, ax).normalize(); up = new V3().crossVectors(ax, right).normalize();
+    const b = pos.length / 3;
+    for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const p = c.clone().addScaledVector(right, u * s).addScaledVector(up, v * s); pos.push(p.x, Math.max(0, p.y), p.z); const on = p.clone().normalize(); nrm.push(on.x, on.y, on.z); uv.push((u + 1) / 2, (v + 1) / 2); }
+    idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return g;
+}
+function buildAreas(S, placeY) {
+  const sc = S.scene, stc = S.stcRoof, by = { plaza: [], parking: [], grass: [], dirt: [], water: [], turf: [], rubber: [] };
+  const lines = new GeoBuf(), bat = new Batch(), shrubs = [], R = rng(808);
+  const onSTC = (x, z) => stc && pip(x, z, stc.pts);
+  const fillShrubs = (pts, y, density, avoid) => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } const n = Math.min(900, Math.floor((x1 - x0) * (z1 - z0) * density)); for (let k = 0; k < n; k++) { const x = lerp(x0, x1, R()), z = lerp(z0, z1, R()); if (!pip(x, z, pts) || (avoid && avoid(x, z)) || (y < 1 && onRoad(x, z))) continue; const s = .5 + R() * .9; shrubs.push(new THREE.Matrix4().compose(new V3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new V3(0, 1, 0), R() * 6.28), new V3(s * (1 + R() * .4), s * (.7 + R() * .5), s))); } };
+  const inPoly = (list, x, z) => list.some(p => pip(x, z, p));
+  const lawns = [], pathsOnRoof = [];
+  for (const a of SF.areas) {
+    const pts = flatPts(a.p); if (pts.length < 3) continue; const [cx, cz] = centroid(pts);
+    if (Math.hypot(cx, cz) > SFG.R) continue;
+    const roof = onSTC(cx, cz); const y0 = roof ? stc.h : SWY;
+    if (!roof && buildingAt(cx, cz) && a.k !== 'plaza') continue; // rooftop gardens of other buildings are skipped
+    const poly = { o: a.p, h: [] };
+    if (!roof) { // nothing ground-level that is mapped across the roadway (squares, gardens, lawns spilling over the kerb)
+      let n = 0, rd = 0; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+      const st = Math.max(1, Math.sqrt((x1 - x0) * (z1 - z0) / 400));
+      for (let x = x0; x < x1; x += st) for (let z = z0; z < z1; z += st) if (pip(x, z, pts)) { n++; if (onRoad(x, z)) rd++; }
+      if (n && rd / n >= .08) continue;
+    }
+    if (a.k === 'plaza') {
+      by.plaza.push([poly, y0 + .012]);
+    }
+    else if (a.k === 'parking') {
+      by.parking.push([poly, y0 + .004]);
+      // stalls along the longest edge direction
+      let best = 0, ux = 1, uz = 0; for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]); if (L > best) { best = L; ux = (q[0] - p[0]) / L; uz = (q[1] - p[1]) / L; } }
+      const vx = -uz, vz = ux; let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (const [x, z] of pts) { const u = x * ux + z * uz, v = x * vx + z * vz; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
+      const rows = []; for (let v = v0 + .6; v + 5.2 < v1; ) { rows.push([v, 1]); v += 5.3; if (v + 5.2 < v1) { rows.push([v, -1]); v += 5.3; } v += 6.8; }
+      for (const [v, side] of rows) for (let u = u0 + 1; u + 2.6 < u1; u += 2.6) {
+        const P = (uu, vv) => [ux * uu + vx * vv, uz * uu + vz * vv]; const a1 = P(u, v), a2 = P(u, v + 5.2), m = P(u + 1.3, v + 2.6);
+        if (!pip(a1[0], a1[1], pts) || !pip(a2[0], a2[1], pts) || buildingAt(m[0], m[1])) continue;
+        ribbon(lines, [a1, a2], .1, y0 + .012, 1);
+        const mc = P(u + 1.3, v + 2.6); if (pip(mc[0], mc[1], pts) && R() < .72) S.parkSlots.push({ x: mc[0], z: mc[1], y: y0 + .004, yaw: Math.atan2(vx * side, vz * side), lot: 1 });
+      }
+    }
+    else if (a.k === 'grass' || (a.k === 'park' && !roof && polyArea(pts) < 2500)) { by.grass.push([poly, y0 + .01]); if (roof) lawns.push(pts); }
+    else if (a.k === 'garden' || a.k === 'shrub' || a.k === 'forest') { by.dirt.push([poly, y0 + .008]); fillShrubs(pts, y0, roof ? .45 : .3); }
+    else if (a.k === 'water') { by.water.push([poly, y0 - .05]); }
+    else if (a.k === 'pitch') by.turf.push([poly, y0 + .01]);
+    else if (a.k === 'playground') by.rubber.push([poly, y0 + .01]);
+    else if (a.k === 'planter') { // raised concrete planter with shrubs
+      for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]); if (L < .3) continue; bat.box(M('concrete'), (p[0] + q[0]) / 2, y0 + .25, (p[1] + q[1]) / 2, L + .3, .5, .3, -Math.atan2(q[1] - p[1], q[0] - p[0])); }
+      by.dirt.push([poly, y0 + .45]); fillShrubs(pts, y0 + .45, .8);
+    }
+    else if (a.k === 'seating' && !roof) { let n = 0; for (let k = 0; k < 40 && n < 8; k++) { const [x0, z0] = pts[0]; const x = cx + (R() - .5) * 8, z = cz + (R() - .5) * 8; if (!pip(x, z, pts) || buildingAt(x, z)) continue; n++; bat.add(M('metalDark'), new THREE.CylinderGeometry(.38, .38, .03, 16), mtx(x, y0 + .74, z)); bat.add(M('metalDark'), new THREE.CylinderGeometry(.03, .05, .74, 8), mtx(x, y0 + .37, z)); for (const c of [-1, 1]) bat.box(M('metalDark'), x + c * .62, y0 + .45, z, .42, .04, .42); } }
+  }
+  // Salesforce Park: paths (OSM footways on the roof) and planted beds everywhere else
+  if (stc) {
+    const pg = new GeoBuf();
+    for (const p of SF.paths) { const pts = flatPts(p.p); if (!pts.some(([x, z]) => onSTC(x, z))) continue; const w = p.w || (p.k === 'footway' ? 3.2 : 2.4); ribbon(pg, pts, w, stc.h + .02, 3); pathsOnRoof.push({ pts, w }); }
+    if (!pg.empty) { const m = new THREE.Mesh(pg.geo(), groundMat('concrete', { tint: [.42, .4, .37], poly: 2 })); m.receiveShadow = true; sc.add(m); }
+    const nearPath = (x, z) => pathsOnRoof.some(({ pts, w }) => { for (let i = 1; i < pts.length; i++) if (distSeg(x, z, pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1])[0] < w / 2 + .6) return true; return false; });
+    fillShrubs(stc.pts, stc.h, .3, (x, z) => nearPath(x, z) || inPoly(lawns, x, z));
+  }
+  const kinds = { plaza: G('plaza'), parking: G('asphaltOld'), grass: G('grass'), dirt: G('dirt'), water: std({ color: 0x1d2a30, roughness: .04, metalness: .2, envI: 1.6 }), turf: groundMat('grass', { tint: [.05, .14, .05], contrast: .5 }), rubber: groundMat('concrete', { tint: [.32, .12, .08] }) };
+  for (const [k, arr] of Object.entries(by)) {
+    if (!arr.length) continue; const ys = new Map(); for (const [p, y] of arr) { const key = y.toFixed(3); if (!ys.has(key)) ys.set(key, []); ys.get(key).push(p); }
+    for (const [y, list] of ys) { const m = new THREE.Mesh(polyGeo(list, +y), kinds[k]); m.receiveShadow = true; sc.add(m); if (k !== 'water') { m.material.polygonOffset = true; m.material.polygonOffsetFactor = -1; m.material.polygonOffsetUnits = -1; } }
+  }
+  if (!lines.empty) { const m = new THREE.Mesh(lines.geo(), std({ color: 0xd8d5cc, roughness: .75, poly: 3 })); m.receiveShadow = true; sc.add(m); }
+  bat.build(sc);
+  if (shrubs.length) {
+    const g = shrubGeo(3), leafT = leafAtlas();
+    const mat = swayMat(std({ map: leafT, alphaTest: .45, side: THREE.DoubleSide, roughness: .8, color: 0xffffff }));
+    const m = new THREE.InstancedMesh(g, mat, shrubs.length); shrubs.forEach((x, i) => { m.setMatrixAt(i, x); const c = new THREE.Color().setHSL(.2 + R() * .12, .2 + R() * .2, .45 + R() * .2); m.setColorAt(i, c); });
+    m.castShadow = true; m.receiveShadow = true; m.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: leafT, alphaTest: .45 }); sc.add(m);
+  }
+}

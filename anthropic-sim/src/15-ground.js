@@ -65,6 +65,16 @@ float gRoughAdd = 0.;
   float oil = gFbm(vGW.xz * .9 + 3.); gAlb *= mix(1., .85, smoothstep(.62, .8, oil));
 }
 #endif
+#ifdef G_ROOF
+{ // single-ply / built-up roof sections laid at different times: rectangular patches of slightly different tone,
+  // lapped seams every ~3 m, ponding stains near drains
+  vec2 cs = vec2(9., 13.); vec2 cell = floor((vGW.xz + 4.) / cs); float h = gHash(cell + 8.1);
+  gAlb *= .9 + .18 * h;
+  vec2 c2 = floor(vGW.xz / vec2(17., 6.) + .37); gAlb *= .96 + .08 * gHash(c2 + 2.2);
+  float sm = fract(vGW.x / 3.05 + gHash(cell) * 7.); float aa = fwidth(sm) + 1e-4; gAlb *= 1. - .06 * (1. - smoothstep(0., .02 + aa, min(sm, 1. - sm)));
+  float pond = gFbm(vGW.xz * .18 + 5.); gAlb *= mix(1., .82, smoothstep(.62, .78, pond));
+}
+#endif
 diffuseColor.rgb *= uTint * gAlb;
 `;
 const GROUND_ROUGH = /* glsl */`
@@ -82,13 +92,13 @@ normal = normalize((viewMatrix * vec4(gWN, 0.)).xyz);
 `;
 // kind presets: photo id, detail id, tile size (m), linear albedo target, contrast, macro variation...
 const GROUND_KINDS = {
-  asphalt: { id: 'aerial_asphalt_01', det: 'asphalt_01', scale: 30, dscale: 2.1, damt: .55, dns: .9, tint: [.135, .132, .128], contrast: .8, macro: 26, mamt: .1, rough: 1, ns: .7, flag: 'G_ASPHALT' },
+  asphalt: { id: 'aerial_asphalt_01', det: 'asphalt_01', scale: 30, dscale: 2.1, damt: .55, dns: .9, tint: [.135, .132, .128], contrast: .55, macro: 26, mamt: .1, rough: 1, ns: .7, flag: 'G_ASPHALT' },
   asphaltOld: { id: 'aerial_asphalt_01', det: 'asphalt_01', scale: 30, dscale: 2.1, damt: .55, dns: .9, tint: [.17, .166, .158], contrast: .85, macro: 20, mamt: .12, rough: 1, ns: .7, flag: 'G_ASPHALT' },
   sidewalk: { id: 'concrete_floor_worn_001', det: 'brushed_concrete', scale: 3, dscale: 1.3, damt: .35, dns: .5, tint: [.33, .32, .3], contrast: .7, macro: 14, mamt: .07, rough: 1, ns: .6, joint: 1.52, flag: 'G_SIDEWALK' },
-  plaza: { id: 'large_grey_tiles', det: 'concrete_floor_worn_001', scale: 3, dscale: 3, damt: .25, dns: .3, tint: [.3, .29, .27], contrast: .9, macro: 18, mamt: .06, rough: 1, ns: .8 },
+  plaza: { id: 'large_grey_tiles', det: 'concrete_floor_worn_001', scale: 3, dscale: 3, damt: .25, dns: .3, tint: [.36, .35, .33], contrast: .5, macro: 18, mamt: .06, rough: 1, ns: .8 },
   grass: { id: 'leafy_grass', scale: 2.2, tint: [.075, .11, .045], contrast: 1, macro: 9, mamt: .22, rough: 1, ns: 1 },
   dirt: { id: 'park_dirt', scale: 3, tint: [.12, .09, .065], contrast: 1, macro: 6, mamt: .15, rough: 1, ns: 1 },
-  roof: { id: 'tarred_gravel', det: 'concrete_floor_worn_001', scale: 2.2, dscale: 3, damt: .4, dns: .3, tint: [1, 1, 1], contrast: .55, macro: 12, mamt: .12, rough: 1, ns: .5 },
+  roof: { id: 'tarred_gravel', det: 'concrete_floor_worn_001', scale: 2.2, dscale: 3, damt: .4, dns: .3, tint: [1, 1, 1], contrast: .45, macro: 12, mamt: .1, rough: 1, ns: .5, flag: 'G_ROOF' },
   concrete: { id: 'concrete_floor_worn_001', det: 'brushed_concrete', scale: 3, dscale: 1.3, damt: .3, dns: .4, tint: [.36, .35, .33], contrast: .7, macro: 10, mamt: .06, rough: 1, ns: .5 },
 };
 const PROC_FALLBACK = { asphalt: 'asphalt', asphaltOld: 'asphalt', sidewalk: 'sidewalk', plaza: 'sidewalk', grass: 'grass', dirt: 'soil', roof: 'roof', concrete: 'sidewalk' };

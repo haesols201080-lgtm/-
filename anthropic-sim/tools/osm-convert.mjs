@@ -106,6 +106,7 @@ for (const w of ways) {
   if (t.highway === 'pedestrian') wd = ROAD.pedestrian;
   const o = { p: pts.flat().map(r1), w: r1(wd), k: t.highway };
   if (pk) o.pk = pk; if (cyL || cyR) o.cyl = [cyL, cyR];
+  if (t.trolley_wire === 'yes') o.tw = 1;
   if (SW.length && !(t.bridge && t.bridge !== 'no') && !['service', 'busway', 'pedestrian', 'motorway', 'motorway_link'].includes(t.highway)) {
     const [el, er] = edgesFromSidewalks(pts, wd / 2); o.el = r1(el); o.er = r1(er);
   }
