@@ -414,7 +414,7 @@ async function actDay1() {
   setObj('게이트에 사원증을 찍고, 엘리베이터로 8층에 간다'); setWaypoint(new V3(HQ.gateX + .55, 1.2, -37.9), '게이트');
   await new Promise(res => { HQ.onFloor = n => { if (n === 8) res(); }; trigger(() => PLAYER.pos.x < HQ.gateX - .5 && PLAYER.floor < 2, () => setWaypoint(new V3(-41.1, 1.3, -38), '엘리베이터')); });
   HQ.onFloor = null; setWaypoint(null); setObj('버디를 만난다');
-  const B = PPL.buddy; const bud = npcAt(4242, -36.4, HQ.F8, -37.9, -Math.PI / 2);
+  const B = PPL.buddy; const bud = npcAt(KIT.buddy, -36.4, HQ.F8, -37.9, -Math.PI / 2);
   await wait(500);
   await say(B.name, `${GAME.name}! 반가워요. 저는 Noor, 이번 주 버디예요. 첫날은 다들 길을 잃어요. 자리로 같이 가요.`, { role: B.role });
   await say(B.name, '여기가 8층이에요. 저기 주방에 커피랑 무료 음료가 있고, 작은 냉장고는 Claudius 거예요. Claude가 운영하는 매점이에요. 나중에 Slack으로 주문해 봐요.', { role: B.role, src: SRC.vend });

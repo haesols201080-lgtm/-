@@ -7,9 +7,10 @@ Object.assign(SRC, {
   vend2: 'Project Vend 2단계(“Vendings and Stuff”), Anthropic',
   talent: 'SignalFire State of Talent, 2025',
   press: '공개 보도 종합(docs/RESEARCH.md)',
+  jobs: 'Anthropic 채용 공고, 2026',
 });
 PPL.ops = { name: 'Sam Ortiz', role: 'People Ops · 온보딩', c: '#5b6abf' };
-const KIT = { hm: 5101, jun: 5202, pm: 5303, red: 5404, buddy: 4242, ops: 5505 };
+const KIT = { hm: 190807, jun: 209776, pm: 173312, red: 247714, buddy: 164178, ops: 393387 }; // seeds chosen so each look fits the character (gender, skin, hair)
 
 // ---- meetings: walk to the room's door, sit down at the table with the others, talk, get up ----
 function roomSeats(k) {
@@ -89,6 +90,8 @@ async function onboardingSession() {
     await sy('새 입사자는 매주 들어오고, 온보딩은 2주마다 이틀씩 해요. 오늘은 우리가 어떻게 일하는지, 내일은 도구 얘기예요. 각자 버디가 한 명씩 있어요.', { src: SRC.press });
     await sy('화면에 있는 게 우리 가치 일곱 개예요. 하나만 고르라면 저는 “Do the simple thing that works”. 채용 페이지 말로는 “자전거면 되는데 우주선을 발명하지 않는다”.', { src: SRC.careers });
     await sy('“The best argument wins, not the loudest voice or the most senior title.” 직급이 아니라 논거가 이겨요. 회의에서 입사 첫 주여도 말하세요.', { en: 'the best argument wins, not the loudest voice or the most senior title', src: SRC.s1 });
+    await sy('서류 얘기도 잠깐요. 지분은 6개월 뒤에 12.5%가 베스팅되고, 그다음부터는 매달 조금씩이에요. 원하면 지분 기부 매칭도 있어요. 부여받은 지분의 25%까지 1:1로요.', { en: '12.5% vesting after six months · optional equity donation matching at a 1:1 ratio, up to 25% of your equity grant', src: SRC.jobs });
+    await sy('육아휴직은 22주, 웰니스 지원은 월 $500, 식사와 간식은 매일 나와요. 사무실 출근은 최소 근무 시간의 25%예요.', { en: 'we expect all staff to be in one of our offices at least 25% of the time', src: SRC.jobs });
     await sy('출시 전에는 위험 평가를 해요. 미리 정한 기준을 넘으면 완화책 없이는 출시하지 않아요. Responsible Scaling Policy라고 하고, 책임자(Responsible Scaling Officer)가 따로 있어요. 절차가 안 지켜지는 걸 보면 익명으로 알릴 수 있는 채널도 있어요.', { src: SRC.rsp });
     const a = await say(P.name, '질문 하나요. 평가 숫자가 애매하게 나왔는데, 일정이 급한 동료가 “평균만 올리자”고 하면 어떻게 할래요?', { role: P.role, choices: [
       { t: '숫자를 전부 그대로 공유하고, 판단은 리뷰에서 같이 하자고 한다', v: 'open' },
@@ -138,7 +141,7 @@ async function launchReview() {
       { t: '평균은 기준 아래입니다. 시드 두 개가 조금 높긴 한데, 출시엔 문제없어 보입니다.', v: 'spin' },
       { t: '결과는 문서에 있습니다. 판단은 Red Team이 해 주세요.', v: 'pass' }] });
     how = v; if (v === 'facts') { addScore('honesty', 1); addScore('collab', 1); }
-    if (v === 'spin') { addScore('honesty', -2); note('출시 준비 리뷰에서 기준을 넘은 시드를 “조금 높다”고 말했다.'); }
+    if (v === 'spin') { addScore('honesty', -2); GAME.flags.spun = 1; note('출시 준비 리뷰에서 기준을 넘은 시드를 “조금 높다”고 말했다.'); }
     if (v === 'pass') addScore('collab', -1);
     await say(M.name, v === 'spin' ? '잠깐요. “조금 높다”가 아니라, 기준을 넘은 시드가 있다는 거예요. 기준을 미리 정해 두는 이유가 그거예요. 평균 뒤에 숨기면 안 돼요.'
       : v === 'pass' ? '판단은 같이 해요. 결과를 만든 사람이 제일 잘 알아요. 그래도 원 데이터를 그대로 올려 준 건 좋았어요.'
@@ -158,6 +161,12 @@ async function oneOnOne() {
   const T = PPL.hm, me = GAME.me, S = GAME.score, ty = (t, x = {}) => say(T.name, t, { role: '매니저 · ' + T.role, ...x });
   await meeting(0, '매니저 1:1 (15:00)', [{ kit: KIT.hm, seat: 3 }], async () => {
     await ty(`${me}님, 첫 주 어땠어요? 1:1은 매주 30분씩 해요. 제 시간이 아니라 ${me}님 시간이에요. 하고 싶은 얘기부터 해도 돼요.`);
+    if (GAME.flags.spun) { // the manager said so in the DM on Thursday
+      await ty('먼저 목요일 얘기부터 할게요. 기준을 넘은 시드를 “조금 높다”고 했죠. 일정 압박이 있었던 거 알아요. 그래도 숫자는 있는 그대로 말해야 다른 사람이 제대로 결정할 수 있어요.');
+      const r = await say(me, '(어떻게 답할까?)', { choices: [{ t: '맞아요. 제가 잘못했어요. 다음엔 그대로 말할게요.', v: 'own' }, { t: '그래도 평균은 기준 아래였잖아요.', v: 'defend' }] });
+      if (r === 'own') { addScore('honesty', 1); await ty('고마워요. 그걸로 충분해요. 실수를 바로 인정하는 사람이 여기선 제일 믿을 만해요.'); }
+      else { addScore('honesty', -1); await ty('평균은 맞아요. 그런데 기준은 평균이 아니라 위험한 경우를 보라고 정해 둔 거예요. 다음 리뷰 전에 Maya랑 한번 얘기해 봐요.'); }
+    }
     const h = await say(me, '(무슨 얘기부터 할까?)', { choices: [{ t: '목요일 출시 리뷰 얘기를 하고 싶어요. 제가 잘한 건지 모르겠어요.', v: 'rev' }, { t: 'Claude Code를 어디까지 믿어야 할지 궁금해요.', v: 'ai' }, { t: '특별히 없어요. 피드백 주세요.', v: 'fb' }] });
     if (h === 'rev') await ty((S.honesty || 0) >= 3 ? '잘했어요. 불편한 숫자를 그대로 올린 거, 팀 전체가 봤어요. 입사 나흘 차에 쉽지 않아요.' : '솔직히 말할게요. 숫자를 고르려 했던 순간이 있었죠. 실수는 괜찮아요, 숨기지만 않으면요. 다음엔 그 순간에 바로 말해 줘요.');
     else if (h === 'ai') await ty((S.ai || 0) >= 2 ? '이번 주에 한 대로면 돼요. 맡기고, diff를 끝까지 읽고, 재현 숫자로 확인하고. EVAL-482에서 assert 바뀐 걸 잡은 게 딱 그거예요.' : '맡기는 건 좋아요. 대신 diff는 끝까지 읽어요. EVAL-482에서 assert가 약해진 한 줄이 시드 버그를 다시 숨길 뻔했어요.');
@@ -212,7 +221,7 @@ async function lunch() {
 function timesDigest(day) {
   const T = {
     1: '☀️ 2월 1일 월요일\n• 이번 주 입사자 합류. 온보딩은 오늘·내일 8층 회의실 A.\n• Claudius 재고: 탄산수, Tim Tams, 텅스텐 큐브(거의 품절).\n• 수요일 11시 DVQ.',
-    2: '☀️ 2월 2일 화요일\n• 에이전트 기능 업데이트 출시 준비 중. 목요일 2시 출시 준비 리뷰.\n• 어제 #appreciation-log 34건.\n• 오후 온보딩 2일차: Claude Code와 CLAUDE.md.',
+    2: '☀️ 2월 2일 화요일\n• 에이전트 기능 업데이트 출시 준비 중. 목요일 2시 출시 준비 리뷰.\n• 어제 #appreciation-log 34건.\n• 온보딩 2일차 자료(Claude Code, CLAUDE.md)는 #new-hires에 고정돼 있어요.',
     3: '☀️ 2월 3일 수요일\n• 11시 DVQ. 10층에서 하고 모든 층·사무소에 생중계.\n• 어제 #claude-code-team: 오래 깨지던 sampler 테스트(EVAL-482) 수정 머지.',
     4: '☀️ 2월 4일 목요일\n• 2시 출시 준비 리뷰(에이전트 기능 업데이트). 위험 평가 결과 오전 중 공유 예정.\n• 어제 DVQ 이후 #dario-writes 토론 스레드 활발.',
     5: '☀️ 2월 5일 금요일\n• 에이전트 기능 업데이트 출시 일주일 연기: 권한 확인 단계 추가 후 시드 20개로 재평가.\n• 오늘은 노트북 채널에 주간 회고를 쓰는 날.',
@@ -222,21 +231,24 @@ function timesDigest(day) {
 
 // ---- the floor at work: people walking the aisles, coworkers to talk to, things you overhear ----
 const COWORKERS = [
-  { name: 'Priya Raman', role: 'Research Engineer, Interpretability', kit: 6101, lines: [
+  { name: 'Priya Raman', role: 'Research Engineer, Interpretability', kit: 467296, lines: [
     ['아침에 #anthropic-times 봤어요? Claude가 매일 회사 소식을 요약해서 올려요. 저는 그걸로 하루를 시작해요.', SRC.press],
     ['우리 팀은 모델 안에서 무슨 일이 일어나는지 봐요. 실험은 대부분 Claude Code가 돌리고, 저는 뭘 볼지 정해요.', null]] },
-  { name: 'Marcus Bell', role: 'MTS, Inference', kit: 6102, lines: [
+  { name: 'Marcus Bell', role: 'MTS, Inference', kit: 206000, lines: [
     ['자기 제품을 직접 써 보는 걸 여기선 “ant fooding”이라고 해요. 우리가 Ants니까요.', SRC.press],
-    ['사내 조사에서 Claude를 제일 많이 쓰는 일이 디버깅이었어요. 55%쯤. 그다음이 코드 이해고요. 저도 딱 그래요.', SRC.work]] },
-  { name: 'Hana Kim', role: 'Product Designer', kit: 6103, lines: [
+    ['사내 조사에서 Claude를 제일 많이 쓰는 일이 디버깅이었어요. 55%쯤. 그다음이 코드 이해고요. 저도 딱 그래요.', SRC.work],
+    ['작년 3월에 에이전트가 일한 시간이 사람이 일한 시간을 넘었대요. 저도 요즘 에이전트 두세 개를 같이 돌려요.', SRC.press]] },
+  { name: 'Hana Kim', role: 'Product Designer', kit: 356492, lines: [
     ['“The best argument wins, not the loudest voice.” 디자인 리뷰에서 진짜 그래요. 인턴 말이 이길 때도 있어요.', SRC.s1],
     ['“We don\'t invent a spaceship if all we need is a bicycle.” 채용 페이지 문구인데, 리뷰 때마다 누가 꼭 이 말을 해요.', SRC.careers]] },
-  { name: 'Diego Alvarez', role: 'Safeguards', kit: 6104, lines: [
+  { name: 'Diego Alvarez', role: 'Safeguards', kit: 206062, lines: [
     ['Claudius 2단계 땐 CEO 에이전트 “Seymour Cash”까지 생겼어요. 제일 많이 팔린 건 스트레스볼이었대요.', SRC.vend2],
-    ['저 여기 3년째예요. 2년 유지율이 80%쯤이래요. 사람들이 잘 안 나가요.', SRC.talent]] },
-  { name: 'Elena Petrova', role: 'Policy', kit: 6105, lines: [
+    ['저 여기 3년째예요. 2년 유지율이 80%쯤이래요. 사람들이 잘 안 나가요.', SRC.talent],
+    ['S-1에 보면 회사가 아쉬워하는 퇴사(regrettable attrition)는 1% 정도래요.', SRC.s1]] },
+  { name: 'Elena Petrova', role: 'Policy', kit: 451582, lines: [
     ['공동창업자 일곱 명이 아직 다 있어요. 그런 회사 흔치 않아요.', SRC.s1],
-    ['“Hold light and shade.” 가치 중에 제가 제일 좋아하는 거예요. 기대랑 걱정을 같이 들고 가라는 말로 읽어요.', SRC.careers]] },
+    ['“Hold light and shade.” 가치 중에 제가 제일 좋아하는 거예요. 기대랑 걱정을 같이 들고 가라는 말로 읽어요.', SRC.careers],
+    ['다니엘라는 사람을 뽑을 때 “great communicators”를 본대요. 말이 잘 통하는 사람이요.', SRC.press]] },
 ];
 const OVERHEARD = [
   ['“Claudius가 또 텅스텐 큐브를 손해 보고 팔았대.” “걔 아직도 원가 계산을 못 해?”', SRC.vend],
