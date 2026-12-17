@@ -46,6 +46,9 @@ const UI = (() => {
     soul: () => [523, 587, 659, 784, 659, 587, 523, 784].forEach((f, i) => tone(f, 0.2, 'triangle', 0.05, 1, i * 0.17)),
     boom: () => tone(90, 0.4, 'sawtooth', 0.07, 0.4),
     shoot: () => tone(520, 0.06, 'square', 0.025, 0.6),
+    jump: () => tone(420, 0.12, 'triangle', 0.035, 1.8),
+    land: () => tone(140, 0.08, 'triangle', 0.04, 0.6),
+    slam: () => { tone(110, 0.35, 'sawtooth', 0.07, 0.35); tone(70, 0.4, 'square', 0.04, 0.5, 0.03); },
   };
   const sfx = n => { try { SFX[n] && SFX[n](); } catch (_) { } };
 

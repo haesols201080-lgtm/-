@@ -4,13 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>뭉탱이 월드 — 케인 밈 오픈월드 팬게임</title>
-<meta name="claude:search" content="스트리머 케인의 밈과 짤로 만든 비공식 팬게임. 탑다운 판타지 오픈월드를 돌아다니며 몬스터와 보스를 잡고, 가짜 방송 채팅과 도네가 상황마다 반응한다. 픽셀풍 캔버스 액션 RPG로, 짤 도감, 퀴즈, 뽑기, 모바일 조이스틱을 지원한다.">
+<meta name="claude:search" content="스트리머 케인의 밈과 짤로 만든 비공식 3D 팬게임. 섬 하나로 된 판타지 오픈월드를 3인칭 시점으로 돌아다니며 몬스터와 보스를 잡고, 가짜 방송 채팅과 도네가 상황마다 반응한다. Three.js로 만든 브라우저 액션 RPG로 점프·대시·낮밤·짤 간판·짤 도감·퀴즈·뽑기·모바일 조이스틱을 지원한다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;800;900&display=swap">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <div id="app">
   <main id="stage">
     <canvas id="game"></canvas>
+    <canvas id="ov"></canvas>
 
     <div id="hud" class="ingame">
       <div class="hud-main">
@@ -24,6 +28,7 @@
       </div>
       <div class="hud-keys">
         <span id="sk1" class="key">1 빨개맨</span><span id="sk2" class="key">2 실험맨</span><span id="sk3" class="key">3 오메가</span>
+        <span class="key">Space 점프</span><span class="key">Shift 대시</span>
         <span class="key">4 치킨 <b id="it4">0</b></span><span class="key">5 진정제 <b id="it5">0</b></span><span class="key">6 쏘울 <b id="it6">0</b></span>
       </div>
       <div id="rev"></div>
@@ -47,7 +52,7 @@
       <button data-k="menu" class="menu">≡</button>
       <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
       <button data-k="item">치킨</button><button data-k="e">대화</button>
-      <button data-k="dash" class="dash">대시</button><button data-k="atk" class="atk">공격</button>
+      <button data-k="dash" class="dash">대시</button><button data-k="jump" class="jump">점프</button><button data-k="atk" class="atk">공격</button>
     </div>
     <div id="fade"></div>
 
@@ -55,7 +60,7 @@
       <div class="title-box">
         <div id="titleimg"></div>
         <h1>뭉탱이 월드</h1>
-        <p class="sub">케인 밈과 짤로 만든 판타지 오픈월드 팬게임</p>
+        <p class="sub">케인 밈과 짤로 만든 3D 판타지 오픈월드 팬게임</p>
         <div id="loading"><div id="loadbar"><i></i></div><p id="loadtxt">짤 불러오는 중...</p></div>
         <div class="title-btns">
           <button id="newgame" class="btn big">새로 시작</button>
@@ -77,8 +82,10 @@
 </div>
 <script src="zzal/list.js"></script>
 <script src="js/data.js"></script>
+<script src="js/vendor/three.min.js"></script>
 <script src="js/zzal.js"></script>
-<script src="js/world.js"></script>
+<script src="js/world3d.js"></script>
+<script src="js/actors3d.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/game.js"></script>
 </body>

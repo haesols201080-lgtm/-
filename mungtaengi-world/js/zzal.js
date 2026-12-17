@@ -189,8 +189,9 @@ const ZZAL = (() => {
     if (e && e.thumb) {
       ctx.save();
       ctx.clip();
-      const t = e.thumb;
-      const [sx, sy, s] = cropRect(e, t.width, t.height, o.zoom || 1);
+      const t = (o.hi && e.img && e.img.naturalWidth) ? e.img : e.thumb;
+      const tw = t.naturalWidth || t.width, th = t.naturalHeight || t.height;
+      const [sx, sy, s] = cropRect(e, tw, th, o.zoom || 1);
       if (o.flip) { ctx.translate(x, 0); ctx.scale(-1, 1); ctx.translate(-x, 0); }
       ctx.drawImage(t, sx, sy, s, s, x - r, y - r, r * 2, r * 2);
       if (o.tint) { ctx.fillStyle = o.tint; ctx.fillRect(x - r, y - r, r * 2, r * 2); }
@@ -205,17 +206,18 @@ const ZZAL = (() => {
     ctx.strokeStyle = o.ring || '#15151c';
     ctx.stroke();
     ctx.restore();
-    if (key === 'kehwang' || o.crown) drawCrown(ctx, x, y - r * 0.92, r * 0.9);
+    if ((key === 'kehwang' && !o.noCrown) || o.crown) drawCrown(ctx, x, y - r * 0.92, r * 0.9);
   }
   // 사각형(광고판·액자): 꽉 채우기
-  function drawRect(ctx, key, x, y, w, h) {
+  function drawRect(ctx, key, x, y, w, h, hi) {
     const e = entries[key];
     if (!(e && e.thumb)) {
       ctx.fillStyle = '#e8e2d0'; ctx.fillRect(x, y, w, h);
       drawPlaceholder(ctx, (SLOTS[key] && SLOTS[key].mood) || 'normal', x + w / 2, y + h / 2, Math.min(w, h) * 0.38);
       return;
     }
-    const t = e.thumb, tw = t.width, th = t.height;
+    const t = (hi && e.img && e.img.naturalWidth) ? e.img : e.thumb;
+    const tw = t.naturalWidth || t.width, th = t.naturalHeight || t.height;
     const sc = Math.max(w / tw, h / th);
     const cw = w / sc, chh = h / sc;
     let sx = e.fx * tw - cw / 2, sy = e.fy * th - chh / 2;
