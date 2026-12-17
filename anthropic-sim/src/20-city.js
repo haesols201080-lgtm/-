@@ -225,6 +225,7 @@ function buildSF(progress) {
     const day = smooth(clamp((elv + .05) / .25, 0, 1)), low = 1 - smooth(clamp(elv / .35, 0, 1));
     envGround.material.color.setRGB(.3, .28, .25).multiplyScalar(.04 + .96 * day);
     sun.intensity = 4.2 * day; sun.color.setRGB(1, lerp(.97, .78, low), lerp(.92, .6, low));
+    FACADE_SUNC.value.set(sun.color.r, sun.color.g, sun.color.b).multiplyScalar(sun.intensity);
     if (csm) { csm.lightDirection.copy(dir).multiplyScalar(-1); for (const l of csm.lights) { l.intensity = sun.intensity; l.color.copy(sun.color); } }
     hemi.intensity = .12 + .22 * day; hemi.color.setRGB(lerp(.35, .86, day), lerp(.4, .88, day), lerp(.55, .9, day));
     const fogC = new THREE.Color().setRGB(lerp(.09, .79, day), lerp(.1, .82, day), lerp(.14, .85, day)); sc.fog.color.copy(fogC);
