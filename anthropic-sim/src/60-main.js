@@ -116,4 +116,11 @@ function showTitle(S) {
     window.__frames = (window.__frames || 0) + 1; requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
-})().catch(e => { console.error(e); document.body.insertAdjacentHTML('beforeend', '<pre style="position:fixed;top:0;left:0;color:red;z-index:999;background:#000">' + e.stack + '</pre>'); });
+})().catch(e => {
+  console.error(e);
+  if (/WebGL/i.test(String(e && e.message))) { // no 3D in this browser: say so plainly instead of a stack trace
+    document.body.insertAdjacentHTML('beforeend', '<div style="position:fixed;inset:0;z-index:999;display:grid;place-items:center;background:#0d0d0d;color:#eee;font:16px/1.7 Pretendard,system-ui,sans-serif;padding:24px;text-align:center"><div style="max-width:520px"><h2 style="font-size:24px;margin:0 0 12px">이 브라우저에서는 3D를 켤 수 없어요</h2><p style="margin:0;opacity:.75">이 게임은 WebGL로 그립니다. 브라우저 설정에서 하드웨어 가속을 켜거나, 최신 Chrome · Edge · Safari · Firefox로 열어 주세요.</p></div></div>');
+    return;
+  }
+  document.body.insertAdjacentHTML('beforeend', '<pre style="position:fixed;top:0;left:0;color:red;z-index:999;background:#000">' + String(e && e.stack || e).replace(/[<&]/g, c => c === '<' ? '&lt;' : '&amp;') + '</pre>');
+});
