@@ -1,0 +1,7 @@
+{
+  "name": "anthropic-sim-tools",
+  "private": true,
+  "type": "module",
+  "description": "Offline data tools (OSM conversion, ground polygons)",
+  "dependencies": { "clipper-lib": "^6.4.2" }
+}
