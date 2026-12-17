@@ -477,11 +477,11 @@ async function actDay2() {
   await run;
   // lunch: the kitchen, the shop fridge run by Claude
   setObj('주방에서 점심. Claudius 냉장고에 들러 본다'); setWaypoint(HQ.claudius.clone(), 'Claudius');
-  await new Promise(res => { HQ.onClaudius = () => { HQ.onClaudius = null; res(); }; });
+  await new Promise(res => { HQ.onClaudius = () => { HQ.onClaudius = null; res(); }; }); setWaypoint(null);
   await say('Claudius (iPad)', '안녕하세요! 저는 이 층 매점을 운영하는 Claudius예요. 원하는 게 있으면 Slack #claudius로 주문해 주세요. 오늘 재고: 탄산수, Tim Tams, 그리고… 텅스텐 큐브 1개.', { role: 'Claude가 운영하는 매점', src: SRC.vend });
   const c = await say(GAME.name, '(무엇을 할까?)', { choices: [{ t: 'Tim Tams 하나 사고 Slack으로 결제한다', v: 'tt' }, { t: '텅스텐 큐브는 왜 파는 거예요?', v: 'cube' }] });
   if (c === 'cube') await say('Claudius (iPad)', '한 직원이 장난으로 주문한 뒤로 이상하게 인기가 많아졌어요. 지금은 거의 모든 책상에 하나씩 있어요. 무겁고 차갑고, 쓸모는… 없어요!', { role: 'Claude가 운영하는 매점', src: SRC.vend + ' · ' + SRC.ny });
-  await say(PPL.jun.name, `${GAME.name}님, 여기 앉아요. 첫 PR 축하해요. 근데 진짜 놀라운 건 내일이에요. 다리오 DVQ. 2주에 한 번, 한 시간 동안 다리오가 전사 앞에서 얘기해요. 꼭 들어요.`, { role: PPL.jun.role });
+  await lunch();
   setStage('a2-day3'); return actDay3();
 }
 // the DVQ is streamed to every floor; on 8 people gather in front of the big screen in the kitchen
@@ -618,7 +618,7 @@ async function actDay5() {
     await wait(700); post(ch, PPL.buddy.name, '첫 주 정말 수고했어요! 다음 주 월요일에 또 목표 써요 🙂', { c: PPL.buddy.c });
     const S = GAME.score, tot = Object.values(S).reduce((a, b) => a + b, 0);
     GAME.repTitle = `${GAME.me}의 첫 주`;
-    GAME.repText = tot >= 14 ? '높은 신뢰, 낮은 자아. 불편한 숫자를 그대로 말했고, Claude에게 맡기되 끝까지 확인했다.' : tot >= 6 ? '좋은 출발이다. 몇 번 흔들렸지만 결국 옳은 쪽으로 돌아왔다.' : '흔들린 한 주였다. 여기서 중요한 건 실수보다, 실수를 숨기지 않는 것이다.';
+    GAME.repText = tot >= 21 ? '높은 신뢰, 낮은 자아. 불편한 숫자를 그대로 말했고, Claude에게 맡기되 끝까지 확인했다.' : tot >= 10 ? '좋은 출발이다. 몇 번 흔들렸지만 결국 옳은 쪽으로 돌아왔다.' : '흔들린 한 주였다. 여기서 중요한 건 실수보다, 실수를 숨기지 않는 것이다.';
     GAME.avail = [...new Set([...GAME.avail, 'rep'])]; LAP.badge.rep = 1; lapGo('rep');
   })();
   HQ.onDesk = () => { sitAtDesk(); openLaptop('chat', () => standUp()); if (HQ._d5) { const g = HQ._d5; HQ._d5 = null; g(); } };

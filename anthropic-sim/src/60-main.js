@@ -98,7 +98,7 @@ function showTitle(S) {
     S.scene.fog = null; ENG.renderPass.camera = top;
     for (const p of ENG.composer.passes) if (p.camera) p.camera = top;
   }
-  window.__dbg = { THREE, ENG, CITY, SF, S, onRoad, HQ: typeof HQ !== 'undefined' ? HQ : null, PLAYER, GAME, LAP, runFrom, DLG, OFFICE, api: { openLaptop, closeLaptop, browse, lapGo, fire, mail, toSF, sitAtDesk, setActiveScene, onboardingSession, standup, launchReview, oneOnOne, timesDigest, initChat } };
+  window.__dbg = { THREE, ENG, CITY, SF, S, onRoad, HQ: typeof HQ !== 'undefined' ? HQ : null, PLAYER, GAME, LAP, runFrom, DLG, OFFICE, WP, api: { openLaptop, closeLaptop, browse, lapGo, fire, mail, toSF, sitAtDesk, setActiveScene, onboardingSession, standup, launchReview, oneOnOne, lunch, timesDigest, initChat } };
   ENG.playing = true; $('#loading').classList.add('hidden');
   ENG.onKey = e => { if (e.code === 'Escape' && !e.lapEsc && !LAP.open && !DLG.open && !free) openMenu(); };
   if (q.get('stage')) { GAME.name = GAME.me = q.get('name') || '김지원'; GAME.role = q.get('role') || 'cc'; $('#hud').classList.remove('hidden'); runFrom(q.get('stage')); }

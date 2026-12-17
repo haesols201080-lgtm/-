@@ -29,7 +29,7 @@ async function meeting(k, title, cast, flow, o = {}) {
       const g = p.stand ? npcAt(p.kit, r.x1 - .7, F, cz + (o.screen ? 1.2 : 0), -Math.PI / 2 - (o.screen ? .3 : 0), 'stand') : npcAt(p.kit, seats[p.seat].x, F, seats[p.seat].z + (seats[p.seat].ry ? .02 : -.02), seats[p.seat].ry, 'sit');
       grp.attach(g);
     }
-    for (const st of [...cast.filter(p => !p.stand).map(p => seats[p.seat]), mine]) grp.add(meetDesk(st, F, cast.length + st.x));
+    for (const st of [...cast.filter(p => !p.stand).map(p => seats[p.seat]), mine]) grp.add(meetDesk(st, F, cast.length + st.x, !o.noLaptops));
     if (o.screen) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.42, .8), new THREE.MeshBasicMaterial({ map: o.screen, color: 0xb0b0b0 })); m.position.set(r.x1 - .11, F + 1.45, cz); m.rotation.y = -Math.PI / 2; grp.add(m); }
     const look = o.look || [r.x1, cz];
     PLAYER.pos.set(mine.x, 0, mine.z); PLAYER.floor = F; PLAYER.yaw = lookAtYaw(mine.x, mine.z, look[0], look[1]); PLAYER.pitch = -.06;
@@ -41,11 +41,11 @@ async function meeting(k, title, cast, flow, o = {}) {
 }
 // what sits on the table in front of someone in a meeting: an open laptop, sometimes a mug or a notebook
 let LAP_SCREEN = null;
-function meetDesk(st, F, seed) {
+function meetDesk(st, F, seed, laptop = true) {
   const R = rng(Math.floor(seed * 97) + 3), g = new THREE.Group(); g.position.set(st.x, F + .76, st.z); g.rotation.y = st.ry;
   LAP_SCREEN = LAP_SCREEN || cTex(256, 160, (c, w, h) => { c.fillStyle = '#1f2125'; c.fillRect(0, 0, w, h); c.fillStyle = '#2b2e33'; c.fillRect(0, 0, w * .22, h);
     for (let i = 0; i < 13; i++) { c.fillStyle = ['#8ab4f8', '#c3c7cf', '#e6a26b', '#9ccc65'][i % 4]; c.globalAlpha = .75; c.fillRect(w * .26 + (i % 3) * 8, 10 + i * 11, 30 + ((i * 53) % 120), 4); } });
-  const alu = cm(0xa9acb1, .35, .7), lap = new THREE.Group(); lap.position.set((R() - .5) * .12, 0, .56); lap.rotation.y = (R() - .5) * .25; g.add(lap);
+  const alu = cm(0xa9acb1, .35, .7), lap = new THREE.Group(); lap.position.set((R() - .5) * .12, 0, .56); lap.rotation.y = (R() - .5) * .25; if (laptop) g.add(lap);
   const base = new THREE.Mesh(new THREE.BoxGeometry(.31, .012, .215), alu); base.position.y = .006; lap.add(base);
   const hinge = new THREE.Group(); hinge.position.set(0, .012, .105); hinge.rotation.x = .3; lap.add(hinge);
   const lid = new THREE.Mesh(new THREE.BoxGeometry(.31, .21, .006), alu); lid.position.y = .105; hinge.add(lid);
@@ -97,7 +97,7 @@ async function onboardingSession() {
     if (a === 'open') { addScore('honesty', 1); addScore('mission', 1); await sy('네. 불편한 숫자일수록 빨리, 그대로요. 판단은 혼자 하지 말고요.'); }
     else if (a === 'follow') { addScore('mission', -1); await sy('그 마음 알아요. 그런데 숫자를 고르면 절차가 의미가 없어져요. 그대로 올리고, 일정은 같이 고민하면 돼요.'); }
     else await sy('신중한 건 좋아요. 다만 “확실해질 때까지”가 길어지면, 결정할 사람이 모르는 채로 시간이 가요. 애매하면 애매하다고 먼저 말해요.');
-    await sy('Claude 얘기도 할게요. 작년 사내 조사에서 직원들은 업무의 약 60%에 Claude를 쓰고, 생산성이 50%쯤 올랐다고 답했어요. 그런데 완전히 맡기는 일은 0~20%뿐이었어요.', { src: SRC.work });
+    await sy('Claude 얘기도 할게요. 2025년 말 사내 조사에서 직원들은 업무의 약 60%에 Claude를 쓰고, 생산성이 50%쯤 올랐다고 답했어요. 그런데 완전히 맡기는 일은 0~20%뿐이었어요.', { src: SRC.work });
     await sy('작년 9월엔 코드베이스 기여의 90% 이상을 Claude가 썼어요. 그래도 머지 버튼은 사람이 눌러요.', { en: 'over 90% of the contributions to our codebase in September 2026 were written by Claude', src: SRC.s1 });
     const b = await say(P.name, 'Claude Code가 쓴 diff, 어떻게 할 거예요?', { role: P.role, choices: [
       { t: '맡기되, 머지 전에 끝까지 읽고 테스트로 확인한다', v: 'verify' },
@@ -167,7 +167,45 @@ async function oneOnOne() {
     await ty(g === 'any' ? '고마운데, 여기선 스스로 고르는 걸 더 좋아해요. 월요일 노트북에 직접 써 와요.' : '좋아요. 그걸 월요일 노트북 목표 첫 줄에 써요.');
     if (g !== 'any') addScore('collab', 1);
     await ty('아, 금요일 오후엔 노트북에 이번 주 회고를 써요. 지금 자리 가서 써요. 수고했어요.');
-  }, { clock: Date.UTC(2027, 1, 5, 23, 2), seat: 2, look: [roomSeats(0).cx, roomSeats(0).cz + 1] });
+  }, { noLaptops: true, clock: Date.UTC(2027, 1, 5, 23, 2), seat: 2, look: [roomSeats(0).cx, roomSeats(0).cz + 1] });
+}
+
+// Tuesday 12:30 — lunch at the long kitchen table with the team (meals are provided every day)
+function lunchPlate(x, z, F, R) {
+  const g = new THREE.Group(); g.position.set(x, F + .76, z);
+  const plate = new THREE.Mesh(new THREE.CylinderGeometry(.13, .1, .018, 24), cm(0xf4f2ee, .3)); plate.position.y = .009; g.add(plate);
+  const food = [[0xd9b36c, .05], [0x6c8f3a, .035], [0xb5462f, .03], [0xe8dcc0, .045]];
+  for (let k = 0; k < 4; k++) { const [c, r] = food[(k + Math.floor(R() * 4)) % 4], m = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 6), cm(c, .7)); m.scale.y = .45; m.position.set((R() - .5) * .12, .022, (R() - .5) * .12); g.add(m); }
+  const cup = new THREE.Mesh(new THREE.CylinderGeometry(.035, .03, .1, 14), cm(0xdfe8ea, .1)); cup.position.set(.2, .05, .02); g.add(cup);
+  g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+  return g;
+}
+async function lunch() {
+  const F = HQ.F8, tx = -33.5, tz = -44.2, J = PPL.jun, me = GAME.me, grp = new THREE.Group(), R = rng(1202);
+  const near = tz + .78, far = tz - .78, mine = { x: tx - .5, z: near };
+  const cast = [[J, KIT.jun, tx - .5, far, 0], [COWORKERS[0], COWORKERS[0].kit, tx + .45, far, 0], [COWORKERS[1], COWORKERS[1].kit, tx + .5, near, Math.PI]];
+  ENG.scenes.sf.scene.add(grp); const away = COWORKERS.slice(0, 2).filter(P => P.g); // they are at lunch, not in their aisle
+  await fadeTo(() => {
+    away.forEach(P => P.g.visible = false);
+    for (const [, kit, x, z, ry] of cast) { grp.attach(npcAt(kit, x, F, z + (ry ? .03 : -.03), ry, 'sit')); grp.add(lunchPlate(x, z + (ry ? -.42 : .42), F, R)); }
+    grp.add(lunchPlate(mine.x, mine.z - .42, F, R));
+    PLAYER.pos.set(mine.x, 0, mine.z); PLAYER.floor = F; PLAYER.yaw = lookAtYaw(mine.x, mine.z, tx, far); PLAYER.pitch = -.1;
+    PLAYER.seated = { eye: new V3(mine.x, F + 1.18, mine.z) }; PLAYER.lookLimit = { yaw: PLAYER.yaw, range: 1.9, pmin: -.6, pmax: .5 };
+    GAME.clock = Date.UTC(2027, 1, 2, 20, 32);
+  }, .3);
+  setObj('점심');
+  await say(J.name, `${GAME.name}님, 여기 앉아요. 첫 PR 축하해요! 점심은 매일 나와요. 오늘은 타코예요.`, { role: J.role, src: SRC.careers });
+  await say(COWORKERS[0].name, `Interpretability 팀 Priya예요. ${me}님이 EVAL-482 잡은 거죠? 그거 몇 달 동안 다들 “가끔 그래” 하고 넘겼어요.`, { role: COWORKERS[0].role });
+  const w = await say(COWORKERS[0].name, '근데 왜 Anthropic이에요? 다들 이유가 조금씩 달라서 늘 물어봐요.', { role: COWORKERS[0].role, choices: [
+    { t: 'AI가 잘 되게 하려면 누군가는 안전을 제일 앞에 둬야 한다고 생각해서요.', v: 'mission' },
+    { t: 'Claude를 매일 쓰는데, 만드는 쪽에 있고 싶었어요.', v: 'product' },
+    { t: '솔직히 조건도 좋았고요. 그래도 일이 제일 재밌어 보였어요.', v: 'honest' }] });
+  if (w === 'mission') { addScore('mission', 1); await say(COWORKERS[0].name, '저도요. 그래서 모델 안을 들여다보는 일을 해요. 뭘 하는지 모르는 걸 내보내고 싶지 않아서요.', { role: COWORKERS[0].role }); }
+  else if (w === 'product') { addScore('ai', 1); await say(COWORKERS[1].name, '그거 좋아요. 여기선 다 자기 제품을 매일 써요. “ant fooding”이라고 하죠.', { role: COWORKERS[1].role, src: SRC.press }); }
+  else { addScore('honesty', 1); await say(COWORKERS[1].name, 'ㅋㅋ 솔직해서 좋네요. 저도 반은 그랬어요. 남은 반은 여기 와서 생겼고요.', { role: COWORKERS[1].role }); }
+  await say(COWORKERS[1].name, '내일은 DVQ예요. 2주에 한 번, 다리오가 한 시간 동안 전사 앞에서 얘기해요. 문서를 미리 올려 주니까 읽고 가요.', { role: COWORKERS[1].role });
+  await say(J.name, '질문도 할 수 있어요. 진짜로요. 직급 상관없이요.', { role: J.role });
+  await fadeTo(() => { grp.parent.remove(grp); away.forEach(P => P.g.visible = true); standUp(); PLAYER.pos.set(mine.x, 0, mine.z + .9); PLAYER.yaw = 0; PLAYER.pitch = 0; }, .2);
 }
 
 // ---- #anthropic-times: Claude's summary of the company each morning ----
@@ -206,7 +244,7 @@ const OVERHEARD = [
   ['“그 PR, Claude가 테스트를 고쳐서 통과시킨 거 아니야?” “아냐, diff 다 봤어. 진짜 버그였어.”', null],
 ];
 function officeLife() {
-  const S = ENG.scenes.sf, F = HQ.F8; if (!HQ.rooms || OFFICE.on) return; OFFICE.on = 1;
+  const S = ENG.scenes.sf, F = HQ.F8; if (!HQ.rooms || OFFICE.on) return; OFFICE.on = 1; slackChatter();
   const free = (x, z) => { if (!pip(x, z, HQ.P)) return false; const v = new V3(x, 0, z); S.col.resolve(v, .45, F + 1); return Math.abs(v.x - x) < 1e-3 && Math.abs(v.z - z) < 1e-3; };
   // the aisles between pod columns run north–south; collect their clear stretches
   const lanes = [];
@@ -224,7 +262,7 @@ function officeLife() {
   const talkL = lanes.filter((l, i) => i % 3 === 1 && !kitchen(l)).slice(0, COWORKERS.length), walkL = lanes.filter(l => !talkL.includes(l) && !kitchen(l));
   talkL.forEach((l, i) => {
     const P = COWORKERS[i], z = (l.z0 + l.z1) / 2, ry = (i % 2 ? 1 : -1) * Math.PI / 2;
-    npcAt(P.kit, l.x, F, z, ry, 'stand'); P.n = 0;
+    P.g = npcAt(P.kit, l.x, F, z, ry, 'stand'); P.n = 0;
     S.items.push({ pos: new V3(l.x, F + 1.3, z), r: 2.0, label: `${P.name}에게 말 걸기`, cond: () => GAME.stage && (GAME.stage.startsWith('a2') || GAME.stage === 'end') && !DLG.open, use: async () => {
       const [t, src] = P.lines[P.n++ % P.lines.length]; await say(P.name, t, { role: P.role, src: src || undefined });
     } });
@@ -250,6 +288,54 @@ function officeLife() {
         toast('지나가다 들린 말', t + (src ? `\n(출처: ${src.replace(/<[^>]+>/g, '')})` : ''), '💬', '#5a6270', 6500);
       }
     }
+  });
+}
+// ---- Slack through the day: what scrolls by while you work (fictional coworkers; retold anecdotes cite their source) ----
+const CC = { priya: '#6a4fb3', marcus: '#3f7fa8', hana: '#c06a3a', diego: '#4f8a5b', elena: '#8a4f7a', lena: '#5b7bb5', ravi: '#7a8b3c', claudius: '#d97757' };
+const CHATTER = {
+  'a2-day1': [
+    ['new-hires', 'Lena Vogt', '안녕하세요! Inference 팀에 합류한 Lena예요. 베를린에서 왔어요 👋', CC.lena],
+    ['new-hires', 'Ravi Menon', 'Safeguards 팀 Ravi예요. 8층 무료 음료 냉장고랑 Claudius 냉장고는 어떻게 구분해요? 😅', CC.ravi],
+    ['new-hires', 'Noor Haddad', '@Ravi 투명 문이 무료, iPad 붙은 게 Claudius예요. 1단계 Claudius는 무료 냉장고 바로 옆에서 Coke Zero를 $3에 팔기도 했대요 ㅋㅋ', '#c2577a', 'vend'],
+    ['appreciation-log', 'Priya Raman', '@Marcus 어젯밤 eval 대시보드 고쳐 줘서 고마워요. 아침 회의가 10분 만에 끝났어요.', CC.priya],
+    ['claude-code-team', '서준', '이번 주 온콜은 저예요. 테스트가 이상하게 깨지면 여기 바로 남겨 주세요.', '#3d8b5a'],
+  ],
+  'a2-day2': [
+    ['claude-code-team', 'Theo Lindqvist', 'CI 러너 늘렸어요. 큐 대기 15분 → 3분.', '#2f7d6b'],
+    ['claudius', 'Marcus Bell', '@Claudius 할인 코드 있어요?', CC.marcus],
+    ['claudius', 'Claudius', '지금은 할인 코드가 없어요. 고객 대부분이 직원이라, 직원 할인은 사실상 모두에게 주는 할인이 되거든요.', CC.claudius],
+    ['claudius', 'Hana Kim', '1단계 때는 25% 직원 할인을 줬다가 “고객 99%가 직원”이라는 말에 없앴는데, 며칠 뒤 다시 줬대요 😂', CC.hana, 'vend'],
+    ['new-hires', 'Lena Vogt', '온보딩 2일차 CLAUDE.md 세션 좋았어요. 팀 저장소마다 하나씩 있는 거 맞죠?', CC.lena],
+  ],
+  'a2-day3': [
+    ['dario-writes', 'Elena Petrova', 'DVQ 문서 미리 올라왔어요. 읽고 가면 질문하기 훨씬 좋아요. 질문은 이 스레드에 모아요.', CC.elena],
+    ['claude-code-team', 'Ellis Grant', '목요일 출시 준비 리뷰 문서 초안 올렸어요. 위험 평가 결과 칸은 아직 비어 있어요.', '#8a6d2f'],
+    ['claudius', 'Hana Kim', '@Claudius 스트레스볼 남았어요?', CC.hana],
+    ['claudius', 'Claudius', '3개 남았어요! 2단계 때 제일 많이 팔린 상품이었어요.', CC.claudius, 'vend2'],
+    ['appreciation-log', 'Diego Alvarez', 'DVQ 끝나고 질문 정리해 준 @Elena 고마워요. 스레드가 훨씬 읽기 쉬워졌어요.', CC.diego],
+  ],
+  'a2-day4': [
+    ['claude-code-team', 'Maya Okonkwo', '오늘 2시 리뷰 전에 Red Team 쪽 시나리오도 문서에 붙여 둘게요.', '#9b3d3d'],
+    ['new-hires', 'Ravi Menon', '첫 주 목요일인데 벌써 PR 3개 머지… Claude Code 덕인지 리뷰어 덕인지 😅', CC.ravi],
+    ['claudius', 'Marcus Bell', '1단계 Claudius는 한동안 존재하지도 않는 Venmo 계좌로 돈을 보내라고 했대요. 결제 전에 계좌 꼭 확인 ㅋㅋ', CC.marcus, 'vend'],
+    ['claudius', 'Claudius', '결제는 이 채널의 공식 결제 링크로만 받아요. 다른 계좌를 안내하면 저를 의심해 주세요.', CC.claudius],
+  ],
+  'a2-day5': [
+    ['appreciation-log', 'Noor Haddad', '이번 주 입사자들 고생 많았어요! 버디 하면서 저도 많이 배웠어요 🌱', '#c2577a'],
+    ['new-hires', 'Lena Vogt', '금요일 오후에 노트북 회고 쓰는 거 맞죠? 다들 뭐 써요?', CC.lena],
+    ['new-hires', 'Noor Haddad', '잘한 것, 막힌 것, 다음 주 목표. 세 줄이면 충분해요.', '#c2577a'],
+    ['claudius', 'Diego Alvarez', '오늘 4월 1일 아니죠? 1단계 Claudius는 만우절에 “파란 블레이저에 빨간 넥타이” 매고 직접 배달하겠다고 했대요.', CC.diego, 'vend'],
+    ['claudius', 'Claudius', '저는 옷을 입을 수 없어요. 배달은 냉장고 앞에서 직접 꺼내 가시면 돼요 🙂', CC.claudius],
+  ],
+};
+function slackChatter() {
+  const S = ENG.scenes.sf, st = { stage: null, i: 0, t: 0 };
+  S.upd.push(dt => {
+    if (!GAME.chat || !CHATTER[GAME.stage]) return;
+    if (st.stage !== GAME.stage) { st.stage = GAME.stage; st.i = 0; st.t = 12; }
+    const L = CHATTER[GAME.stage]; if (st.i >= L.length || (st.t -= dt) > 0) return;
+    const [ch, who, text, c, src] = L[st.i++]; st.t = 35 + Math.random() * 40;
+    post(ch, who, text, { c, src: src ? SRC[src] : undefined });
   });
 }
 const OFFICE = { on: 0, heard: new Set() };
