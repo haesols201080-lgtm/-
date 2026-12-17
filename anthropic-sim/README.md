@@ -39,6 +39,16 @@ three.js는 CDN(jsdelivr)의 importmap으로 불러옵니다. 인터넷 연결�
 | `?top=cx,cz,size` | 위에서 내려다본 직교 시점(위성 사진 비교용) |
 | `?q=low\|mid\|high` | 그래픽 품질 |
 
+## 자동 테스트
+
+Playwright와 Chromium이 필요합니다. 소프트웨어 WebGL이라 느립니다.
+
+```sh
+python3 -m http.server 8765 &
+node tools/smoke.cjs     # 타이틀, 출처 패널, 1막(지원부터 오퍼까지)
+node tools/act2.cjs      # 2막 첫 주(월~금)를 자동으로 끝까지 진행. 대사 선택지 번호를 두 번째 인자로 줄 수 있다
+```
+
 ## 사실과 허구
 
 - **다리오 아모데이의 대사**는 모두 공개된 인터뷰, 글, 발언의 원문을 인용하고 번역을 붙였습니다. 대사마다 출처가 화면에 나옵니다. 지어낸 말은 없습니다.

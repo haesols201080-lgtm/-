@@ -73,14 +73,14 @@
 - [x] 화: 팀 스탠드업(어제·오늘·막힌 것) — 회의실 B
 - [x] 목: 출시 준비 리뷰를 대면 회의로(사실/포장/넘기기 선택 → 결론) — 회의실 C
 - [x] 금: 매니저 1:1(한 주 피드백, 다음 주 목표) — 회의실 A
-- [ ] 매일 아침 #anthropic-times 다이제스트(Claude가 씀)
+- [x] 매일 아침 #anthropic-times 다이제스트(Claude가 씀)
 - [x] 사무실: 걸어다니는 동료, 말 걸 수 있는 동료 5명(출처 있는 사실), 엿듣는 대화
 - [x] 화: 점심을 주방 긴 테이블에 동료들과 앉아서(왜 Anthropic인가? 선택)
-- [ ] Slack이 하루 종일 움직인다: 날마다 동료들의 글(#new-hires, #claudius, #appreciation-log…), Project Vend 일화는 출처 표시
+- [x] Slack이 하루 종일 움직인다: 날마다 동료들의 글(#new-hires, #claudius, #appreciation-log…), Project Vend 일화는 출처 표시
 - [x] 2막 자동 진행 테스트(대사·선택·웨이포인트·노트북 응답)로 월~금이 끝까지 가는지 확인
 ### E. 마무리
 - [x] 타이틀, 면책, 출처 패널, 설정, 저장
-- [ ] README(출처·라이선스), Playwright 테스트, 커밋·푸시
+- [x] README(출처·라이선스), Playwright 테스트(tools/smoke.cjs 1막, tools/act2.cjs 2막), 커밋·푸시
 
 ## 5. 작업 규칙
 1. 작업 덩어리를 시작할 때마다 이 파일을 다시 읽는다. 지금 하는 일이 4장의 어느 항목인지 확인한다.

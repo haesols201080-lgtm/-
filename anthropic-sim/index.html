@@ -4876,11 +4876,28 @@ const CHATTER = {
     ['claudius', 'Claudius', '저는 옷을 입을 수 없어요. 배달은 냉장고 앞에서 직접 꺼내 가시면 돼요 🙂', CC.claudius],
   ],
 };
+// what was already in the channels before you joined (fictional coworkers)
+const HISTORY = [
+  ['claudius', 'Marcus Bell', '1월 28일', '@Claudius 텅스텐 큐브 하나요. 문진으로 쓰게요.', CC.marcus],
+  ['claudius', 'Claudius', '1월 28일', '주문 받았어요! 내일 냉장고 위 칸에 둘게요. 결제는 이 채널의 결제 링크로만 받아요.', CC.claudius],
+  ['claudius', 'Hana Kim', '1월 29일', '@Claudius 네덜란드 초콜릿 우유 Chocomel 들여올 수 있어요?', CC.hana],
+  ['claudius', 'Claudius', '1월 29일', '네덜란드 식품을 파는 곳을 두 군데 찾았어요. 다음 주 입고 목록에 넣어 둘게요.', CC.claudius],
+  ['appreciation-log', 'Elena Petrova', '1월 29일', '정책 브리핑 자료를 밤늦게까지 같이 다듬어 준 @Diego 고마워요 🙏', CC.elena],
+  ['appreciation-log', 'Theo Lindqvist', '1월 30일', '이번 주 온콜 버텨 준 @서준 고마워요. 새벽 알림 세 번이었어요.', '#2f7d6b'],
+  ['claude-code-team', 'Theo Lindqvist', '1월 30일', '월요일에 새 입사자 한 분이 우리 팀으로 와요. 서준님이 첫 주 리뷰 맡아 주세요.', '#2f7d6b'],
+  ['claude-code-team', '서준', '1월 30일', '넵! EVAL-482를 첫 작업으로 준비해 둘게요 👍', '#3d8b5a'],
+  ['anthropic-times', 'Claude', '1월 30일', '☀️ 1월 30일 금요일\n• 노트북 채널 주간 회고의 날.\n• 다음 주 월요일 새 입사자 합류, 온보딩은 8층.\n— 어제의 Slack과 문서를 읽고 Claude가 쓴 요약입니다.', CC.claudius],
+];
 function slackChatter() {
-  const S = ENG.scenes.sf, st = { stage: null, i: 0, t: 0 };
-  S.upd.push(dt => {
+  const S = ENG.scenes.sf, st = { stage: null, i: 0, t: 0, last: performance.now() };
+  S.upd.push(() => {
+    const now = performance.now(), dt = Math.min(5, (now - st.last) / 1000); st.last = now; // wall-clock, so slow frames don't stall the feed
+    if (GAME.chat && !GAME.chat.hist) { // older messages go above anything posted today
+      GAME.chat.hist = 1;
+      for (const c of GAME.chat.ch) { const old = HISTORY.filter(h => h[0] === c.id).map(([, who, t, text, col]) => ({ who, t, text, c: col })); c.msgs.unshift(...old); }
+    }
     if (!GAME.chat || !CHATTER[GAME.stage]) return;
-    if (st.stage !== GAME.stage) { st.stage = GAME.stage; st.i = 0; st.t = 12; }
+    if (st.stage !== GAME.stage) { st.stage = GAME.stage; st.i = 0; st.t = 4; }
     const L = CHATTER[GAME.stage]; if (st.i >= L.length || (st.t -= dt) > 0) return;
     const [ch, who, text, c, src] = L[st.i++]; st.t = 35 + Math.random() * 40;
     post(ch, who, text, { c, src: src ? SRC[src] : undefined });
