@@ -1,6 +1,7 @@
 // ===================== streets: raised sidewalks, asphalt, curbs, gutters, lane markings, crosswalks =====================
 // Ground plan comes from tools/ground.mjs (union of OSM streets with curbs placed from the mapped sidewalks).
 const SWY = .15; // curb height: sidewalks are 15 cm above the roadway
+const PAINT = { cov: new Set(typeof SFL !== 'undefined' ? SFL.cov : []) };
 function shapeFromPoly(p) {
   const toV = a => { const v = []; for (let i = 0; i < a.length; i += 2) v.push(new THREE.Vector2(a[i], -a[i + 1])); return v; };
   const s = new THREE.Shape(toV(p.o)); for (const h of p.h) s.holes.push(new THREE.Path(toV(h))); return s;
@@ -131,7 +132,8 @@ function buildStreets(S) {
     if (r.br || !['primary', 'secondary', 'tertiary', 'residential', 'unclassified'].includes(r.k) || r.pts.length < 2) continue;
     const sec = roadSection(r); r.sec = sec;
     const ss = samplePoly(r.pts, .5);
-    if (['primary', 'secondary', 'tertiary'].includes(r.k)) {
+    const meas = PAINT.cov.has(r.i); // lane paint of this street was measured on the 2025 aerial photo
+    if (!meas && ['primary', 'secondary', 'tertiary'].includes(r.k)) {
       // lane separators (same direction): 3 m dash, 9 m gap — solid near intersections
       for (let k = 1; k < sec.lanes.length; k++) { const A = sec.lanes[k - 1], B = sec.lanes[k]; if (A.dir !== B.dir) continue; run(mW, r, ss, A.o1, .1, [3, 12]); }
       if (sec.center != null) { run(mY, r, ss, sec.center - .11, .1, null); run(mY, r, ss, sec.center + .11, .1, null); }
@@ -140,14 +142,15 @@ function buildStreets(S) {
     }
     // bikeways: edge line, buffer hatching, green conflict zones near intersections, bike symbols
     for (const b of sec.bike) {
-      const inner = b.s > 0 ? b.o0 : b.o1; run(mW, r, ss, inner, .12, null);
+      const inner = b.s > 0 ? b.o0 : b.o1; if (!meas) run(mW, r, ss, inner, .12, null);
       const dir = r.ow || b.s;
       let gp = []; const fl = () => { if (gp.length > 1) ribbon(mG, gp, Math.abs(b.o1 - b.o0) - .15, MY - .001, 4); gp = []; };
       const ng = typeof SFN !== 'undefined' && SFN.green[r.i], allG = ng && ng[b.s > 0 ? 1 : 0] > .35; // green along the whole block where the aerial photo shows it
-      for (const s of ss) { const o = (b.o0 + b.o1) / 2, x = s.x - s.tz * o, z = s.z + s.tx * o; if ((allG || nearX(s, r, 14)) && !insideOtherRoad(x, z, r, -1, true) && onRoad(x, z)) gp.push([x, z]); else fl(); } fl();
+      if (!meas) { for (const s of ss) { const o = (b.o0 + b.o1) / 2, x = s.x - s.tz * o, z = s.z + s.tx * o; if ((allG || nearX(s, r, 14)) && !insideOtherRoad(x, z, r, -1, true) && onRoad(x, z)) gp.push([x, z]); else fl(); } fl(); }
       for (const s of samplePoly(r.pts, 45)) { if (nearX(s, r, 16)) continue; const o = (b.o0 + b.o1) / 2; dec.bike.push({ x: s.x - s.tz * o, z: s.z + s.tx * o, yaw: Math.atan2(s.tx * dir, s.tz * dir) }); }
     }
     for (const bf of sec.buffers) {
+      if (meas) continue;
       run(mW, r, ss, bf.s > 0 ? bf.o0 : bf.o1, .1, null);
       for (const s of samplePoly(r.pts, 3)) { if (nearX(s, r, 4)) continue; const o = (bf.o0 + bf.o1) / 2, x = s.x - s.tz * o, z = s.z + s.tx * o; if (!onRoad(x, z)) continue; const a = Math.PI / 4; const dx = Math.cos(a) * s.tx - Math.sin(a) * (-s.tz), dz = Math.cos(a) * s.tz - Math.sin(a) * s.tx; ribbon(mW, [[x - dx * .55, z - dz * .55], [x + dx * .55, z + dz * .55]], .1, MY, 1); }
     }
@@ -162,7 +165,54 @@ function buildStreets(S) {
       }
     }
   }
-  // crosswalks (continental bars, clipped to the roadway) and stop bars on the approach side
+  // ---- paint measured on the NOAA 2025 aerial photo (tools/ortho-lanes.py, tools/ortho-crossings.py) ----
+  const subPoly = (P, d0, d1) => { // the part of polyline P between distances d0 and d1
+    const out = []; let acc = 0;
+    for (let i = 0; i < P.length - 1; i++) {
+      const a = P[i], b = P[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 1e-6) continue;
+      const t0 = clamp((d0 - acc) / L, 0, 1), t1 = clamp((d1 - acc) / L, 0, 1);
+      if (t1 > t0) { const A = [a[0] + (b[0] - a[0]) * t0, a[1] + (b[1] - a[1]) * t0], B = [a[0] + (b[0] - a[0]) * t1, a[1] + (b[1] - a[1]) * t1]; if (!out.length) out.push(A); out.push(B); }
+      acc += L; if (acc >= d1) break;
+    }
+    return out;
+  };
+  const clipRoad = (gb, P, w) => { // paint only where there is roadway under it
+    let cur = []; const fl = () => { if (cur.length > 1) ribbon(gb, cur, w, MY, 4); cur = []; };
+    for (let i = 0; i < P.length - 1; i++) {
+      const a = P[i], b = P[i + 1], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / .5));
+      for (let k = (i ? 1 : 0); k <= n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, z = a[1] + (b[1] - a[1]) * k / n; if (onRoad(x, z)) cur.push([x, z]); else fl(); }
+    }
+    fl();
+  };
+  if (typeof SFL !== 'undefined') {
+    for (const L of SFL.lines) {
+      const gb = L.c === 'y' ? mY : mW;
+      const parts = L.dashes ? L.dashes.map(([d0, d1]) => subPoly(L.p, d0, d1)) : [L.p];
+      for (const P of parts) {
+        if (P.length < 2) continue;
+        if (L.c === 'y') { ribbon(mY, P, .1, MY, 4, -.1); ribbon(mY, P, .1, MY, 4, .1); } else clipRoad(gb, P, .11);
+      }
+    }
+    for (const B of SFL.bands) clipRoad(B.c === 'g' ? mG : mR, B.p, Math.max(.5, B.o1 - B.o0 - .1));
+  }
+  if (typeof SFX !== 'undefined') {
+    for (const c of SFX) {
+      const [cx, cz] = c.c, [ux, uz] = c.u, wx = -uz, wz = ux, [w0, w1] = c.w; let [u0, u1] = c.b;
+      const at = (w, u) => [cx + wx * w + ux * u, cz + wz * w + uz * u];
+      // bars: square to the street, all the same length, on the measured spacing and phase
+      let k = Math.ceil((w0 + .25 + c.bw / 2 - c.ph) / c.per);
+      for (; ; k++) {
+        const wc = c.ph + k * c.per; if (wc + c.bw / 2 > w1 - .25) break;
+        let a0 = u0, a1 = u1; // pull bar ends off a bulb-out or a corner
+        while (a1 - a0 > 1.5 && !(onRoad(...at(wc - c.bw / 2, a0)) && onRoad(...at(wc + c.bw / 2, a0)))) a0 += .1;
+        while (a1 - a0 > 1.5 && !(onRoad(...at(wc - c.bw / 2, a1)) && onRoad(...at(wc + c.bw / 2, a1)))) a1 -= .1;
+        if (a1 - a0 < 1.5) continue;
+        const A = at(wc - c.bw / 2, a0), B = at(wc + c.bw / 2, a0), C = at(wc + c.bw / 2, a1), D = at(wc - c.bw / 2, a1);
+        quadOut(mW, [A[0], MY, A[1]], [B[0], MY, B[1]], [C[0], MY, C[1]], [D[0], MY, D[1]], [0, 1, 0], [0, 0], [1, 0], [1, 1], [0, 1]);
+      }
+      for (const su of c.stop || []) clipRoad(mW, [at(w0 + .2, su), at(w1 - .2, su)], .3);
+    }
+  } else {
   for (const c of SF.crossings) {
     const pts = flatPts(c);
     for (let i = 0; i < pts.length - 1; i++) {
@@ -192,6 +242,7 @@ function buildStreets(S) {
         for (const Ln of sec.lanes) if (Ln.dir === dir && !Ln.bus) { const o = (Ln.o0 + Ln.o1) / 2, ax = sx - ux * dir * 9 + (-uz) * o, az = sz - uz * dir * 9 + ux * o; if (onRoad(ax, az) && !insideOtherRoad(ax, az, r, 0, true)) dec.arrow.push({ x: ax, z: az, yaw: Math.atan2(ux * dir, uz * dir) }); }
       }
     }
+  }
   }
   const paintW = std({ color: 0xdedbd2, roughness: .75, poly: 2 }), paintY = std({ color: 0xc99a2e, roughness: .75, poly: 2 });
   add(mW.geo(), paintW); add(mY.geo(), paintY);
