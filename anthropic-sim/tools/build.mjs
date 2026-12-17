@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
-const order = ['sf-data.js', 'sf-ground.js', 'sf-roof.js', 'sf-naip.js','sf-lanes.js','sf-xwalks.js', '10-engine.js', '15-ground.js', '16-facade.js', '20-city.js', '21-streets.js', '22-buildings.js', '24-people.js', '25-cars.js', '26-trees.js', '27-furniture.js', '30-interiors.js', '40-ui.js', '50-story.js', '60-main.js'];
+const order = ['sf-data.js', 'sf-ground.js', 'sf-roof.js', 'sf-naip.js','sf-lanes.js','sf-xwalks.js', '10-engine.js', '15-ground.js', '16-facade.js', '20-city.js', '21-streets.js', '22-buildings.js', '24-people.js', '25-cars.js', '26-trees.js', '27-furniture.js', '30-interiors.js', '32-seoul.js', '40-ui.js', '50-story.js', '60-main.js'];
 let code = '';
 for (const f of order) {
   const p = path.join(root, 'src', f);

@@ -426,7 +426,7 @@ function hqRuntime(S) {
     S.items.push({ pos: new V3(-41.1, HQ.F8 + 1.2, z), r: 2.2, label: '엘리베이터 · 로비', cond: () => PLAYER.floor > HQ.F8 - 2, use: () => ride(1) });
   }
   S.items.push({ pos: HQ.placard.clone(), r: 2.2, label: '안내문 읽기', cond: () => PLAYER.floor < 2, use: () => toast('출구 안내문', '“건물을 나가기 전에 사원증을 빼거나 가려 주세요.” 밖에서는 회사 사원증을 드러내지 않는 것이 이 회사의 규칙이다.', 'i') });
-  S.items.push({ pos: HQ.claudius.clone(), r: 2.0, label: '사무실 매점 냉장고 (Claudius)', cond: () => PLAYER.floor > HQ.F8 - 2, use: () => toast('Claudius', '냉장고 위 아이패드: “안녕하세요! Slack으로 주문하시면 다음 입고 때 채워 둘게요. 오늘의 인기 품목: 텅스텐 큐브.” Anthropic의 실험 Project Vend에서 Claude가 운영한 사무실 매점이다.', 'C') });
+  S.items.push({ pos: HQ.claudius.clone(), r: 2.0, label: '사무실 매점 냉장고 (Claudius)', cond: () => PLAYER.floor > HQ.F8 - 2, use: () => HQ.onClaudius ? HQ.onClaudius() : toast('Claudius', '냉장고 위 아이패드: “안녕하세요! Slack으로 주문하시면 다음 입고 때 채워 둘게요. 오늘의 인기 품목: 텅스텐 큐브.” Anthropic의 실험 Project Vend에서 Claude가 운영한 사무실 매점이다.', 'C') });
   const d = HQ.myDesk;
   S.items.push({ pos: new V3(d.x, HQ.F8 + .8, d.z), r: 2.0, label: '내 자리', cond: () => PLAYER.floor > HQ.F8 - 2, use: () => { if (HQ.onDesk) HQ.onDesk(); else toast('내 자리', '새 노트북과 환영 카드가 놓여 있다. 카드: “Welcome! 첫 주 일정은 Slack #new-hires 채널을 보세요.”', '✓'); } });
 }

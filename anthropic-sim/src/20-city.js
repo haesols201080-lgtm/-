@@ -206,6 +206,8 @@ function buildSF(progress) {
   let csm = null;
   if (!CITY.noCSM) {
     csm = new CSM({ camera: ENG.camera, parent: sc, cascades: ENG.Q.shadow >= 4096 ? 4 : 3, maxFar: 900, mode: 'practical', shadowMapSize: Math.min(ENG.Q.shadow, 2048), shadowBias: -.00025, lightDirection: new V3(0, -1, 0), lightIntensity: 3, lightNear: 1, lightFar: 3000, lightMargin: 400 });
+    // three r170's CSM chunk (injected globally) calls getPointShadow without the shadowIntensity argument; any scene with a shadowed point light then fails to compile
+    THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replace('pointLightShadow.shadowMapSize, pointLightShadow.shadowBias', 'pointLightShadow.shadowMapSize, pointLightShadow.shadowIntensity, pointLightShadow.shadowBias');
     csm.fade = true;
     for (const l of csm.lights) { l.shadow.normalBias = .05; l.color.setHex(0xfff1dc); }
     S.csm = csm;
