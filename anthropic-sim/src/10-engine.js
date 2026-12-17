@@ -384,9 +384,9 @@ function initRenderer() {
   addEventListener('resize', resize);
 }
 function qualityPreset() {
-  let q = ENG.quality;
+  let q = new URLSearchParams(location.search).get('q') || ENG.quality;
   if (q === 'auto') q = (/Mobi|Android|iPhone|iPad/.test(navigator.userAgent)) ? 'low' : 'mid';
-  return { low: { pr: 1, shadow: 1024, ao: false, bloom: false }, mid: { pr: Math.min(devicePixelRatio, 1.5), shadow: 2048, ao: false, bloom: true }, high: { pr: Math.min(devicePixelRatio, 2), shadow: 4096, ao: true, bloom: true } }[q];
+  return { low: { pr: 1, shadow: 1024, ao: false, bloom: false }, mid: { pr: Math.min(devicePixelRatio, 1.5), shadow: 2048, ao: true, aoS: 8, bloom: true }, high: { pr: Math.min(devicePixelRatio, 2), shadow: 4096, ao: true, bloom: true } }[q];
 }
 // GTAO reconstructs view positions from a perspective depth buffer; with a logarithmic depth buffer convert first
 function logDepthAO(ao) {
@@ -406,7 +406,7 @@ function buildComposer() {
   const sc = ENG.active ? ENG.active.scene : new THREE.Scene();
   const c = new EffectComposer(r); c.setPixelRatio(Q.pr); c.setSize(innerWidth, innerHeight);
   ENG.renderPass = new RenderPass(sc, ENG.camera); c.addPass(ENG.renderPass);
-  if (Q.ao) { const ao = new GTAOPass(sc, ENG.camera, innerWidth, innerHeight); ao.output = GTAOPass.OUTPUT.Default; ao.blendIntensity = .85; ao.updateGtaoMaterial({ radius: .6, distanceExponent: 1.5, thickness: 1.2, scale: 1.1, samples: 12 }); ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 }); logDepthAO(ao); c.addPass(ao); ENG.aoPass = ao; } else ENG.aoPass = null;
+  if (Q.ao) { const ao = new GTAOPass(sc, ENG.camera, innerWidth, innerHeight); ao.output = GTAOPass.OUTPUT.Default; ao.blendIntensity = .85; ao.updateGtaoMaterial({ radius: .6, distanceExponent: 1.5, thickness: 1.2, scale: 1.1, samples: Q.aoS || 12 }); ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: Q.aoS || 12 }); logDepthAO(ao); c.addPass(ao); ENG.aoPass = ao; } else ENG.aoPass = null;
   if (Q.bloom) { const b = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .22, .5, .92); c.addPass(b); ENG.bloomPass = b; } else ENG.bloomPass = null;
   c.addPass(new OutputPass());
   // camera-like grade in display space: daylight white balance, gentle S-curve, slightly muted saturation, lens vignette, sensor grain

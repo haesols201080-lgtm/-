@@ -46,14 +46,17 @@ float gRoughAdd = 0.;
 #ifdef G_SIDEWALK
 { // scored concrete slabs (aligned with the SoMa street grid), slab tone, joints, gum spots, stains
   vec2 sp = vGW.xz / uJoint; vec2 cell = floor(sp); vec2 fr = fract(sp); float cr = gHash(cell + 3.1);
-  gAlb *= .92 + .13 * cr; if (cr > .94) gAlb *= 1.07; if (cr < .05) gAlb *= .9;
+  gAlb *= .86 + .2 * cr; if (cr > .93) gAlb *= 1.16; if (cr < .06) gAlb *= .82;   // slabs poured at different times
   vec2 ed = min(fr, 1. - fr) * uJoint; float dj = min(ed.x, ed.y); float aa = fwidth(dj) + 1e-4;
   float j = 1. - smoothstep(.006 - aa, .006 + aa, dj); j *= clamp(1. - aa * 12., 0., 1.);
-  gAlb *= 1. - .45 * j; gRoughAdd += .1 * j;
-  vec2 gp = vGW.xz * 1.7; vec2 gc = floor(gp); float gr = gHash(gc + 7.7);
-  if (gr > .8) { vec2 o = vec2(gHash(gc + 1.3), gHash(gc + 2.9)) * .6 + .2; float d = length(fract(gp) - o) / 1.7; float r = .012 + .02 * gHash(gc + 9.1);
+  gAlb *= 1. - .6 * j; gRoughAdd += .1 * j;
+  { float jd = min(ed.x, ed.y); gAlb *= mix(.9, 1., smoothstep(0., .09, jd)); }   // grime collects along the joints
+  vec2 gp = vGW.xz * 2.6; vec2 gc = floor(gp); float gr = gHash(gc + 7.7);
+  if (gr > .62) { vec2 o = vec2(gHash(gc + 1.3), gHash(gc + 2.9)) * .6 + .2; float d = length(fract(gp) - o) / 1.7; float r = .012 + .02 * gHash(gc + 9.1);
     float a2 = fwidth(d) + 1e-4; gAlb *= mix(.45 + .3 * gHash(gc + 4.4), 1., smoothstep(r - a2, r + a2, d)); }
-  float st = gFbm(vGW.xz * .35 + 11.); gAlb *= mix(.86, 1., smoothstep(.25, .6, st));
+  float st = gFbm(vGW.xz * .35 + 11.); gAlb *= mix(.72, 1., smoothstep(.22, .6, st));          // broad grime / old spills
+  float spl = gFbm(vGW.xz * 1.9 + 31.); gAlb *= mix(1., .7, smoothstep(.66, .78, spl));            // drink / coffee stains
+  float wet = gFbm(vGW.xz * .12 + 2.); gAlb *= mix(1., .86, smoothstep(.55, .75, wet)); gRoughAdd -= .25 * smoothstep(.62, .8, wet); // damp patches (hosed doorways)
 }
 #endif
 #ifdef G_ASPHALT
@@ -62,7 +65,31 @@ float gRoughAdd = 0.;
   if (h > .72) { vec2 c0 = (cell + vec2(gHash(cell + 2.1), gHash(cell + 3.3)) * .5 + .2) * cs; vec2 hs = vec2(.6 + 2.6 * gHash(cell + 4.1), .5 + 1.4 * gHash(cell + 5.9));
     if (gHash(cell + 6.6) > .5) hs = hs.yx; vec2 q = abs(vGW.xz - c0) - hs; float dq = max(q.x, q.y); float aa = fwidth(dq) + 1e-4;
     float m = 1. - smoothstep(-aa, aa, dq); gAlb *= mix(1., h > .9 ? 1.12 : .74, m); gRoughAdd -= .12 * m; }
-  float oil = gFbm(vGW.xz * .9 + 3.); gAlb *= mix(1., .85, smoothstep(.62, .8, oil));
+  float oil = gFbm(vGW.xz * .9 + 3.); gAlb *= mix(1., .78, smoothstep(.58, .8, oil));
+  // crack sealant: wobbly cell edges, 3-6 cm wide, darker and glossier than the asphalt; only where the road is old
+  vec2 cp = vGW.xz / 3.4 + vec2(gNoise(vGW.xz * .7), gNoise(vGW.xz * .7 + 9.)) * .55;
+  vec2 ci = floor(cp), cf = fract(cp); float f1 = 9., f2 = 9.;
+  for (int yy = -1; yy <= 1; yy++) for (int xx = -1; xx <= 1; xx++) { vec2 g = vec2(float(xx), float(yy)); vec2 o = vec2(gHash(ci + g), gHash(ci + g + 7.3));
+    float d = length(g + o - cf); if (d < f1) { f2 = f1; f1 = d; } else if (d < f2) f2 = d; }
+  float edge = (f2 - f1) * 3.4; float old = smoothstep(.45, .7, gFbm(vGW.xz * .05 + 1.3)) * step(.35, gHash(ci + 3.));
+  float aw = fwidth(edge) + 1e-4; float crack = (1. - smoothstep(.025 - aw, .05 + aw, edge)) * old;
+  gAlb *= mix(1., .38, crack); gRoughAdd -= .35 * crack;
+  float tc = gFbm(vGW.xz * vec2(4.5, 4.5) + 17.); gAlb *= mix(1., 1.1, smoothstep(.6, .85, tc) * .6);  // raveled, lighter aggregate
+}
+#endif
+#ifdef G_PAINT
+{ // thermoplastic / paint on asphalt: the aggregate shows through, wheel paths wear it away, road dirt greys it.
+  // per-block age: some blocks were repainted recently, others are years old
+  vec2 blk = floor(vGW.xz / 26.); float age = gHash(blk + 5.5);
+  float big = gFbm(vGW.xz * .55 + 9.1), fine = gFbm(vGW.xz * 7.3 + 2.2), grit = gHash(floor(vGW.xz * 38.));
+  float wear = big * .62 + fine * .38;
+  float thr = mix(.66, .42, age);               // higher age → more paint gone
+  if (wear > thr + .06 || (wear > thr - .04 && grit > .55)) discard;
+  float dirt = gFbm(vGW.xz * 1.7 + 4.4);
+  gAlb *= mix(1., .55, smoothstep(.3, .8, dirt) * (.5 + .5 * age));
+  float tyre = gFbm(vGW.xz * vec2(.9, 3.1) + 7.) * gFbm(vGW.xz * vec2(3.1, .9) + 3.); gAlb *= mix(1., .7, smoothstep(.3, .5, tyre)); // rubber smears
+  gAlb *= mix(1., .8, smoothstep(thr - .2, thr, wear));   // thinning paint goes grey before it disappears
+  gRoughAdd += .1 * age;
 }
 #endif
 #ifdef G_ROOF
@@ -98,6 +125,7 @@ const GROUND_KINDS = {
   plaza: { id: 'large_grey_tiles', det: 'concrete_floor_worn_001', scale: 3, dscale: 3, damt: .25, dns: .3, tint: [.36, .35, .33], contrast: .5, macro: 18, mamt: .06, rough: 1, ns: .8 },
   grass: { id: 'leafy_grass', scale: 2.2, tint: [.075, .11, .045], contrast: 1, macro: 9, mamt: .22, rough: 1, ns: 1 },
   dirt: { id: 'park_dirt', scale: 3, tint: [.12, .09, .065], contrast: 1, macro: 6, mamt: .15, rough: 1, ns: 1 },
+  paint: { id: 'asphalt_01', scale: 2.1, tint: [.44, .43, .41], contrast: .55, macro: 4, mamt: .1, rough: 1, ns: .55, r0: .9, flag: 'G_PAINT' },
   roof: { id: 'tarred_gravel', det: 'concrete_floor_worn_001', scale: 2.2, dscale: 3, damt: .4, dns: .3, tint: [1, 1, 1], contrast: .45, macro: 12, mamt: .1, rough: 1, ns: .5, flag: 'G_ROOF' },
   concrete: { id: 'concrete_floor_worn_001', det: 'brushed_concrete', scale: 3, dscale: 1.3, damt: .3, dns: .4, tint: [.36, .35, .33], contrast: .7, macro: 10, mamt: .06, rough: 1, ns: .5 },
 };
@@ -129,7 +157,7 @@ function groundMat(kind, o = {}) {
       .replace('#include <map_fragment>', GROUND_MAP).replace('#include <roughnessmap_fragment>', GROUND_ROUGH)
       .replace('#include <normal_fragment_maps>', GROUND_NORMAL);
   };
-  m.customProgramCacheKey = () => 'ground:' + kind + (det ? 'd' : '') + (o.vertexColors ? 'v' : '');
+  m.customProgramCacheKey = () => 'ground:' + kind + (det ? 'd' : '') + (o.vertexColors ? 'v' : '') + (o.key || '');
   return m;
 }
 const GMAT = {};

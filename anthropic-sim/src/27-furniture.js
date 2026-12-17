@@ -41,12 +41,12 @@ function buildFurniture(S) {
     if (r.br || !r.sec || !['primary', 'secondary', 'tertiary', 'residential'].includes(r.k) || !r.pts.some(p => Math.hypot(p[0], p[1]) < 480)) continue;
     const ss = samplePoly(r.pts, 2);
     let wasX = true;
-    for (const s of ss) { // near the start of each block: a hydrant on one side, a storm-drain inlet at the curb
-      const isX = !!insideOtherRoad(s.x, s.z, r, -2, true);
+    for (let si = 0; si < ss.length; si++) { // near the start of each block: a hydrant on one side, a storm-drain inlet at the curb (just past the crosswalk)
+      const s = ss[si], isX = !!insideOtherRoad(s.x, s.z, r, -2, true), s2 = ss[Math.min(ss.length - 1, si + 3)];
       if (wasX && !isX) for (const sd of [-1, 1]) {
         const off = sd * (r.hw + .55), x = s.x - s.tz * off, z = s.z + s.tx * off;
         if (!buildingAt(x, z) && !onRoad(x, z) && R() < .55) { hyd.push(mtx(x, SWY, z, R() * 6)); S.col.box(x, z, .4, .4, 0, -1, 1); }
-        const ix = s.x - s.tz * sd * (r.hw - .35), iz = s.z + s.tx * sd * (r.hw - .35); if (onRoad(ix, iz)) inlet.push(mtx(ix, .004, iz, Math.atan2(s.tx, s.tz)));
+        const ix = s2.x - s2.tz * sd * (r.hw - .3), iz = s2.z + s2.tx * sd * (r.hw - .3); if (onRoad(ix, iz) && !insideOtherRoad(ix, iz, r, 1, true)) inlet.push(mtx(ix, .006, iz, Math.atan2(s2.tx, s2.tz)));
       }
       wasX = isX;
     }
@@ -62,8 +62,26 @@ function buildFurniture(S) {
     if (hyd.length) addInstanced(sc, mergeGeometries([body, cap, noz, base].map(cleanGeo)), std({ color: 0xe9e6df, roughness: .5, metalness: .2 }), hyd);
     const mp = new THREE.CylinderGeometry(.03, .035, 1.05, 8); mp.translate(0, .52, 0); const mh = new RoundedBoxGeometry(.2, .32, .16, 2, .03); mh.translate(0, 1.2, 0);
     if (met.length) { addInstanced(sc, cleanGeo(mp), steel, met); addInstanced(sc, cleanGeo(mh), std({ color: 0x3a3d40, roughness: .4, metalness: .6 }), met); }
-    const disk = new THREE.CircleGeometry(.38, 20); disk.rotateX(-Math.PI / 2); if (man.length) addInstanced(sc, disk, std({ color: 0x3b3936, roughness: .55, metalness: .6, poly: 3 }), man, { cast: false });
-    const grate = new THREE.PlaneGeometry(.9, .45); grate.rotateX(-Math.PI / 2); if (inlet.length) addInstanced(sc, grate, std({ color: 0x232322, roughness: .6, metalness: .6, poly: 3 }), inlet, { cast: false });
+    // cast-iron covers: raised pattern, rust at the rim, polished by tyres in the middle
+    const ironTex = (w, h, draw) => { const c = canv(w, h), g = c.getContext('2d'); draw(g, w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ENG.aniso; return t; };
+    const manT = ironTex(256, 256, (g, w) => {
+      g.fillStyle = '#4a4239'; g.fillRect(0, 0, w, w); const R0 = rng(5);
+      g.save(); g.beginPath(); g.arc(128, 128, 120, 0, 7); g.clip(); g.fillStyle = '#58534c'; g.fillRect(0, 0, w, w);
+      g.strokeStyle = '#3a3631'; g.lineWidth = 5; for (let k = -12; k <= 12; k++) { g.beginPath(); g.moveTo(0, 128 + k * 11 - 128); g.lineTo(256, 128 + k * 11 + 128); g.stroke(); g.beginPath(); g.moveTo(0, 128 + k * 11 + 128); g.lineTo(256, 128 + k * 11 - 128); g.stroke(); }
+      const rg = g.createRadialGradient(128, 128, 20, 128, 128, 125); rg.addColorStop(0, 'rgba(150,145,138,.35)'); rg.addColorStop(.7, 'rgba(0,0,0,0)'); rg.addColorStop(1, 'rgba(110,60,25,.55)'); g.fillStyle = rg; g.fillRect(0, 0, w, w);
+      for (let i = 0; i < 400; i++) { g.fillStyle = `rgba(${R0() < .5 ? '30,28,26' : '120,80,45'},${.15 + R0() * .2})`; g.fillRect(R0() * w, R0() * w, 2 + R0() * 4, 2 + R0() * 4); }
+      g.restore(); g.strokeStyle = '#2b2824'; g.lineWidth = 6; g.beginPath(); g.arc(128, 128, 121, 0, 7); g.stroke();
+      g.fillStyle = '#3c3833'; g.font = 'bold 22px sans-serif'; g.textAlign = 'center'; g.fillText('SEWER', 128, 136);
+    });
+    const grT = ironTex(256, 128, (g, w, h) => {
+      g.fillStyle = '#0b0a09'; g.fillRect(0, 0, w, h); const R0 = rng(9);
+      g.fillStyle = '#4b463f'; g.fillRect(0, 0, w, 10); g.fillRect(0, h - 10, w, 10); g.fillRect(0, 0, 10, h); g.fillRect(w - 10, 0, 10, h);
+      for (let x = 18; x < w - 10; x += 17) { g.fillStyle = '#4f4a43'; g.fillRect(x, 10, 8, h - 20); }
+      g.fillStyle = 'rgba(105,62,30,.45)'; for (let i = 0; i < 160; i++) g.fillRect(R0() * w, R0() * h, 3 + R0() * 6, 2 + R0() * 4);
+      g.fillStyle = 'rgba(90,80,60,.6)'; for (let i = 0; i < 70; i++) g.fillRect(R0() * w, h * (.55 + R0() * .4), 2 + R0() * 5, 2 + R0() * 3); // leaves / grit caught in the bars
+    });
+    const disk = new THREE.CircleGeometry(.38, 24); disk.rotateX(-Math.PI / 2); if (man.length) addInstanced(sc, disk, std({ map: manT, roughness: .62, metalness: .45, poly: 3 }), man, { cast: false });
+    const grate = new THREE.PlaneGeometry(.9, .45); grate.rotateX(-Math.PI / 2); if (inlet.length) addInstanced(sc, grate, std({ map: grT, roughness: .7, metalness: .4, poly: 3 }), inlet, { cast: false });
   }
   // ---- green street-name blades on signal poles at intersections ----
   {

@@ -696,9 +696,9 @@ function initRenderer() {
   addEventListener('resize', resize);
 }
 function qualityPreset() {
-  let q = ENG.quality;
+  let q = new URLSearchParams(location.search).get('q') || ENG.quality;
   if (q === 'auto') q = (/Mobi|Android|iPhone|iPad/.test(navigator.userAgent)) ? 'low' : 'mid';
-  return { low: { pr: 1, shadow: 1024, ao: false, bloom: false }, mid: { pr: Math.min(devicePixelRatio, 1.5), shadow: 2048, ao: false, bloom: true }, high: { pr: Math.min(devicePixelRatio, 2), shadow: 4096, ao: true, bloom: true } }[q];
+  return { low: { pr: 1, shadow: 1024, ao: false, bloom: false }, mid: { pr: Math.min(devicePixelRatio, 1.5), shadow: 2048, ao: true, aoS: 8, bloom: true }, high: { pr: Math.min(devicePixelRatio, 2), shadow: 4096, ao: true, bloom: true } }[q];
 }
 // GTAO reconstructs view positions from a perspective depth buffer; with a logarithmic depth buffer convert first
 function logDepthAO(ao) {
@@ -718,7 +718,7 @@ function buildComposer() {
   const sc = ENG.active ? ENG.active.scene : new THREE.Scene();
   const c = new EffectComposer(r); c.setPixelRatio(Q.pr); c.setSize(innerWidth, innerHeight);
   ENG.renderPass = new RenderPass(sc, ENG.camera); c.addPass(ENG.renderPass);
-  if (Q.ao) { const ao = new GTAOPass(sc, ENG.camera, innerWidth, innerHeight); ao.output = GTAOPass.OUTPUT.Default; ao.blendIntensity = .85; ao.updateGtaoMaterial({ radius: .6, distanceExponent: 1.5, thickness: 1.2, scale: 1.1, samples: 12 }); ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 }); logDepthAO(ao); c.addPass(ao); ENG.aoPass = ao; } else ENG.aoPass = null;
+  if (Q.ao) { const ao = new GTAOPass(sc, ENG.camera, innerWidth, innerHeight); ao.output = GTAOPass.OUTPUT.Default; ao.blendIntensity = .85; ao.updateGtaoMaterial({ radius: .6, distanceExponent: 1.5, thickness: 1.2, scale: 1.1, samples: Q.aoS || 12 }); ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: Q.aoS || 12 }); logDepthAO(ao); c.addPass(ao); ENG.aoPass = ao; } else ENG.aoPass = null;
   if (Q.bloom) { const b = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .22, .5, .92); c.addPass(b); ENG.bloomPass = b; } else ENG.bloomPass = null;
   c.addPass(new OutputPass());
   // camera-like grade in display space: daylight white balance, gentle S-curve, slightly muted saturation, lens vignette, sensor grain
@@ -951,14 +951,17 @@ float gRoughAdd = 0.;
 #ifdef G_SIDEWALK
 { // scored concrete slabs (aligned with the SoMa street grid), slab tone, joints, gum spots, stains
   vec2 sp = vGW.xz / uJoint; vec2 cell = floor(sp); vec2 fr = fract(sp); float cr = gHash(cell + 3.1);
-  gAlb *= .92 + .13 * cr; if (cr > .94) gAlb *= 1.07; if (cr < .05) gAlb *= .9;
+  gAlb *= .86 + .2 * cr; if (cr > .93) gAlb *= 1.16; if (cr < .06) gAlb *= .82;   // slabs poured at different times
   vec2 ed = min(fr, 1. - fr) * uJoint; float dj = min(ed.x, ed.y); float aa = fwidth(dj) + 1e-4;
   float j = 1. - smoothstep(.006 - aa, .006 + aa, dj); j *= clamp(1. - aa * 12., 0., 1.);
-  gAlb *= 1. - .45 * j; gRoughAdd += .1 * j;
-  vec2 gp = vGW.xz * 1.7; vec2 gc = floor(gp); float gr = gHash(gc + 7.7);
-  if (gr > .8) { vec2 o = vec2(gHash(gc + 1.3), gHash(gc + 2.9)) * .6 + .2; float d = length(fract(gp) - o) / 1.7; float r = .012 + .02 * gHash(gc + 9.1);
+  gAlb *= 1. - .6 * j; gRoughAdd += .1 * j;
+  { float jd = min(ed.x, ed.y); gAlb *= mix(.9, 1., smoothstep(0., .09, jd)); }   // grime collects along the joints
+  vec2 gp = vGW.xz * 2.6; vec2 gc = floor(gp); float gr = gHash(gc + 7.7);
+  if (gr > .62) { vec2 o = vec2(gHash(gc + 1.3), gHash(gc + 2.9)) * .6 + .2; float d = length(fract(gp) - o) / 1.7; float r = .012 + .02 * gHash(gc + 9.1);
     float a2 = fwidth(d) + 1e-4; gAlb *= mix(.45 + .3 * gHash(gc + 4.4), 1., smoothstep(r - a2, r + a2, d)); }
-  float st = gFbm(vGW.xz * .35 + 11.); gAlb *= mix(.86, 1., smoothstep(.25, .6, st));
+  float st = gFbm(vGW.xz * .35 + 11.); gAlb *= mix(.72, 1., smoothstep(.22, .6, st));          // broad grime / old spills
+  float spl = gFbm(vGW.xz * 1.9 + 31.); gAlb *= mix(1., .7, smoothstep(.66, .78, spl));            // drink / coffee stains
+  float wet = gFbm(vGW.xz * .12 + 2.); gAlb *= mix(1., .86, smoothstep(.55, .75, wet)); gRoughAdd -= .25 * smoothstep(.62, .8, wet); // damp patches (hosed doorways)
 }
 #endif
 #ifdef G_ASPHALT
@@ -967,7 +970,31 @@ float gRoughAdd = 0.;
   if (h > .72) { vec2 c0 = (cell + vec2(gHash(cell + 2.1), gHash(cell + 3.3)) * .5 + .2) * cs; vec2 hs = vec2(.6 + 2.6 * gHash(cell + 4.1), .5 + 1.4 * gHash(cell + 5.9));
     if (gHash(cell + 6.6) > .5) hs = hs.yx; vec2 q = abs(vGW.xz - c0) - hs; float dq = max(q.x, q.y); float aa = fwidth(dq) + 1e-4;
     float m = 1. - smoothstep(-aa, aa, dq); gAlb *= mix(1., h > .9 ? 1.12 : .74, m); gRoughAdd -= .12 * m; }
-  float oil = gFbm(vGW.xz * .9 + 3.); gAlb *= mix(1., .85, smoothstep(.62, .8, oil));
+  float oil = gFbm(vGW.xz * .9 + 3.); gAlb *= mix(1., .78, smoothstep(.58, .8, oil));
+  // crack sealant: wobbly cell edges, 3-6 cm wide, darker and glossier than the asphalt; only where the road is old
+  vec2 cp = vGW.xz / 3.4 + vec2(gNoise(vGW.xz * .7), gNoise(vGW.xz * .7 + 9.)) * .55;
+  vec2 ci = floor(cp), cf = fract(cp); float f1 = 9., f2 = 9.;
+  for (int yy = -1; yy <= 1; yy++) for (int xx = -1; xx <= 1; xx++) { vec2 g = vec2(float(xx), float(yy)); vec2 o = vec2(gHash(ci + g), gHash(ci + g + 7.3));
+    float d = length(g + o - cf); if (d < f1) { f2 = f1; f1 = d; } else if (d < f2) f2 = d; }
+  float edge = (f2 - f1) * 3.4; float old = smoothstep(.45, .7, gFbm(vGW.xz * .05 + 1.3)) * step(.35, gHash(ci + 3.));
+  float aw = fwidth(edge) + 1e-4; float crack = (1. - smoothstep(.025 - aw, .05 + aw, edge)) * old;
+  gAlb *= mix(1., .38, crack); gRoughAdd -= .35 * crack;
+  float tc = gFbm(vGW.xz * vec2(4.5, 4.5) + 17.); gAlb *= mix(1., 1.1, smoothstep(.6, .85, tc) * .6);  // raveled, lighter aggregate
+}
+#endif
+#ifdef G_PAINT
+{ // thermoplastic / paint on asphalt: the aggregate shows through, wheel paths wear it away, road dirt greys it.
+  // per-block age: some blocks were repainted recently, others are years old
+  vec2 blk = floor(vGW.xz / 26.); float age = gHash(blk + 5.5);
+  float big = gFbm(vGW.xz * .55 + 9.1), fine = gFbm(vGW.xz * 7.3 + 2.2), grit = gHash(floor(vGW.xz * 38.));
+  float wear = big * .62 + fine * .38;
+  float thr = mix(.66, .42, age);               // higher age → more paint gone
+  if (wear > thr + .06 || (wear > thr - .04 && grit > .55)) discard;
+  float dirt = gFbm(vGW.xz * 1.7 + 4.4);
+  gAlb *= mix(1., .55, smoothstep(.3, .8, dirt) * (.5 + .5 * age));
+  float tyre = gFbm(vGW.xz * vec2(.9, 3.1) + 7.) * gFbm(vGW.xz * vec2(3.1, .9) + 3.); gAlb *= mix(1., .7, smoothstep(.3, .5, tyre)); // rubber smears
+  gAlb *= mix(1., .8, smoothstep(thr - .2, thr, wear));   // thinning paint goes grey before it disappears
+  gRoughAdd += .1 * age;
 }
 #endif
 #ifdef G_ROOF
@@ -1003,6 +1030,7 @@ const GROUND_KINDS = {
   plaza: { id: 'large_grey_tiles', det: 'concrete_floor_worn_001', scale: 3, dscale: 3, damt: .25, dns: .3, tint: [.36, .35, .33], contrast: .5, macro: 18, mamt: .06, rough: 1, ns: .8 },
   grass: { id: 'leafy_grass', scale: 2.2, tint: [.075, .11, .045], contrast: 1, macro: 9, mamt: .22, rough: 1, ns: 1 },
   dirt: { id: 'park_dirt', scale: 3, tint: [.12, .09, .065], contrast: 1, macro: 6, mamt: .15, rough: 1, ns: 1 },
+  paint: { id: 'asphalt_01', scale: 2.1, tint: [.44, .43, .41], contrast: .55, macro: 4, mamt: .1, rough: 1, ns: .55, r0: .9, flag: 'G_PAINT' },
   roof: { id: 'tarred_gravel', det: 'concrete_floor_worn_001', scale: 2.2, dscale: 3, damt: .4, dns: .3, tint: [1, 1, 1], contrast: .45, macro: 12, mamt: .1, rough: 1, ns: .5, flag: 'G_ROOF' },
   concrete: { id: 'concrete_floor_worn_001', det: 'brushed_concrete', scale: 3, dscale: 1.3, damt: .3, dns: .4, tint: [.36, .35, .33], contrast: .7, macro: 10, mamt: .06, rough: 1, ns: .5 },
 };
@@ -1034,7 +1062,7 @@ function groundMat(kind, o = {}) {
       .replace('#include <map_fragment>', GROUND_MAP).replace('#include <roughnessmap_fragment>', GROUND_ROUGH)
       .replace('#include <normal_fragment_maps>', GROUND_NORMAL);
   };
-  m.customProgramCacheKey = () => 'ground:' + kind + (det ? 'd' : '') + (o.vertexColors ? 'v' : '');
+  m.customProgramCacheKey = () => 'ground:' + kind + (det ? 'd' : '') + (o.vertexColors ? 'v' : '') + (o.key || '');
   return m;
 }
 const GMAT = {};
@@ -1060,6 +1088,9 @@ varying vec3 vFW; varying vec2 vFUv; varying vec3 vFN;
 uniform float uBay, uFl, uMul, uDepth, uNight, uSeed, uWScale, uSpandrelGlass, uFins, uStore, uDay;
 uniform vec4 uWin; uniform vec3 uWT, uGT, uWMean;
 float fHash(vec2 p) { p = fract(p * vec2(233.34, 851.73)); p += dot(p, p + 23.45); return fract(p.x * p.y); }
+float fNoise(vec2 p) { vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3. - 2. * f);
+  return mix(mix(fHash(i), fHash(i + vec2(1, 0)), u.x), mix(fHash(i + vec2(0, 1)), fHash(i + vec2(1, 1)), u.x), u.y); }
+float gFbmF(vec2 p) { return .55 * fNoise(p) + .3 * fNoise(p * 2.1 + 5.) + .15 * fNoise(p * 4.3 + 9.); }
 // interior colour of the room seen through a pane: returns rgb (radiance)
 vec3 roomColor(vec3 ro, vec3 rd, vec3 room, vec2 cell, out float dist) {
   vec3 t3; t3.x = ((rd.x > 0. ? room.x : 0.) - ro.x) / rd.x; t3.y = ((rd.y > 0. ? room.y : 0.) - ro.y) / rd.y; t3.z = (room.z - ro.z) / max(rd.z, 1e-4);
@@ -1093,6 +1124,15 @@ vec3 roomColor(vec3 ro, vec3 rd, vec3 room, vec2 cell, out float dist) {
   return col;
 }
 `;
+// glass panes are never perfectly coplanar: each one is tilted a little (and bowed), so reflections break up pane by pane
+const FACADE_NORMAL = /* glsl */`
+if (glass > .5) {
+  vec2 pc = vec2(fs / uBay, ft / uFl); vec2 pf = fract(pc) - .5; vec2 pid = floor(pc);
+  float ax = (fHash(pid + uSeed + 1.7) - .5) * .045, ay = (fHash(pid + uSeed + 4.2) - .5) * .045;
+  vec3 tw = fT * (ax + pf.x * .025) + fB * (ay + pf.y * .02);
+  normal = normalize(normal + (viewMatrix * vec4(tw, 0.)).xyz);
+}
+`;
 const FACADE_FRAG = /* glsl */`
 float fs = vFUv.x * 6.;                // metres along the façade
 float ft = vFW.y;                      // metres above ground
@@ -1113,6 +1153,14 @@ vec3 fWall; float fRough = .85;
   float frame = inWin * (1. - glass) + (1. - inWin) * step(min(e.x, e.y), .06) * step(uWin.x - .02, ff.x) * step(ff.x, uWin.y + .02) * step(uWin.z - .02, ff.y) * step(ff.y, uWin.w + .02);
   fWall = mix(fWall, vec3(.05, .055, .06), clamp(frame, 0., 1.));
   if (uSpandrelGlass > .5 && inWin < .5) { fWall = mix(fWall, uGT * .05, .85); fRough = .15; }
+  // weathering: panel-to-panel tone, rain streaks washing down from every sill and from the parapet, splash grime at street level
+  fWall *= .9 + .2 * fHash(fcell * 1.31 + uSeed + 2.);
+  float colX = floor(fs * 2.3); float sk = fHash(vec2(colX, uSeed)) ;
+  float below = fract(ft / uFl) < uWin.z ? 1. - fract(ft / uFl) / max(uWin.z, .01) : 0.;      // 1 right under a window, fading down
+  float streak = smoothstep(.45, 1., sk) * below * (.55 + .45 * fHash(vec2(colX, fcell.y)));
+  fWall *= 1. - .28 * streak * (uSpandrelGlass > .5 ? .5 : 1.);
+  fWall *= mix(.7, 1., smoothstep(.0, 1.4, ft));                                              // splash / soot band at the base
+  fWall *= 1. - .12 * smoothstep(.5, .85, fHash(vec2(floor(fs * .6), floor(ft * .25)) + uSeed)); // patched / repainted areas
 }
 vec3 fEm = vec3(0.);
 if (glass > .5) {
@@ -1127,8 +1175,12 @@ if (glass > .5) {
   float yb = (ff.y - uWin.z) / (uWin.w - uWin.z);
   if (yb > 1. - bl) rc = vec3(.5, .48, .44) * (.35 + .4 * uDay);
   float cosv = clamp(dot(-dirW, fN), 0., 1.); float fres = .04 + .96 * pow(1. - cosv, 5.);
-  fEm = rc * uGT * mix(.5, .3, uDay) * (1. - fres);  // transmitted light; the reflected part comes from the env BRDF
-  diffuseColor.rgb = uGT * .015;
+  float pv = fHash(fcell + uSeed * 1.9 + 11.);
+  vec3 gt = uGT * (.88 + .24 * pv);                                     // panes from different batches / coatings
+  float film = smoothstep(.35, 0., yb) * .25 + .1 * gFbmF(vec2(fs, ft) * 1.3);  // dust and dried rain at the bottom of each pane
+  fEm = rc * gt * mix(.5, .3, uDay) * (1. - fres) * (uStore > .5 ? .55 : 1.) * (1. - film * .6);
+  diffuseColor.rgb = uGT * .015 + vec3(.06, .058, .055) * film;
+  fRough = .03 + .25 * film;
 } else {
   diffuseColor.rgb = fWall;
 }
@@ -1151,8 +1203,8 @@ function facadeMat2(kind, variant = 0) {
       .replace('#include <project_vertex>', '#include <project_vertex>\nvFW = (modelMatrix * vec4(transformed, 1.0)).xyz; vFUv = uv; vFN = normalize(mat3(modelMatrix) * objectNormal);');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + FACADE_GLSL)
       .replace('#include <map_fragment>', FACADE_FRAG)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = glass > .5 ? .03 : fRough;')
-      .replace('#include <normal_fragment_maps>', '')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = fRough;')
+      .replace('#include <normal_fragment_maps>', FACADE_NORMAL)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += fEm;');
   };
   m.customProgramCacheKey = () => 'facade2';
@@ -1374,7 +1426,7 @@ function buildSF(progress) {
     S.csm = csm;
   } else { sc.add(sun); sc.add(sun.target); }
   const hemi = new THREE.HemisphereLight(0xdde4ea, 0x9a8f80, .3); sc.add(hemi); S.hemi = hemi;
-  sc.fog = new THREE.FogExp2(0xc9d2d8, .0016);
+  sc.fog = new THREE.FogExp2(0xc9d2d8, .0011);
   S.setTime = ms => {
     const sp = solarPos(ms, 37.7885, -122.396); S.solar = sp;
     const ce = Math.cos(sp.el), dir = new V3(north[0] * Math.cos(sp.az) * ce + east[0] * Math.sin(sp.az) * ce, Math.sin(sp.el), north[1] * Math.cos(sp.az) * ce + east[1] * Math.sin(sp.az) * ce);
@@ -1389,10 +1441,22 @@ function buildSF(progress) {
     if (csm) { csm.lightDirection.copy(dir).multiplyScalar(-1); for (const l of csm.lights) { l.intensity = sun.intensity; l.color.copy(sun.color); } }
     hemi.intensity = .12 + .22 * day; hemi.color.setRGB(lerp(.35, .86, day), lerp(.4, .88, day), lerp(.55, .9, day));
     const fogC = new THREE.Color().setRGB(lerp(.09, .79, day), lerp(.1, .82, day), lerp(.14, .85, day)); sc.fog.color.copy(fogC);
-    sc.fog.density = S.fogBase ?? .0016;
+    sc.fog.density = S.fogBase ?? .0011;
     S.night = 1 - day; setNight(S.night); if (S.fleet) S.fleet.night(S.night);
     S.exposure = lerp(1.25, .92, day); if (ENG.active === S) ENG.renderer.toneMappingExposure = S.exposure * ENG.exK; skyline.material.color.setScalar(.03 + 1.9 * day);
-    if (!S.envAt || Math.abs(S.envAt - ms) > 20 * 60000) { S.envAt = ms; if (S.envRT) S.envRT.dispose(); S.envRT = ENG.pmrem.fromScene(skyScene, .02); sc.environment = S.envRT.texture; sc.environmentIntensity = .2 + .38 * day; }
+    if (!S.envAt || Math.abs(S.envAt - ms) > 20 * 60000) { S.envAt = ms; if (S.envRT) S.envRT.dispose(); S.envRT = ENG.pmrem.fromScene(skyScene, .02); sc.environment = S.envRT.texture; sc.environmentIntensity = .2 + .38 * day; S.cityEnvDirty = true; }
+    if (S.cityEnvDirty && S.captureCity) S.captureCity();
+  };
+  // street-canyon environment: the sky probe sees open sky in every direction, so glass only ever reflected sky and
+  // shaded streets were lit as if in an open field. Capture the real surroundings once (and again when the light changes)
+  // from the middle of 1st & Howard and use that for reflections and ambient light.
+  S.captureCity = () => {
+    S.cityEnvDirty = false;
+    if (!S.cubeRT) { S.cubeRT = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType }); S.cubeCam = new THREE.CubeCamera(.5, 2500, S.cubeRT); S.cubeCam.position.set(-6, 9, -4); }
+    const r = ENG.renderer, ex = r.toneMapping; sc.environment = S.envRT.texture;
+    S.cubeCam.update(r, sc);
+    if (S.cityEnv) S.cityEnv.dispose(); S.cityEnv = ENG.pmrem.fromCubemap(S.cubeRT.texture);
+    sc.environment = S.cityEnv.texture;
   };
   S.followSun = () => {
     const p = PLAYER.pos, d = S.sunDir || new V3(0, 1, 0); const tx = Math.round(p.x / 2) * 2, tz = Math.round(p.z / 2) * 2;
@@ -1704,7 +1768,7 @@ function buildStreets(S) {
     }
   }
   const curbMat = groundMat('concrete', { tint: [.42, .41, .39], poly: 1 });
-  add(face.geo(), std({ color: 0xa9a59d, roughness: .85 })); add(top.geo(), curbMat); add(gut.geo(), groundMat('concrete', { tint: [.36, .355, .34], poly: 1 }));
+  add(face.geo(), std({ t: T('plaster'), color: 0x7d7a74, roughness: .9, ns: .6 })); add(top.geo(), curbMat); add(gut.geo(), groundMat('concrete', { tint: [.25, .245, .235], poly: 1, mamt: .16, macro: 3, key: 'gut' }));
 
   // ---- elevated decks (bus ramp, freeway links) ----
   const deckB = new Batch();
@@ -1849,10 +1913,10 @@ function buildStreets(S) {
     }
   }
   }
-  const paintW = std({ color: 0xdedbd2, roughness: .75, poly: 2 }), paintY = std({ color: 0xc99a2e, roughness: .75, poly: 2 });
+  const paintW = groundMat('paint', { poly: 2, key: 'w' }), paintY = groundMat('paint', { poly: 2, tint: [.42, .26, .05], key: 'y' });
   add(mW.geo(), paintW); add(mY.geo(), paintY);
-  if (!mG.empty) add(mG.geo(), std({ color: 0x2f7d4c, roughness: .8, poly: 2 }));
-  if (!mR.empty) add(mR.geo(), std({ color: 0x8a3b31, roughness: .85, poly: 2 }));
+  if (!mG.empty) add(mG.geo(), groundMat('paint', { poly: 2, tint: [.04, .17, .075], key: 'g' }));
+  if (!mR.empty) add(mR.geo(), groundMat('paint', { poly: 2, tint: [.21, .045, .03], key: 'r' }));
   // stencil decals (bike symbol, BUS ONLY, lane arrows)
   const decal = (list, tex, w, l) => { if (!list.length) return; const g = new THREE.PlaneGeometry(w, l); g.rotateX(-Math.PI / 2); const m = new THREE.InstancedMesh(g, std({ map: tex, transparent: true, depthWrite: false, roughness: .75, poly: 3 }), list.length); m.material.opacity = .92; list.forEach((d, i) => m.setMatrixAt(i, mtx(d.x, MY + .002, d.z, d.yaw + Math.PI))); m.receiveShadow = true; sc.add(m); };
   decal(dec.bike, decalTex((g, w, h) => { g.strokeStyle = g.fillStyle = '#efece4'; g.lineWidth = 16; g.beginPath(); g.arc(w * .5, h * .78, 52, 0, 7); g.stroke(); g.beginPath(); g.arc(w * .5, h * .32, 52, 0, 7); g.stroke(); g.beginPath(); g.moveTo(w * .5, h * .78); g.lineTo(w * .62, h * .5); g.lineTo(w * .5, h * .32); g.moveTo(w * .62, h * .5); g.lineTo(w * .38, h * .45); g.stroke(); g.beginPath(); g.arc(w * .3, h * .5, 14, 0, 7); g.fill(); g.beginPath(); g.moveTo(w * .5, h * .02); g.lineTo(w * .78, h * .16); g.lineTo(w * .22, h * .16); g.fill(); }), 1.1, 2.2);
@@ -2571,12 +2635,12 @@ function buildFurniture(S) {
     if (r.br || !r.sec || !['primary', 'secondary', 'tertiary', 'residential'].includes(r.k) || !r.pts.some(p => Math.hypot(p[0], p[1]) < 480)) continue;
     const ss = samplePoly(r.pts, 2);
     let wasX = true;
-    for (const s of ss) { // near the start of each block: a hydrant on one side, a storm-drain inlet at the curb
-      const isX = !!insideOtherRoad(s.x, s.z, r, -2, true);
+    for (let si = 0; si < ss.length; si++) { // near the start of each block: a hydrant on one side, a storm-drain inlet at the curb (just past the crosswalk)
+      const s = ss[si], isX = !!insideOtherRoad(s.x, s.z, r, -2, true), s2 = ss[Math.min(ss.length - 1, si + 3)];
       if (wasX && !isX) for (const sd of [-1, 1]) {
         const off = sd * (r.hw + .55), x = s.x - s.tz * off, z = s.z + s.tx * off;
         if (!buildingAt(x, z) && !onRoad(x, z) && R() < .55) { hyd.push(mtx(x, SWY, z, R() * 6)); S.col.box(x, z, .4, .4, 0, -1, 1); }
-        const ix = s.x - s.tz * sd * (r.hw - .35), iz = s.z + s.tx * sd * (r.hw - .35); if (onRoad(ix, iz)) inlet.push(mtx(ix, .004, iz, Math.atan2(s.tx, s.tz)));
+        const ix = s2.x - s2.tz * sd * (r.hw - .3), iz = s2.z + s2.tx * sd * (r.hw - .3); if (onRoad(ix, iz) && !insideOtherRoad(ix, iz, r, 1, true)) inlet.push(mtx(ix, .006, iz, Math.atan2(s2.tx, s2.tz)));
       }
       wasX = isX;
     }
@@ -2592,8 +2656,26 @@ function buildFurniture(S) {
     if (hyd.length) addInstanced(sc, mergeGeometries([body, cap, noz, base].map(cleanGeo)), std({ color: 0xe9e6df, roughness: .5, metalness: .2 }), hyd);
     const mp = new THREE.CylinderGeometry(.03, .035, 1.05, 8); mp.translate(0, .52, 0); const mh = new RoundedBoxGeometry(.2, .32, .16, 2, .03); mh.translate(0, 1.2, 0);
     if (met.length) { addInstanced(sc, cleanGeo(mp), steel, met); addInstanced(sc, cleanGeo(mh), std({ color: 0x3a3d40, roughness: .4, metalness: .6 }), met); }
-    const disk = new THREE.CircleGeometry(.38, 20); disk.rotateX(-Math.PI / 2); if (man.length) addInstanced(sc, disk, std({ color: 0x3b3936, roughness: .55, metalness: .6, poly: 3 }), man, { cast: false });
-    const grate = new THREE.PlaneGeometry(.9, .45); grate.rotateX(-Math.PI / 2); if (inlet.length) addInstanced(sc, grate, std({ color: 0x232322, roughness: .6, metalness: .6, poly: 3 }), inlet, { cast: false });
+    // cast-iron covers: raised pattern, rust at the rim, polished by tyres in the middle
+    const ironTex = (w, h, draw) => { const c = canv(w, h), g = c.getContext('2d'); draw(g, w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ENG.aniso; return t; };
+    const manT = ironTex(256, 256, (g, w) => {
+      g.fillStyle = '#4a4239'; g.fillRect(0, 0, w, w); const R0 = rng(5);
+      g.save(); g.beginPath(); g.arc(128, 128, 120, 0, 7); g.clip(); g.fillStyle = '#58534c'; g.fillRect(0, 0, w, w);
+      g.strokeStyle = '#3a3631'; g.lineWidth = 5; for (let k = -12; k <= 12; k++) { g.beginPath(); g.moveTo(0, 128 + k * 11 - 128); g.lineTo(256, 128 + k * 11 + 128); g.stroke(); g.beginPath(); g.moveTo(0, 128 + k * 11 + 128); g.lineTo(256, 128 + k * 11 - 128); g.stroke(); }
+      const rg = g.createRadialGradient(128, 128, 20, 128, 128, 125); rg.addColorStop(0, 'rgba(150,145,138,.35)'); rg.addColorStop(.7, 'rgba(0,0,0,0)'); rg.addColorStop(1, 'rgba(110,60,25,.55)'); g.fillStyle = rg; g.fillRect(0, 0, w, w);
+      for (let i = 0; i < 400; i++) { g.fillStyle = `rgba(${R0() < .5 ? '30,28,26' : '120,80,45'},${.15 + R0() * .2})`; g.fillRect(R0() * w, R0() * w, 2 + R0() * 4, 2 + R0() * 4); }
+      g.restore(); g.strokeStyle = '#2b2824'; g.lineWidth = 6; g.beginPath(); g.arc(128, 128, 121, 0, 7); g.stroke();
+      g.fillStyle = '#3c3833'; g.font = 'bold 22px sans-serif'; g.textAlign = 'center'; g.fillText('SEWER', 128, 136);
+    });
+    const grT = ironTex(256, 128, (g, w, h) => {
+      g.fillStyle = '#0b0a09'; g.fillRect(0, 0, w, h); const R0 = rng(9);
+      g.fillStyle = '#4b463f'; g.fillRect(0, 0, w, 10); g.fillRect(0, h - 10, w, 10); g.fillRect(0, 0, 10, h); g.fillRect(w - 10, 0, 10, h);
+      for (let x = 18; x < w - 10; x += 17) { g.fillStyle = '#4f4a43'; g.fillRect(x, 10, 8, h - 20); }
+      g.fillStyle = 'rgba(105,62,30,.45)'; for (let i = 0; i < 160; i++) g.fillRect(R0() * w, R0() * h, 3 + R0() * 6, 2 + R0() * 4);
+      g.fillStyle = 'rgba(90,80,60,.6)'; for (let i = 0; i < 70; i++) g.fillRect(R0() * w, h * (.55 + R0() * .4), 2 + R0() * 5, 2 + R0() * 3); // leaves / grit caught in the bars
+    });
+    const disk = new THREE.CircleGeometry(.38, 24); disk.rotateX(-Math.PI / 2); if (man.length) addInstanced(sc, disk, std({ map: manT, roughness: .62, metalness: .45, poly: 3 }), man, { cast: false });
+    const grate = new THREE.PlaneGeometry(.9, .45); grate.rotateX(-Math.PI / 2); if (inlet.length) addInstanced(sc, grate, std({ map: grT, roughness: .7, metalness: .4, poly: 3 }), inlet, { cast: false });
   }
   // ---- green street-name blades on signal poles at intersections ----
   {

@@ -17,6 +17,9 @@ varying vec3 vFW; varying vec2 vFUv; varying vec3 vFN;
 uniform float uBay, uFl, uMul, uDepth, uNight, uSeed, uWScale, uSpandrelGlass, uFins, uStore, uDay;
 uniform vec4 uWin; uniform vec3 uWT, uGT, uWMean;
 float fHash(vec2 p) { p = fract(p * vec2(233.34, 851.73)); p += dot(p, p + 23.45); return fract(p.x * p.y); }
+float fNoise(vec2 p) { vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3. - 2. * f);
+  return mix(mix(fHash(i), fHash(i + vec2(1, 0)), u.x), mix(fHash(i + vec2(0, 1)), fHash(i + vec2(1, 1)), u.x), u.y); }
+float gFbmF(vec2 p) { return .55 * fNoise(p) + .3 * fNoise(p * 2.1 + 5.) + .15 * fNoise(p * 4.3 + 9.); }
 // interior colour of the room seen through a pane: returns rgb (radiance)
 vec3 roomColor(vec3 ro, vec3 rd, vec3 room, vec2 cell, out float dist) {
   vec3 t3; t3.x = ((rd.x > 0. ? room.x : 0.) - ro.x) / rd.x; t3.y = ((rd.y > 0. ? room.y : 0.) - ro.y) / rd.y; t3.z = (room.z - ro.z) / max(rd.z, 1e-4);
@@ -50,6 +53,15 @@ vec3 roomColor(vec3 ro, vec3 rd, vec3 room, vec2 cell, out float dist) {
   return col;
 }
 `;
+// glass panes are never perfectly coplanar: each one is tilted a little (and bowed), so reflections break up pane by pane
+const FACADE_NORMAL = /* glsl */`
+if (glass > .5) {
+  vec2 pc = vec2(fs / uBay, ft / uFl); vec2 pf = fract(pc) - .5; vec2 pid = floor(pc);
+  float ax = (fHash(pid + uSeed + 1.7) - .5) * .045, ay = (fHash(pid + uSeed + 4.2) - .5) * .045;
+  vec3 tw = fT * (ax + pf.x * .025) + fB * (ay + pf.y * .02);
+  normal = normalize(normal + (viewMatrix * vec4(tw, 0.)).xyz);
+}
+`;
 const FACADE_FRAG = /* glsl */`
 float fs = vFUv.x * 6.;                // metres along the façade
 float ft = vFW.y;                      // metres above ground
@@ -70,6 +82,14 @@ vec3 fWall; float fRough = .85;
   float frame = inWin * (1. - glass) + (1. - inWin) * step(min(e.x, e.y), .06) * step(uWin.x - .02, ff.x) * step(ff.x, uWin.y + .02) * step(uWin.z - .02, ff.y) * step(ff.y, uWin.w + .02);
   fWall = mix(fWall, vec3(.05, .055, .06), clamp(frame, 0., 1.));
   if (uSpandrelGlass > .5 && inWin < .5) { fWall = mix(fWall, uGT * .05, .85); fRough = .15; }
+  // weathering: panel-to-panel tone, rain streaks washing down from every sill and from the parapet, splash grime at street level
+  fWall *= .9 + .2 * fHash(fcell * 1.31 + uSeed + 2.);
+  float colX = floor(fs * 2.3); float sk = fHash(vec2(colX, uSeed)) ;
+  float below = fract(ft / uFl) < uWin.z ? 1. - fract(ft / uFl) / max(uWin.z, .01) : 0.;      // 1 right under a window, fading down
+  float streak = smoothstep(.45, 1., sk) * below * (.55 + .45 * fHash(vec2(colX, fcell.y)));
+  fWall *= 1. - .28 * streak * (uSpandrelGlass > .5 ? .5 : 1.);
+  fWall *= mix(.7, 1., smoothstep(.0, 1.4, ft));                                              // splash / soot band at the base
+  fWall *= 1. - .12 * smoothstep(.5, .85, fHash(vec2(floor(fs * .6), floor(ft * .25)) + uSeed)); // patched / repainted areas
 }
 vec3 fEm = vec3(0.);
 if (glass > .5) {
@@ -84,8 +104,12 @@ if (glass > .5) {
   float yb = (ff.y - uWin.z) / (uWin.w - uWin.z);
   if (yb > 1. - bl) rc = vec3(.5, .48, .44) * (.35 + .4 * uDay);
   float cosv = clamp(dot(-dirW, fN), 0., 1.); float fres = .04 + .96 * pow(1. - cosv, 5.);
-  fEm = rc * uGT * mix(.5, .3, uDay) * (1. - fres);  // transmitted light; the reflected part comes from the env BRDF
-  diffuseColor.rgb = uGT * .015;
+  float pv = fHash(fcell + uSeed * 1.9 + 11.);
+  vec3 gt = uGT * (.88 + .24 * pv);                                     // panes from different batches / coatings
+  float film = smoothstep(.35, 0., yb) * .25 + .1 * gFbmF(vec2(fs, ft) * 1.3);  // dust and dried rain at the bottom of each pane
+  fEm = rc * gt * mix(.5, .3, uDay) * (1. - fres) * (uStore > .5 ? .55 : 1.) * (1. - film * .6);
+  diffuseColor.rgb = uGT * .015 + vec3(.06, .058, .055) * film;
+  fRough = .03 + .25 * film;
 } else {
   diffuseColor.rgb = fWall;
 }
@@ -108,8 +132,8 @@ function facadeMat2(kind, variant = 0) {
       .replace('#include <project_vertex>', '#include <project_vertex>\nvFW = (modelMatrix * vec4(transformed, 1.0)).xyz; vFUv = uv; vFN = normalize(mat3(modelMatrix) * objectNormal);');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + FACADE_GLSL)
       .replace('#include <map_fragment>', FACADE_FRAG)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = glass > .5 ? .03 : fRough;')
-      .replace('#include <normal_fragment_maps>', '')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = fRough;')
+      .replace('#include <normal_fragment_maps>', FACADE_NORMAL)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += fEm;');
   };
   m.customProgramCacheKey = () => 'facade2';

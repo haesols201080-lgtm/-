@@ -99,7 +99,7 @@ function buildStreets(S) {
     }
   }
   const curbMat = groundMat('concrete', { tint: [.42, .41, .39], poly: 1 });
-  add(face.geo(), std({ color: 0xa9a59d, roughness: .85 })); add(top.geo(), curbMat); add(gut.geo(), groundMat('concrete', { tint: [.36, .355, .34], poly: 1 }));
+  add(face.geo(), std({ t: T('plaster'), color: 0x7d7a74, roughness: .9, ns: .6 })); add(top.geo(), curbMat); add(gut.geo(), groundMat('concrete', { tint: [.25, .245, .235], poly: 1, mamt: .16, macro: 3, key: 'gut' }));
 
   // ---- elevated decks (bus ramp, freeway links) ----
   const deckB = new Batch();
@@ -244,10 +244,10 @@ function buildStreets(S) {
     }
   }
   }
-  const paintW = std({ color: 0xdedbd2, roughness: .75, poly: 2 }), paintY = std({ color: 0xc99a2e, roughness: .75, poly: 2 });
+  const paintW = groundMat('paint', { poly: 2, key: 'w' }), paintY = groundMat('paint', { poly: 2, tint: [.42, .26, .05], key: 'y' });
   add(mW.geo(), paintW); add(mY.geo(), paintY);
-  if (!mG.empty) add(mG.geo(), std({ color: 0x2f7d4c, roughness: .8, poly: 2 }));
-  if (!mR.empty) add(mR.geo(), std({ color: 0x8a3b31, roughness: .85, poly: 2 }));
+  if (!mG.empty) add(mG.geo(), groundMat('paint', { poly: 2, tint: [.04, .17, .075], key: 'g' }));
+  if (!mR.empty) add(mR.geo(), groundMat('paint', { poly: 2, tint: [.21, .045, .03], key: 'r' }));
   // stencil decals (bike symbol, BUS ONLY, lane arrows)
   const decal = (list, tex, w, l) => { if (!list.length) return; const g = new THREE.PlaneGeometry(w, l); g.rotateX(-Math.PI / 2); const m = new THREE.InstancedMesh(g, std({ map: tex, transparent: true, depthWrite: false, roughness: .75, poly: 3 }), list.length); m.material.opacity = .92; list.forEach((d, i) => m.setMatrixAt(i, mtx(d.x, MY + .002, d.z, d.yaw + Math.PI))); m.receiveShadow = true; sc.add(m); };
   decal(dec.bike, decalTex((g, w, h) => { g.strokeStyle = g.fillStyle = '#efece4'; g.lineWidth = 16; g.beginPath(); g.arc(w * .5, h * .78, 52, 0, 7); g.stroke(); g.beginPath(); g.arc(w * .5, h * .32, 52, 0, 7); g.stroke(); g.beginPath(); g.moveTo(w * .5, h * .78); g.lineTo(w * .62, h * .5); g.lineTo(w * .5, h * .32); g.moveTo(w * .62, h * .5); g.lineTo(w * .38, h * .45); g.stroke(); g.beginPath(); g.arc(w * .3, h * .5, 14, 0, 7); g.fill(); g.beginPath(); g.moveTo(w * .5, h * .02); g.lineTo(w * .78, h * .16); g.lineTo(w * .22, h * .16); g.fill(); }), 1.1, 2.2);

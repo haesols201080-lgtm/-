@@ -211,7 +211,7 @@ function buildSF(progress) {
     S.csm = csm;
   } else { sc.add(sun); sc.add(sun.target); }
   const hemi = new THREE.HemisphereLight(0xdde4ea, 0x9a8f80, .3); sc.add(hemi); S.hemi = hemi;
-  sc.fog = new THREE.FogExp2(0xc9d2d8, .0016);
+  sc.fog = new THREE.FogExp2(0xc9d2d8, .0011);
   S.setTime = ms => {
     const sp = solarPos(ms, 37.7885, -122.396); S.solar = sp;
     const ce = Math.cos(sp.el), dir = new V3(north[0] * Math.cos(sp.az) * ce + east[0] * Math.sin(sp.az) * ce, Math.sin(sp.el), north[1] * Math.cos(sp.az) * ce + east[1] * Math.sin(sp.az) * ce);
@@ -226,10 +226,22 @@ function buildSF(progress) {
     if (csm) { csm.lightDirection.copy(dir).multiplyScalar(-1); for (const l of csm.lights) { l.intensity = sun.intensity; l.color.copy(sun.color); } }
     hemi.intensity = .12 + .22 * day; hemi.color.setRGB(lerp(.35, .86, day), lerp(.4, .88, day), lerp(.55, .9, day));
     const fogC = new THREE.Color().setRGB(lerp(.09, .79, day), lerp(.1, .82, day), lerp(.14, .85, day)); sc.fog.color.copy(fogC);
-    sc.fog.density = S.fogBase ?? .0016;
+    sc.fog.density = S.fogBase ?? .0011;
     S.night = 1 - day; setNight(S.night); if (S.fleet) S.fleet.night(S.night);
     S.exposure = lerp(1.25, .92, day); if (ENG.active === S) ENG.renderer.toneMappingExposure = S.exposure * ENG.exK; skyline.material.color.setScalar(.03 + 1.9 * day);
-    if (!S.envAt || Math.abs(S.envAt - ms) > 20 * 60000) { S.envAt = ms; if (S.envRT) S.envRT.dispose(); S.envRT = ENG.pmrem.fromScene(skyScene, .02); sc.environment = S.envRT.texture; sc.environmentIntensity = .2 + .38 * day; }
+    if (!S.envAt || Math.abs(S.envAt - ms) > 20 * 60000) { S.envAt = ms; if (S.envRT) S.envRT.dispose(); S.envRT = ENG.pmrem.fromScene(skyScene, .02); sc.environment = S.envRT.texture; sc.environmentIntensity = .2 + .38 * day; S.cityEnvDirty = true; }
+    if (S.cityEnvDirty && S.captureCity) S.captureCity();
+  };
+  // street-canyon environment: the sky probe sees open sky in every direction, so glass only ever reflected sky and
+  // shaded streets were lit as if in an open field. Capture the real surroundings once (and again when the light changes)
+  // from the middle of 1st & Howard and use that for reflections and ambient light.
+  S.captureCity = () => {
+    S.cityEnvDirty = false;
+    if (!S.cubeRT) { S.cubeRT = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType }); S.cubeCam = new THREE.CubeCamera(.5, 2500, S.cubeRT); S.cubeCam.position.set(-6, 9, -4); }
+    const r = ENG.renderer, ex = r.toneMapping; sc.environment = S.envRT.texture;
+    S.cubeCam.update(r, sc);
+    if (S.cityEnv) S.cityEnv.dispose(); S.cityEnv = ENG.pmrem.fromCubemap(S.cubeRT.texture);
+    sc.environment = S.cityEnv.texture;
   };
   S.followSun = () => {
     const p = PLAYER.pos, d = S.sunDir || new V3(0, 1, 0); const tx = Math.round(p.x / 2) * 2, tz = Math.round(p.z / 2) * 2;
