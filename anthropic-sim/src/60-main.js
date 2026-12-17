@@ -26,8 +26,8 @@
     ENG.scenes.sf.scene.fog = null; ENG.renderPass.camera = top;
     for (const p of ENG.composer.passes) if (p.camera) p.camera = top;
   }
-  window.__dbg = { THREE, ENG, CITY, SF, S, onRoad }; ENG.playing = true; $('#loading').classList.add('hidden');
+  window.__dbg = { THREE, ENG, CITY, SF, S, onRoad, HQ: typeof HQ !== 'undefined' ? HQ : null, PLAYER }; ENG.playing = true; $('#loading').classList.add('hidden'); if (!top) $('#hud').classList.remove('hidden');
   let last = performance.now();
-  function frame(now) { if (window.__stop) return; const dt = Math.min(.05, (now - last) / 1000); last = now; ENG.t += dt; if (ENG.grade) ENG.grade.uniforms.uTime.value = ENG.t; if (!top) updatePlayer(dt); S.update(dt); ENG.composer.render(); window.__frames = (window.__frames || 0) + 1; requestAnimationFrame(frame); }
+  function frame(now) { if (window.__stop) return; const dt = Math.min(.05, (now - last) / 1000); last = now; ENG.t += dt; if (ENG.grade) ENG.grade.uniforms.uTime.value = ENG.t; if (!top) { updatePlayer(dt); updateInteract(); updateWaypoint(); } S.update(dt); ENG.composer.render(); window.__frames = (window.__frames || 0) + 1; requestAnimationFrame(frame); }
   requestAnimationFrame(frame);
 })().catch(e => { console.error(e); document.body.insertAdjacentHTML('beforeend', '<pre style="position:fixed;top:0;left:0;color:red;z-index:999;background:#000">' + e.stack + '</pre>'); });

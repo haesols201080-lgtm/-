@@ -254,7 +254,10 @@ function buildSF(progress) {
 
   const addGB = (gb, mat, cast = false) => { if (gb.empty) return; const m = new THREE.Mesh(gb.geo(), mat); m.receiveShadow = true; m.castShadow = cast; sc.add(m); return m; };
   // ---------- buildings ----------
+  S.skipFS4 = typeof buildHQ === 'function'; // 500 Howard is built in detail (shell, lobby, 8th floor)
   buildBuildings(S);
+  if (S.skipFS4) buildHQ(S);
+  S.groundY = (x, z) => gy(x, z);
   progress(.55);
 
   // ---------- filler skyline beyond the mapped radius ----------

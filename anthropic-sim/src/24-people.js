@@ -16,11 +16,16 @@ const xform = (g, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => { 
 // lathe through (radius, y) pairs, squashed front-to-back
 function body(prof, sz, seg = 18) { const g = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), seg); g.scale(1, 1, sz); return g; }
 function limb(r0, r1, len, seg = 10) { const g = new THREE.CylinderGeometry(r0, r1, len, seg, 1); g.translate(0, -len / 2, 0); return g; }
-function personKit(seed) {
+// o.indoor: office clothes (sweaters, fleece vests, hoodies; no coats, bags or hats); o.guard: black suit
+const TOPS_IN = [0x2b3340, 0x4a5560, 0x7d8a8f, 0xb5ada0, 0xd8d2c6, 0x6b5a4a, 0x2f4a3f, 0x8c6f5a, 0x1f2124, 0x5a6b7d, 0xa3b0b8, 0x7a4f45];
+function personKit(seed, o = {}) {
   const R = rng(seed), pick = a => a[Math.floor(R() * a.length)];
-  const fem = R() < .45, skin = pick(SKIN), hair = pick(HAIR), top = pick(TOPS), bot = pick(BOTTOMS), shoe = pick(SHOES);
+  const fem = R() < .45, skin = pick(SKIN), hair = pick(HAIR); let top = pick(o.indoor ? TOPS_IN : TOPS), bot = pick(BOTTOMS), shoe = pick(SHOES);
   const style = R(); // 0..: jacket, puffer, coat, vest+shirt, hoodie
-  const kind = style < .3 ? 'jacket' : style < .5 ? 'puffer' : style < .65 ? 'coat' : style < .82 ? 'vest' : 'hoodie';
+  let kind = style < .3 ? 'jacket' : style < .5 ? 'puffer' : style < .65 ? 'coat' : style < .82 ? 'vest' : 'hoodie';
+  if (o.indoor && (kind === 'puffer' || kind === 'coat')) kind = style < .58 ? 'jacket' : 'hoodie';
+  if (o.guard) { kind = 'jacket'; top = 0x16171a; bot = 0x141518; shoe = 0x0e0e10; }
+  const noAcc = o.indoor || o.guard;
   const sh = fem ? .165 : .19, hip = fem ? .165 : .155, puff = kind === 'puffer' ? 1.12 : 1;
   const P = [];
   // torso (outer layer), shoulders to hips; coats run to the knee
@@ -44,8 +49,9 @@ function personKit(seed) {
     P.push(colGeo(xform(cap, 0, 1.69, -.008, 0, 0, 0, .95, 1.12, 1.07), hair));
     if (fem && R() < .7) P.push(colGeo(xform(body([[.001, 1.43], [.085, 1.45], [.1, 1.58], [.1, 1.7], [.001, 1.76]], .75, 14), 0, 0, -.035), hair));
   }
-  if (R() < .18) P.push(colGeo(xform(new THREE.SphereGeometry(.112, 14, 8, 0, Math.PI * 2, 0, Math.PI * .45), 0, 1.7, -.01, -.2, 0, 0, .98, 1.05, 1.06), pick([0x1c1c1e, 0x6a6e73, 0x7a2f2a, 0x2f3d55]))); // beanie
-  if (R() < .3) P.push(colGeo(xform(new RoundedBoxGeometry(.26, .36, .13, 2, .04), 0, 1.22, -.16), pick([0x1b1c1f, 0x2a2d33, 0x3d4a3a, 0x50473c]))); // backpack
+  if (R() < .18 && !noAcc) P.push(colGeo(xform(new THREE.SphereGeometry(.112, 14, 8, 0, Math.PI * 2, 0, Math.PI * .45), 0, 1.7, -.01, -.2, 0, 0, .98, 1.05, 1.06), pick([0x1c1c1e, 0x6a6e73, 0x7a2f2a, 0x2f3d55]))); // beanie
+  if (o.guard) { P.push(colGeo(xform(new THREE.BoxGeometry(.09, .2, .02), 0, 1.36, .118, -.08), 0xeeeeea)); P.push(colGeo(xform(new THREE.BoxGeometry(.035, .18, .022), 0, 1.33, .124, -.08), 0x1a1d24)); } // shirt and tie
+  if (R() < .3 && !noAcc) P.push(colGeo(xform(new RoundedBoxGeometry(.26, .36, .13, 2, .04), 0, 1.22, -.16), pick([0x1b1c1f, 0x2a2d33, 0x3d4a3a, 0x50473c]))); // backpack
   const upper = mergeGeometries(P);
   // arm: shoulder pivot; sleeve, hand; forearm bent slightly
   const arm = mergeGeometries([colGeo(limb(.05 * puff, .045 * puff, .3), top), colGeo(xform(limb(.044 * puff, .037, .26), 0, -.29, .02, -.12), top), colGeo(xform(new THREE.SphereGeometry(.04, 8, 8), 0, -.58, .05, 0, 0, 0, .7, 1.25, .9), skin)]);
@@ -59,7 +65,7 @@ function peopleKits(n = 14) {
 }
 // static person into a Batch: stand or sit (on a seat at height y)
 function addPerson(batch, x, y, z, ry, pose = 'stand', kit = 0) {
-  const K = peopleKits()[kit % PEOPLE.kits.length], mat = PEOPLE.mat;
+  const K = typeof kit === 'object' ? kit : peopleKits()[kit % peopleKits().length]; peopleKits(); const mat = PEOPLE.mat;
   const base = new THREE.Matrix4().compose(new V3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, 0)), new V3(K.h, K.h, K.h));
   const seat = pose === 'sit';
   const B = seat ? base.clone().multiply(new THREE.Matrix4().makeTranslation(0, -.47, -.05)) : base;

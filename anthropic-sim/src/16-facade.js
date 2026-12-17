@@ -10,11 +10,12 @@ const FACADE_KINDS = {
   stone:    { bay: 2.6, fl: 3.9, wx: [.2, .8], wy: [.3, .86], mul: .04, wall: 'concrete_wall_004', wt: [.42, .37, .3], gt: [.62, .64, .64], depth: 5 },
   brick:    { bay: 2.3, fl: 3.6, wx: [.24, .76], wy: [.28, .86], mul: .05, wall: 'red_brick_03', wt: [1, 1, 1], gt: [.62, .64, .64], depth: 4.5, wscale: 2 },
   concrete: { bay: 3.2, fl: 3.7, wx: [.08, .92], wy: [.3, .8], mul: .03, wall: 'concrete_wall_004', wt: [.36, .36, .35], gt: [.6, .64, .66], depth: 5 },
+  foundry:  { bay: 1.52, fl: 4.27, wx: [.02, .98], wy: [.22, .98], mul: .04, wall: 'brushed_concrete', wt: [.05, .09, .09], gt: [.38, .6, .58], depth: 7, spandrelGlass: 1, yoff: 1.38 }, // 500 Howard: floors 2.. start at 5.65 m
   store:    { bay: 6.0, fl: 4.5, wx: [.03, .97], wy: [.03, .8], mul: .05, wall: 'brushed_concrete', wt: [.1, .1, .1], gt: [.72, .74, .73], depth: 9, store: 1 },
 };
 const FACADE_GLSL = /* glsl */`
 varying vec3 vFW; varying vec2 vFUv; varying vec3 vFN;
-uniform float uBay, uFl, uMul, uDepth, uNight, uSeed, uWScale, uSpandrelGlass, uFins, uStore, uDay;
+uniform float uBay, uFl, uMul, uDepth, uNight, uSeed, uWScale, uSpandrelGlass, uFins, uStore, uDay, uYOff;
 uniform vec4 uWin; uniform vec3 uWT, uGT, uWMean;
 float fHash(vec2 p) { p = fract(p * vec2(233.34, 851.73)); p += dot(p, p + 23.45); return fract(p.x * p.y); }
 float fNoise(vec2 p) { vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3. - 2. * f);
@@ -64,7 +65,7 @@ if (glass > .5) {
 `;
 const FACADE_FRAG = /* glsl */`
 float fs = vFUv.x * 6.;                // metres along the façade
-float ft = vFW.y;                      // metres above ground
+float ft = vFW.y - uYOff;              // metres above the floor grid origin
 vec2 fcell = floor(vec2(fs / uBay, ft / uFl)); vec2 ff = fract(vec2(fs / uBay, ft / uFl));
 vec3 fN = normalize(vFN); vec3 fT = normalize(cross(vec3(0., 1., 0.), fN)); vec3 fB = vec3(0., 1., 0.);
 float inWin = step(uWin.x, ff.x) * step(ff.x, uWin.y) * step(uWin.z, ff.y) * step(ff.y, uWin.w);
@@ -122,7 +123,7 @@ function facadeMat2(kind, variant = 0) {
   const vt = (variant % 3) * .08 - .08, base = (K.wall === 'red_brick_03' && ph) ? [ph.mean.x, ph.mean.y, ph.mean.z] : K.wt, wt = base.map(c => c * (1 + vt));
   const U = {
     uBay: { value: K.bay }, uFl: { value: K.fl }, uMul: { value: K.mul }, uDepth: { value: K.depth }, uNight: { value: 0 }, uDay: { value: 1 }, uSeed: { value: variant * 13.7 + kind.length },
-    uWScale: { value: K.wscale || 1.5 }, uSpandrelGlass: { value: K.spandrelGlass || 0 }, uFins: { value: K.fins || 0 }, uStore: { value: K.store || 0 },
+    uWScale: { value: K.wscale || 1.5 }, uSpandrelGlass: { value: K.spandrelGlass || 0 }, uFins: { value: K.fins || 0 }, uStore: { value: K.store || 0 }, uYOff: { value: K.yoff || 0 },
     uWin: { value: new THREE.Vector4(K.wx[0], K.wx[1], K.wy[0], K.wy[1]) }, uWT: { value: new THREE.Vector3(...wt) }, uGT: { value: new THREE.Vector3(...K.gt) }, uWMean: { value: ph ? ph.mean : new THREE.Vector3(.5, .5, .5) },
   };
   m.userData.facade2 = U;

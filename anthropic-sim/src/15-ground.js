@@ -92,6 +92,22 @@ float gRoughAdd = 0.;
   gRoughAdd += .1 * age;
 }
 #endif
+#ifdef G_CARPET
+{ // 50 cm carpet tiles laid quarter-turned: alternate tiles read lighter/darker, seams faintly visible, walked paths flattened
+  vec2 cp = vGW.xz / uJoint; vec2 ci = floor(cp), cf = fract(cp);
+  float q = mod(ci.x + ci.y, 2.); gAlb *= q > .5 ? 1.05 : .95; gAlb *= .97 + .06 * gHash(ci + 2.);
+  vec2 ed = min(cf, 1. - cf) * uJoint; float dj = min(ed.x, ed.y); float aa = fwidth(dj) + 1e-4; gAlb *= 1. - .12 * (1. - smoothstep(.003 - aa, .006 + aa, dj));
+  float stripe = sin((q > .5 ? cf.x : cf.y) * 6.2832 * 9.) * .5 + .5; gAlb *= .97 + .05 * stripe;
+}
+#endif
+#ifdef G_STONE
+{ // honed limestone slabs, 1.2 x 0.6 m, running bond; tone varies slab to slab, faint veining, hairline joints
+  vec2 sp = vGW.xz / vec2(1.2, .6); sp.x += mod(floor(sp.y), 2.) * .5; vec2 ci = floor(sp), cf = fract(sp);
+  gAlb *= .95 + .1 * gHash(ci + 4.); float vein = gFbm(vGW.xz * vec2(2.2, 7.) + ci * 3.1); gAlb *= mix(1., .9, smoothstep(.55, .62, vein) * (1. - smoothstep(.62, .7, vein)));
+  vec2 ed = min(cf, 1. - cf) * vec2(1.2, .6); float dj = min(ed.x, ed.y); float aa = fwidth(dj) + 1e-4; gAlb *= 1. - .35 * (1. - smoothstep(.0015 - aa, .003 + aa, dj));
+  gRoughAdd += .05 * gHash(ci + 9.);
+}
+#endif
 #ifdef G_ROOF
 { // single-ply / built-up roof sections laid at different times: rectangular patches of slightly different tone,
   // lapped seams every ~3 m, ponding stains near drains
@@ -106,7 +122,7 @@ diffuseColor.rgb *= uTint * gAlb;
 `;
 const GROUND_ROUGH = /* glsl */`
 vec4 gArm = ntS(roughnessMap, gUV, gT);
-float roughnessFactor = clamp(roughness * mix(1., gArm.g, uRough) + gRoughAdd, .04, 1.);
+float roughnessFactor = clamp(roughness * mix(1., gArm.g, uRough) + gRoughAdd, .1, 1.);
 diffuseColor.rgb *= mix(1., gArm.r, uAO);
 `;
 const GROUND_NORMAL = /* glsl */`
@@ -126,10 +142,12 @@ const GROUND_KINDS = {
   grass: { id: 'leafy_grass', scale: 2.2, tint: [.075, .11, .045], contrast: 1, macro: 9, mamt: .22, rough: 1, ns: 1 },
   dirt: { id: 'park_dirt', scale: 3, tint: [.12, .09, .065], contrast: 1, macro: 6, mamt: .15, rough: 1, ns: 1 },
   paint: { id: 'asphalt_01', scale: 2.1, tint: [.44, .43, .41], contrast: .55, macro: 4, mamt: .1, rough: 1, ns: .55, r0: .9, flag: 'G_PAINT' },
+  carpet: { id: 'none', pscale: 1, tint: [.085, .082, .078], contrast: .55, macro: 6, mamt: .07, ns: .5, joint: .5, flag: 'G_CARPET' },
+  stone: { id: 'concrete_floor_worn_001', scale: 2.6, tint: [.5, .48, .45], contrast: .3, macro: 8, mamt: .04, rough: .5, ns: .15, r0: .3, flag: 'G_STONE' },
   roof: { id: 'tarred_gravel', det: 'concrete_floor_worn_001', scale: 2.2, dscale: 3, damt: .4, dns: .3, tint: [1, 1, 1], contrast: .45, macro: 12, mamt: .1, rough: 1, ns: .5, flag: 'G_ROOF' },
   concrete: { id: 'concrete_floor_worn_001', det: 'brushed_concrete', scale: 3, dscale: 1.3, damt: .3, dns: .4, tint: [.36, .35, .33], contrast: .7, macro: 10, mamt: .06, rough: 1, ns: .5 },
 };
-const PROC_FALLBACK = { asphalt: 'asphalt', asphaltOld: 'asphalt', sidewalk: 'sidewalk', plaza: 'sidewalk', grass: 'grass', dirt: 'soil', roof: 'roof', concrete: 'sidewalk' };
+const PROC_FALLBACK = { carpet: 'carpet', stone: 'marble', asphalt: 'asphalt', asphaltOld: 'asphalt', sidewalk: 'sidewalk', plaza: 'sidewalk', grass: 'grass', dirt: 'soil', roof: 'roof', concrete: 'sidewalk' };
 function groundMat(kind, o = {}) {
   const K = { ...GROUND_KINDS[kind], ...o };
   const ph = PHOTO.tex[K.id], det = K.det && PHOTO.tex[K.det];

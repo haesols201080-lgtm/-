@@ -129,3 +129,20 @@
 - 가로수: Howard는 런던 플라타너스, 1st St는 인디언 로럴 무화과와 붉은 단풍.
 - Q Specialty Coffee는 405 Howard 안뜰에 있다. BART Montgomery역까지 도보 약 470 m, Embarcadero역까지 약 570 m.
 - 날씨: 안개("Karl"). 1월 최고/최저 기온 58/47°F.
+
+## 500 Howard 실내 (게임의 로비·8층 근거)
+- 출처: Gideon Lewis-Kraus, "What Is Claude? Anthropic Doesn't Know, Either", The New Yorker, 2026-02 (newyorker.substack.com/p/what-is-claude-anthropic-doesnt-know).
+  - 본사는 "in the shadow of the Salesforce tower"에 있다. "There is no exterior signage."
+  - 로비는 "the personality, warmth, and candor of a Swiss bank"를 풍긴다. 볼거리는 철저히 치워져 있다("comprehensive removal of anything interesting to look at").
+  - 10개 층 중 외부인이 들어갈 수 있는 곳은 두 층뿐이다. 검은 옷의 경비("sentinels in black")가 있다.
+  - 10층은 "airy, Scandinavian-style café"이고, 방문객은 동행해야 한다.
+  - 회사 굿즈는 거의 금지다. 출구의 안내문은 건물을 나갈 때 사원증을 가리라고 한다.
+  - 엘리베이터 홀의 작은 화면들: 알비노 악어 생중계, Claude가 Pokémon Red를 하는 생중계.
+  - 아래층 식당: 음료 뷔페, 아이패드를 붙인 작은 기숙사용 냉장고(Claude가 운영하는 매점 "Claudius", Project Vend), 위에 건조식품(Tim Tams). 주문은 Slack으로 한다.
+  - 거의 모든 책상에 텅스텐 큐브가 있다. 옆 식당 냉장고의 음료는 무료다.
+- 출처: Dezeen 2019-08-06 "Slack headquarters San Francisco by Studio O+A", Metropolis "Studio O+A Slack office design".
+  - 500 Howard는 예전 Slack 본사로, 10개 층이다. 설계 주제는 Pacific Crest Trail이다.
+  - 로비 "base camp"에 텐트 모양 좌석이 있었고, 티 라운지와 꼭대기 층 라운지가 있었다.
+  - 게임은 Anthropic이 들어온 뒤의 "스위스 은행" 같은 로비(New Yorker)를 따른다.
+- 임대(The Real Deal, SF Standard): 500 Howard 약 25만 sq ft(2023 입주), 300 Howard 타워 임차, 400 Howard 약 10만 sq ft(2026-04).
+- 게임의 층 높이: 1층 5.5 m, 위층 4.27 m(14 ft), 지붕 44 m, 파라펫 포함 약 46 m. Foundry Square 공개 자료(10층, 약 44~48 m)에 맞춘 추정이다. 평면 배치(코어, 키친, 회의실 위치)는 가상이다.

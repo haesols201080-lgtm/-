@@ -18,6 +18,24 @@ function insetPoly(pts, d, tried = false) { // move every edge inward by d (mitr
   if (!tried && Math.abs(polyArea(out)) > Math.abs(polyArea(pts))) return insetPoly(pts, -d, true); // went outward: flip
   return out;
 }
+// façade quads along a closed footprint (u: metres along the perimeter / 6, v: height / vs); only(i) picks edges
+function facadeWall(gb, pts, y0, y1, uoff, voff, vs = 8, taper = null, cx = 0, cz = 0, only = null) {
+  let per = 0;
+  const levels = taper ? Array.from({ length: 21 }, (_, i) => y0 + (y1 - y0) * i / 20) : [y0, y1];
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i], c = pts[(i + 1) % pts.length]; const L = Math.hypot(c[0] - a[0], c[1] - a[1]); if (L < .05) continue;
+    if (only && !only(i)) { per += L; continue; }
+    const ex = (c[0] - a[0]) / L, ez = (c[1] - a[1]) / L; let nx = ez, nz = -ex;
+    if (pip((a[0] + c[0]) / 2 + nx * .05, (a[1] + c[1]) / 2 + nz * .05, pts)) { nx = -nx; nz = -nz; }
+    for (let l = 0; l < levels.length - 1; l++) {
+      const ya = levels[l], yb = levels[l + 1], s0 = taper ? taper(ya) : 1, s1 = taper ? taper(yb) : 1;
+      const P = (p, s, y) => [cx + (p[0] - cx) * s, y, cz + (p[1] - cz) * s];
+      const v0 = -(ya + voff) / vs, v1 = -(yb + voff) / vs, u0 = (per + uoff) / 6, u1 = (per + L + uoff) / 6;
+      quadOut(gb, P(a, s0, ya), P(c, s0, ya), P(c, s1, yb), P(a, s1, yb), [nx, 0, nz], [u0, v0], [u1, v0], [u1, v1], [u0, v1]);
+    }
+    per += L;
+  }
+}
 function buildBuildings(S) {
   const sc = S.scene, groups = new Map(), gbFor = mat => { let g = groups.get(mat); if (!g) groups.set(mat, g = new GeoBuf()); return g; };
   const roofGB = new GeoBuf(), plant = new Batch(), R0 = rng(77);
@@ -31,22 +49,7 @@ function buildBuildings(S) {
     if (!partsOf.has(b)) partsOf.set(b, []); partsOf.get(b).push({ pts, h: p.h, mh: p.mh || 0, rs: p.rs, col: SFR.p[pi], pi });
   });
   const remOf = new Map(); (SFG.rem || []).forEach((r, ri) => { if (!remOf.has(r[0])) remOf.set(r[0], []); remOf.get(r[0]).push([ri, r]); });
-  const wall = (gb, pts, y0, y1, uoff, voff, vs = 8, taper = null, cx = 0, cz = 0) => {
-    let per = 0;
-    const levels = taper ? Array.from({ length: 21 }, (_, i) => y0 + (y1 - y0) * i / 20) : [y0, y1];
-    for (let i = 0; i < pts.length; i++) {
-      const a = pts[i], c = pts[(i + 1) % pts.length]; const L = Math.hypot(c[0] - a[0], c[1] - a[1]); if (L < .05) continue;
-      const ex = (c[0] - a[0]) / L, ez = (c[1] - a[1]) / L; let nx = ez, nz = -ex;
-      if (pip((a[0] + c[0]) / 2 + nx * .05, (a[1] + c[1]) / 2 + nz * .05, pts)) { nx = -nx; nz = -nz; }
-      for (let l = 0; l < levels.length - 1; l++) {
-        const ya = levels[l], yb = levels[l + 1], s0 = taper ? taper(ya) : 1, s1 = taper ? taper(yb) : 1;
-        const P = (p, s, y) => [cx + (p[0] - cx) * s, y, cz + (p[1] - cz) * s];
-        const v0 = -(ya + voff) / vs, v1 = -(yb + voff) / vs, u0 = (per + uoff) / 6, u1 = (per + L + uoff) / 6;
-        quadOut(gb, P(a, s0, ya), P(c, s0, ya), P(c, s1, yb), P(a, s1, yb), [nx, 0, nz], [u0, v0], [u1, v0], [u1, v1], [u0, v1]);
-      }
-      per += L;
-    }
-  };
+  const wall = facadeWall;
   const roofPoly = (pts, y, col, s = 1, cx = 0, cz = 0) => {
     roofGB.col = col;
     const tris = THREE.ShapeUtils.triangulateShape(pts.map(p => new THREE.Vector2(p[0], p[1])), []);

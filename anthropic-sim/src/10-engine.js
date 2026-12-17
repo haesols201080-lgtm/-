@@ -255,9 +255,9 @@ class GeoBuf {
   get empty() { return this.p.length === 0; }
   geo() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2)); if (this.c.length === this.p.length) g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.computeBoundingSphere(); return g; }
 }
-function cleanGeo(g) {
+function cleanGeo(g, keepColor = false) {
   g = g.index ? g.toNonIndexed() : g.clone();
-  for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
+  for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k) && !(keepColor && k === 'color')) g.deleteAttribute(k);
   if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
   if (!g.attributes.normal) g.computeVertexNormals();
   return g;
@@ -266,7 +266,7 @@ class Batch {
   constructor() { this.g = new Map(); }
   add(mat, geo, matrix) {
     let e = this.g.get(mat); if (!e) { e = []; this.g.set(mat, e); }
-    const gg = cleanGeo(geo); if (matrix) gg.applyMatrix4(matrix); e.push(gg);
+    const gg = cleanGeo(geo, !!mat.vertexColors); if (matrix) gg.applyMatrix4(matrix); e.push(gg);
   }
   box(mat, x, y, z, w, h, d, ry = 0, r = 0) { // centered box; r>0 → rounded
     const g = r > 0 ? new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2 - .001, h / 2 - .001, d / 2 - .001)) : new THREE.BoxGeometry(w, h, d);
@@ -294,6 +294,7 @@ class Collider {
     const i0 = Math.floor(Math.min(x1, x2) / c) - 1, i1 = Math.floor(Math.max(x1, x2) / c) + 1;
     const j0 = Math.floor(Math.min(z1, z2) / c) - 1, j1 = Math.floor(Math.max(z1, z2) / c) + 1;
     for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const k = this.key(i, j); let a = this.grid.get(k); if (!a) this.grid.set(k, a = []); a.push(s); }
+    return s;
   }
   poly(pts, y0, y1, closed = true) { for (let i = 0; i < pts.length - (closed ? 0 : 1); i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; this.seg(a[0], a[1], b[0], b[1], y0, y1); } }
   box(cx, cz, w, d, ry = 0, y0 = -10, y1 = 9999) {
@@ -306,7 +307,7 @@ class Collider {
       const a = this.grid.get(this.key(Math.floor(pos.x / this.cell), Math.floor(pos.z / this.cell))); if (!a) return;
       let moved = false;
       for (const s of a) {
-        if (y < s.y0 - .2 || y > s.y1) continue;
+        if (s.off || y < s.y0 - .2 || y > s.y1) continue;
         const dx = s.x2 - s.x1, dz = s.z2 - s.z1, L2 = dx * dx + dz * dz || 1e-6;
         let t = ((pos.x - s.x1) * dx + (pos.z - s.z1) * dz) / L2; t = clamp(t, 0, 1);
         const cx = s.x1 + dx * t, cz = s.z1 + dz * t; let ex = pos.x - cx, ez = pos.z - cz; const d = Math.hypot(ex, ez);
@@ -406,6 +407,10 @@ function buildComposer() {
   const sc = ENG.active ? ENG.active.scene : new THREE.Scene();
   const c = new EffectComposer(r); c.setPixelRatio(Q.pr); c.setSize(innerWidth, innerHeight);
   ENG.renderPass = new RenderPass(sc, ENG.camera); c.addPass(ENG.renderPass);
+  // sun glints on mirror-smooth glass and stone can exceed half-float range; one Inf pixel turns into NaN in the bloom blur
+  // and blacks out the frame, so clamp the HDR image (and drop NaNs) before any post effect reads it
+  c.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main() { vec4 c = texture2D(tDiffuse, vUv); if (!(c.r == c.r) || !(c.g == c.g) || !(c.b == c.b)) c.rgb = vec3(0.); gl_FragColor = vec4(min(c.rgb, vec3(48.)), c.a); }' }));
   if (Q.ao) { const ao = new GTAOPass(sc, ENG.camera, innerWidth, innerHeight); ao.output = GTAOPass.OUTPUT.Default; ao.blendIntensity = .85; ao.updateGtaoMaterial({ radius: .6, distanceExponent: 1.5, thickness: 1.2, scale: 1.1, samples: Q.aoS || 12 }); ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: Q.aoS || 12 }); logDepthAO(ao); c.addPass(ao); ENG.aoPass = ao; } else ENG.aoPass = null;
   if (Q.bloom) { const b = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .22, .5, .92); c.addPass(b); ENG.bloomPass = b; } else ENG.bloomPass = null;
   c.addPass(new OutputPass());
