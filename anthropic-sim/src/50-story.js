@@ -397,7 +397,7 @@ function initChat() {
     { id: PPL.buddy.name, dm: 1, msgs: [] }] };
 }
 async function actDay1() {
-  initChat(); GAME.avail = ['chat', 'mail', 'cal', 'doc']; HQ.needBadge = () => !!GAME.flags.badge;
+  initChat(); timesDigest(1); GAME.avail = ['chat', 'mail', 'cal', 'doc']; HQ.needBadge = () => !!GAME.flags.badge;
   await card('2027년 2월 1일 월요일, 오전 8시 40분', '샌프란시스코, 1st & Howard', '입사 첫날', 2600);
   await fadeTo(() => toSF(-8, -6, SWY, 140, Date.UTC(2027, 1, 1, 16, 40)));
   setObj('500 Howard 로비로 들어간다 (간판은 없다)'); setWaypoint(new V3(-21, 1.5, -27.3), '500 Howard');
@@ -418,12 +418,14 @@ async function actDay1() {
   await wait(500);
   await say(B.name, `${GAME.name}! 반가워요. 저는 Noor, 이번 주 버디예요. 첫날은 다들 길을 잃어요. 자리로 같이 가요.`, { role: B.role });
   await say(B.name, '여기가 8층이에요. 저기 주방에 커피랑 무료 음료가 있고, 작은 냉장고는 Claudius 거예요. Claude가 운영하는 매점이에요. 나중에 Slack으로 주문해 봐요.', { role: B.role, src: SRC.vend });
+  await say(B.name, '9시 반에 온보딩 세션이 있어요. 서쪽 회의실 A예요. 끝나면 자리로 데려다줄게요.', { role: B.role });
+  await onboardingSession();
   const d = HQ.myDesk; bud.position.set(d.x + 1.2, HQ.F8, d.z + d.f * 1.6);
   setObj('내 자리로 가서 노트북을 연다'); setWaypoint(new V3(d.x, HQ.F8 + 1, d.z), '내 자리');
   post('new-hires', 'Anthropic Onboarding', `이번 주 입사자 여러분, 환영합니다! 🎉\n오늘과 내일은 온보딩 프로그램이에요(격주로 이틀씩). 각자 버디가 배정되어 있어요.\n첫 할 일: 자기 이름으로 노트북 채널을 만들고, 이번 주 목표를 올려 주세요.`, { c: '#d97757' });
   post(B.name, B.name, '자리 찾았어요? 노트북 채널 만드는 거 잊지 말아요! 다들 매주 월요일에 "These are my goals for the week…"로 시작해요 :)', { c: B.c });
   GAME.doc = `<h1>온보딩 1일차</h1><p>환영합니다. 오늘 할 일:</p><ul><li>Slack에 개인 노트북 채널 만들기 (#notebook-이름). 매주 목표를 쓰고, 생각을 적는 곳이다.</li><li>Claude Code 설치, 팀 저장소의 <code>CLAUDE.md</code> 읽기</li><li>버디와 점심</li></ul><h2>우리가 일하는 방식</h2><ul><li>“the best argument wins, not the loudest voice or the most senior title.” (S-1)</li><li>high-trust, low-ego</li><li>Do the simple thing that works</li></ul><h2>CLAUDE.md (팀 저장소)</h2><pre># eval-harness\n- 테스트: make test (pytest -q)\n- 불안정한 테스트는 고치기 전에 재현부터\n- assert를 느슨하게 바꿔서 통과시키지 말 것\n- PR에는 무엇을 왜 바꿨는지, 어떻게 확인했는지 적기</pre>`;
-  GAME.cal = [{ t: '월 09:30–17:00', n: '온보딩 1일차' }, { t: '화 09:30–12:00', n: '온보딩 2일차 · 오후 첫 작업' }, { t: '수 11:00–12:00', n: 'DVQ (Dario Vision Quest) · 전사' }, { t: '목 14:00–15:00', n: '출시 준비 리뷰 (Launch readiness)' }, { t: '금 16:00', n: '노트북 채널에 주간 정리' }];
+  GAME.cal = [{ t: '월 09:30–11:00', n: '온보딩 세션 · 회의실 A' }, { t: '화 10:00–10:15', n: '팀 스탠드업 · 회의실 B' }, { t: '화 13:00', n: '첫 작업: EVAL-482 (서준 리뷰)' }, { t: '수 11:00–12:00', n: 'DVQ (Dario Vision Quest) · 전사' }, { t: '목 14:00–15:00', n: '출시 준비 리뷰 (Launch readiness) · 회의실 C' }, { t: '금 15:00–15:30', n: '1:1 · Theo · 회의실 A' }, { t: '금 16:00', n: '노트북 채널에 주간 회고' }];
   await new Promise(res => { HQ.onDesk = () => { sitAtDesk(); openLaptop('chat', () => { standUp(); if (GAME.flags.day1done) { HQ.onDesk = null; res(); } }); if (!GAME.flags.nbStarted) { GAME.flags.nbStarted = 1; notebookFlow(); } }; });
   setStage('a2-day2'); return actDay2();
 }
@@ -446,7 +448,11 @@ async function notebookFlow() {
 }
 async function actDay2() {
   initChat(); GAME.flags.badge = true; HQ.needBadge = () => true; GAME.avail = ['chat', 'mail', 'cal', 'doc', 'term'];
-  await card('2월 2일 화요일', '첫 작업', '', 2000);
+  await card('2월 2일 화요일, 오전 9시 55분', '팀 스탠드업', '', 2000);
+  await fadeTo(() => { toSF(-64.2, -36.4, HQ.F8, -90, Date.UTC(2027, 1, 2, 17, 55)); });
+  timesDigest(2);
+  await standup();
+  await card('오후 1시 10분', '첫 작업', '', 1600);
   await fadeTo(() => { toSF(HQ.myDesk.x, HQ.myDesk.z + HQ.myDesk.f * 1.4, HQ.F8, HQ.myDesk.f > 0 ? 0 : 180, Date.UTC(2027, 1, 2, 21, 10)); });
   setObj('자리에서 Claude Code로 불안정한 테스트를 고친다'); setWaypoint(new V3(HQ.myDesk.x, HQ.F8 + 1, HQ.myDesk.z), '내 자리');
   GAME.term = [`<div class="d">~/eval-harness (main)</div><div><span class="c">$</span> claude</div><div class="box"><span class="c">✻ Claude Code</span>  <span class="d">CLAUDE.md를 읽었어요 · eval-harness</span></div><div class="d">티켓 EVAL-482: test_sampler_respects_seed 가 약 5% 확률로 실패</div>`];
@@ -510,6 +516,7 @@ function dvqSetup() {
 }
 async function actDay3() {
   initChat(); GAME.flags.badge = true; HQ.needBadge = () => true; GAME.avail = ['chat', 'mail', 'cal', 'doc'];
+  timesDigest(3);
   await card('2월 3일 수요일, 오전 11시', 'DVQ — Dario Vision Quest', '2주마다 열리는 전사 발표', 2400);
   await fadeTo(() => { toSF(HQ.myDesk.x, HQ.myDesk.z + HQ.myDesk.f * 1.4, HQ.F8, HQ.myDesk.f > 0 ? 0 : 180, Date.UTC(2027, 1, 3, 18, 58)); dvqSetup(); });
   post(PPL.buddy.name, PPL.buddy.name, '곧 DVQ 시작해요! 주방 큰 화면으로 같이 봐요. 10층에서 하는 걸 모든 층과 다른 사무소가 같이 봐요.', { c: PPL.buddy.c });
@@ -563,8 +570,9 @@ async function actDay3() {
 }
 async function actDay4() {
   initChat(); GAME.flags.badge = true; HQ.needBadge = () => true; GAME.avail = ['chat', 'mail', 'cal', 'doc', 'term'];
-  await card('2월 4일 목요일, 오후 2시', '출시 준비 리뷰', '', 2200);
-  await fadeTo(() => { toSF(HQ.myDesk.x, HQ.myDesk.z + HQ.myDesk.f * 1.4, HQ.F8, HQ.myDesk.f > 0 ? 0 : 180, Date.UTC(2027, 1, 4, 22, 0)); });
+  timesDigest(4);
+  await card('2월 4일 목요일, 오후 1시', '위험 평가 결과', '2시에 출시 준비 리뷰', 2200);
+  await fadeTo(() => { toSF(HQ.myDesk.x, HQ.myDesk.z + HQ.myDesk.f * 1.4, HQ.F8, HQ.myDesk.f > 0 ? 0 : 180, Date.UTC(2027, 1, 4, 21, 0)); });
   setObj('자리에서 평가 결과를 확인한다'); setWaypoint(new V3(HQ.myDesk.x, HQ.F8 + 1, HQ.myDesk.z), '내 자리');
   GAME.doc = `<h1>출시 준비 리뷰 — 에이전트 기능 업데이트</h1><p>이번 업데이트는 Claude Code의 장시간 자율 작업 기능을 넓힌다. 출시 전에 위험 평가를 돌리고, 기준(threshold)을 넘으면 완화책 없이는 출시하지 않는다(Responsible Scaling Policy).</p><h2>체크리스트</h2><ul><li>평가 하네스 결과 (담당: ${esc(GAME.me)} — 이번 주 고친 하네스로 재실행)</li><li>Frontier Red Team 분석 (${PPL.red.name})</li><li>시스템 카드 초안</li></ul><p class="cite">배경: Anthropic은 출시마다 시스템 카드를 공개하고, Frontier Red Team이 분석한다. RSP는 2026년에 v3.0(2-24)부터 v3.4(7-08)까지 개정됐다. Responsible Scaling Officer와 익명 신고 채널이 있다.</p>`;
   GAME.term = [`<div class="d">~/eval-harness (main)</div><div><span class="c">$</span> make eval SUITE=autonomy-risk SEEDS=5</div><div class="d">● 5개 시드 실행 중… (이번 주 고친 sampler 덕분에 결과가 재현된다)</div>`];
@@ -582,20 +590,24 @@ async function actDay4() {
     if (v === 'report') { addScore('honesty', 3); addScore('mission', 3); }
     termOut(`<div class="g">리포트 업로드: 시드 5개 전체, 기준 초과 2건 표시, 재현 방법 첨부</div>`);
     post('claude-code-team', GAME.me, '평가 결과 올렸어요. 평균 0.23이지만 5개 중 2개 시드가 기준 0.25를 넘었어요. 재현 방법과 원 데이터 첨부했어요. 애매해서 그대로 적었습니다.', { c: '#d97757' });
-    await wait(900);
-    post('claude-code-team', PPL.red.name, `고마워요, ${GAME.me}님. 시드 분산이 크다는 것 자체가 신호예요. Red Team에서 원인 분석하고, 완화책(권한 확인 단계 추가) 넣고 다시 돌릴게요. 출시는 일주일 미뤄요. 이게 정확히 이 절차가 있는 이유예요.`, { c: PPL.red.c, rx: ['🙏 9', '✅ 5'] });
-    post('claude-code-team', PPL.pm.name, `제가 성급했어요. 시드 골라 오라고 한 건 잘못이었어요, 미안해요. 일정은 제가 조정할게요.`, { c: PPL.pm.c, rx: ['❤️ 12'] });
-    post('appreciation-log', PPL.red.name, `${GAME.me}님, 불편한 숫자를 그대로 올려 줘서 고마워요. 입사 나흘 차에요.`, { c: PPL.red.c, rx: ['🙌 23'] });
-    toast('출시 연기', '완화책을 넣고 일주일 뒤 다시 평가한다. 노트북을 닫자.', '◆', '#9b3d3d'); st.done = 1;
+    toast('2시 출시 준비 리뷰', '결과를 올렸다. 노트북을 닫고 회의실 C로 간다.', '◆', '#9b3d3d'); st.done = 1;
   })();
   await deskLaptop('term', () => st.done);
   await run;
+  const how = await launchReview();
+  post('claude-code-team', PPL.red.name, `리뷰 결론: 권한 확인 단계 추가, 시드 20개로 재평가, 출시 일주일 연기.${how === 'spin' ? '' : ` ${GAME.me}님이 올린 원 데이터 덕에 빨리 정했어요.`}`, { c: PPL.red.c });
+  if (how !== 'spin') post('appreciation-log', PPL.red.name, `${GAME.me}님, 불편한 숫자를 그대로 올려 줘서 고마워요. 입사 나흘 차예요.`, { c: PPL.red.c, rx: ['🙌 23'] });
+  else { if (!chatCh(PPL.hm.name)) GAME.chat.ch.push({ id: PPL.hm.name, dm: 1, msgs: [] }); post(PPL.hm.name, PPL.hm.name, '리뷰 때 일, 금요일 1:1에서 얘기해요. 혼내려는 거 아니에요.', { c: PPL.hm.c }); }
+  toast('출시 연기', '완화책을 넣고 일주일 뒤 다시 평가한다.', '◆', '#9b3d3d');
   setStage('a2-day5'); return actDay5();
 }
 async function actDay5() {
   initChat(); GAME.flags.badge = true; HQ.needBadge = () => true; GAME.avail = ['chat', 'mail', 'cal', 'doc', 'rep'];
-  await card('2월 5일 금요일, 오후 4시', '첫 주의 끝', '', 2200);
-  await fadeTo(() => { toSF(HQ.myDesk.x, HQ.myDesk.z + HQ.myDesk.f * 1.4, HQ.F8, HQ.myDesk.f > 0 ? 0 : 180, Date.UTC(2027, 1, 6, 0, 0)); });
+  timesDigest(5);
+  await card('2월 5일 금요일, 오후 3시', '첫 1:1', '', 2200);
+  await fadeTo(() => { toSF(-64.2, -42.4, HQ.F8, -90, Date.UTC(2027, 1, 5, 22, 58)); });
+  await oneOnOne();
+  GAME.clock = Date.UTC(2027, 1, 6, 0, 0);
   setObj('노트북 채널에 이번 주를 정리한다'); setWaypoint(new V3(HQ.myDesk.x, HQ.F8 + 1, HQ.myDesk.z), '내 자리');
   const ch = 'notebook-' + (GAME.me || 'me').toLowerCase().replace(/\s+/g, '');
   const flow = (async () => {
@@ -617,6 +629,6 @@ async function actDay5() {
   setObj('자유롭게 둘러보기 · Esc: 메뉴'); setWaypoint(null);
 }
 // runs story triggers every frame in the city scene
-function storyHooks() { ENG.scenes.sf.upd.push(() => { if (ENG.active === ENG.scenes.sf) runTriggers(); }); }
+function storyHooks() { officeLife(); ENG.scenes.sf.upd.push(() => { if (ENG.active === ENG.scenes.sf) runTriggers(); }); }
 const STAGES = { 'a1-apply': actApply, 'a1-mail': actMail, 'a1-recruiter': actRecruiter, 'a1-code': actCode, 'a1-hm': actHM, 'a1-onsite': actOnsite, 'a1-offer': actOffer, 'a2-day1': actDay1, 'a2-day2': actDay2, 'a2-day3': actDay3, 'a2-day4': actDay4, 'a2-day5': actDay5 };
 async function runFrom(stage) { setStage(stage); const f = STAGES[stage] || actApply; try { await f(); } catch (e) { console.error(e); } }

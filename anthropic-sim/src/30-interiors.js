@@ -30,6 +30,36 @@ function polyFlat(gb, pts, y, up = true, tile = 1) {
 }
 function meshOf(sc, gb, mat, cast = false, recv = true) { if (gb.empty) return null; const m = new THREE.Mesh(gb.geo(), mat); m.castShadow = cast; m.receiveShadow = recv; sc.add(m); return m; }
 // canvas texture
+// marker on a whiteboard: what the last meeting in each room left behind (fictional working notes)
+function whiteboardTex(k) {
+  return cTex(1024, 563, (g, w, h) => {
+    g.fillStyle = '#f2f2ef'; g.fillRect(0, 0, w, h);
+    const R = rng(900 + k); g.globalAlpha = .07; g.strokeStyle = '#335'; g.lineWidth = 9; // ghosts of erased marker
+    for (let i = 0; i < 9; i++) { g.beginPath(); g.moveTo(R() * w, R() * h); g.bezierCurveTo(R() * w, R() * h, R() * w, R() * h, R() * w, R() * h); g.stroke(); }
+    g.globalAlpha = 1; g.lineCap = 'round'; g.lineJoin = 'round';
+    const pen = (c, lw = 4) => { g.strokeStyle = g.fillStyle = c; g.lineWidth = lw; };
+    const txt = (t, x, y, sz = 30, c = '#1a2c6e') => { pen(c); g.font = `${sz}px "Comic Sans MS", "Segoe Print", cursive, sans-serif`; g.save(); g.translate(x, y); g.rotate((R() - .5) * .03); g.fillText(t, 0, 0); g.restore(); };
+    const box = (x, y, bw, bh, c = '#1a2c6e') => { pen(c, 4); g.beginPath(); g.moveTo(x + R() * 3, y); g.lineTo(x + bw, y + R() * 3); g.lineTo(x + bw - R() * 3, y + bh); g.lineTo(x, y + bh - R() * 3); g.closePath(); g.stroke(); };
+    const arrow = (x0, y0, x1, y1, c = '#1a1a1a') => { pen(c, 4); g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo((x0 + x1) / 2, (y0 + y1) / 2 - 14, x1, y1); g.stroke(); const a = Math.atan2(y1 - y0, x1 - x0); g.beginPath(); g.moveTo(x1, y1); g.lineTo(x1 - 18 * Math.cos(a - .45), y1 - 18 * Math.sin(a - .45)); g.moveTo(x1, y1); g.lineTo(x1 - 18 * Math.cos(a + .45), y1 - 18 * Math.sin(a + .45)); g.stroke(); };
+    const sticky = (x, y, t, c) => { g.fillStyle = c; g.fillRect(x, y, 120, 92); g.fillStyle = 'rgba(0,0,0,.08)'; g.fillRect(x, y + 86, 120, 6); txt(t, x + 10, y + 50, 22, '#222'); };
+    if (k === 0) { // onboarding
+      txt('Onboarding — week of 2/1', 50, 70, 40); pen('#1a2c6e', 3); g.beginPath(); g.moveTo(50, 84); g.lineTo(520, 86); g.stroke();
+      ['Day 1: how we work · values · RSP', 'Day 2: tools · Claude Code · CLAUDE.md', 'buddy ↔ new hire', 'notebook channel → weekly goals'].forEach((t, i) => txt('• ' + t, 60, 150 + i * 62, 30));
+      txt('ask early!', 700, 420, 44, '#b3261e'); box(680, 370, 250, 72, '#b3261e');
+    } else if (k === 1) { // the team's board
+      ['TODO', 'DOING', 'REVIEW', 'DONE'].forEach((t, i) => { txt(t, 40 + i * 245, 60, 32, '#1a1a1a'); if (i) { pen('#1a1a1a', 3); g.beginPath(); g.moveTo(20 + i * 245, 30); g.lineTo(22 + i * 245, h - 30); g.stroke(); } });
+      [['EVAL-482', 1, 0], ['seed fix', 2, 0], ['agent eval', 1, 1], ['docs', 0, 0], ['sampler', 3, 0], ['flaky CI', 0, 1], ['harness', 3, 1]].forEach(([t, c, r], i) => sticky(50 + c * 245 + (R() - .5) * 16, 100 + r * 120 + (R() - .5) * 10, t, ['#ffe680', '#ffd1dc', '#c6f1c9', '#bfe3ff'][i % 4]));
+      txt('ship: Mon?', 60, 470, 34, '#b3261e');
+    } else { // risk evaluation
+      txt('agent eval — risky task success', 40, 64, 36); box(40, 110, 230, 80); txt('task suite', 66, 160, 30);
+      arrow(280, 150, 400, 150); box(410, 110, 220, 80); txt('agent run', 440, 160, 30); arrow(640, 150, 760, 150); box(770, 110, 200, 80); txt('grader', 810, 160, 30);
+      pen('#1a1a1a', 3); g.beginPath(); g.moveTo(80, 480); g.lineTo(80, 260); g.moveTo(80, 480); g.lineTo(560, 480); g.stroke();
+      pen('#b3261e', 3); g.setLineDash([12, 10]); g.beginPath(); g.moveTo(80, 330); g.lineTo(560, 330); g.stroke(); g.setLineDash([]); txt('threshold .25', 400, 318, 24, '#b3261e');
+      [.21, .19, .27, .22, .26].forEach((v, i) => { const y = 480 - (v - .1) / .2 * 230; pen(v > .25 ? '#b3261e' : '#1a2c6e'); g.beginPath(); g.arc(130 + i * 90, y, 9, 0, 7); g.fill(); });
+      txt('n = 5 seeds → 20?', 640, 330, 34); txt('variance ≠ noise', 640, 400, 34, '#b3261e');
+    }
+  });
+}
 function cTex(w, h, draw, srgb = true) { const c = canv(w, h), g = c.getContext('2d'); draw(g, w, h); const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ENG.aniso; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }
 const CMAT = new Map();
 const cm = (c, r = .5, m = 0) => { const k = c + ':' + r + ':' + m; if (!CMAT.has(k)) CMAT.set(k, std({ color: c, roughness: r, metalness: m, envI: .55 })); return CMAT.get(k); };
@@ -330,7 +360,13 @@ function buildFloor8(S, B, Bin, IM, R) {
     for (let k = 0; k < 3; k++) for (const s of [-1, 1]) chair(Bin, IM, (x0 + x1) / 2 - 1.2 + k * 1.2, F, (z0 + z1) / 2 + s * 1.0, s > 0 ? Math.PI : 0, R);
     Bin.box(IM.black, x1 - .08, F + 1.45, (z0 + z1) / 2, .05, .85, 1.5);
     col.box((x0 + x1) / 2, (z0 + z1) / 2, 3.8, 2.4, 0, cy0, cy1);
+    // a whiteboard on the side wall, left over from the last meeting
+    const wbx = (x0 + x1) / 2 + .3, wb = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 1.1), new THREE.MeshStandardMaterial({ map: whiteboardTex(rooms.length - 1), roughness: .32, envMapIntensity: .5 }));
+    wb.position.set(wbx, F + 1.5, z1 - .062); wb.rotation.y = Math.PI; sc.add(wb);
+    Bin.box(IM.mull, wbx, F + 1.5, z1 - .056, 2.04, 1.14, .01); Bin.box(IM.mull, wbx, F + .93, z1 - .1, 1.7, .025, .08);
+    for (const [dx, c] of [[-.5, 0x1d3f8a], [-.42, 0x1a1a1a], [-.34, 0xb3261e]]) Bin.box(cm(c, .5), wbx - dx, F + .955, z1 - .1, .13, .018, .018);
   }
+  HQ.rooms = rooms; HQ.core = core;
   wall(-61.5, -30, core.x0, -30, IM.wall, CH, .1);
   for (let k = 0; k < 5; k++) { const x = -53 + k * 1.6, z = -50.2; wbox(Bin, IM.fabricG, x, F + 1.1, z, 1.35, 2.2, 1.3, 0, 1); Bin.box(IM.glassIn, x, F + 1.1, z + .66, 1.1, 2.0, .02); col.box(x, z, 1.4, 1.35, 0, cy0, cy1); }
   // ---- desks: pods of four, everywhere the plan has room ----
