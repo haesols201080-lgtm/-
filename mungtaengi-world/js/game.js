@@ -1889,8 +1889,15 @@
     ti.appendChild(ZZAL.imgEl('title'));
     $('#continue').disabled = !loadSave();
     $('#newgame').onclick = () => {
-      if (loadSave() && !confirm('저장된 게임이 있어. 새로 시작하면 지워지는데 괜찮아?')) return;
-      startGame(false);
+      if (!loadSave()) return startGame(false);
+      UI.modal((box, close) => {
+        box.innerHTML = '<h2>새로 시작?</h2><p>저장된 게임이 있어. 새로 시작하면 지워지는데 괜찮아?</p>';
+        const row = document.createElement('div'); row.className = 'btnrow';
+        const ok = document.createElement('button'); ok.className = 'btn'; ok.textContent = '새로 시작';
+        ok.onclick = () => { UI.closeModal(true); startGame(false); };
+        const no = document.createElement('button'); no.className = 'btn close'; no.textContent = '취소'; no.onclick = close;
+        row.append(ok, no); box.appendChild(row);
+      }, { cls: 'help-box' });
     };
     $('#continue').onclick = () => startGame(true);
     $('#zzalbtn').onclick = () => openZzalManager();

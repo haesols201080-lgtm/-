@@ -250,3 +250,5 @@ table.help td:first-child { color: #ffe066; font-weight: 700; white-space: nowra
   .title-box h1 { font-size: 38px; }
   #bossbar { bottom: 150px; width: 70%; }
 }
+.btnrow { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
+.btnrow .btn.close { position: static; margin: 0; }
