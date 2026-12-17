@@ -2238,19 +2238,35 @@ function insetPoly(pts, d, tried = false) { // move every edge inward by d (mitr
 // façade quads along a closed footprint (u: metres along the perimeter / 6, v: height / vs); only(i) picks edges
 // v carries no texture coordinate (the façade shader works in world metres): it tells the shader where a street door is
 // on that edge (-1: none · store glazing: bit mask of 6 m bays · other walls: metres along the façade of the door's centre)
-function facadeWall(gb, pts, y0, y1, uoff, voff, vs = 8, taper = null, cx = 0, cz = 0, only = null, dv = null) {
-  let per = 0; gb.col = [y1, y0, 1]; // the wall's top and bottom: the shader drops windows that would not fit (see facadeMesh)
+// occ = { bay, f(x, z) → roof height of whatever stands just in front }: where a lower block or a neighbour stands against the
+// wall, its windows start a metre above that roof (whole bays, so no window is cut in half)
+function facadeWall(gb, pts, y0, y1, uoff, voff, vs = 8, taper = null, cx = 0, cz = 0, only = null, dv = null, occ = null) {
+  let per = 0;
   const levels = taper ? Array.from({ length: 21 }, (_, i) => y0 + (y1 - y0) * i / 20) : [y0, y1];
   for (let i = 0; i < pts.length; i++) {
     const a = pts[i], c = pts[(i + 1) % pts.length]; const L = Math.hypot(c[0] - a[0], c[1] - a[1]); if (L < .05) continue;
     if (only && !only(i)) { per += L; continue; }
     const ex = (c[0] - a[0]) / L, ez = (c[1] - a[1]) / L; let nx = ez, nz = -ex;
     if (pip((a[0] + c[0]) / 2 + nx * .05, (a[1] + c[1]) / 2 + nz * .05, pts)) { nx = -nx; nz = -nz; }
-    for (let l = 0; l < levels.length - 1; l++) {
-      const ya = levels[l], yb = levels[l + 1], s0 = taper ? taper(ya) : 1, s1 = taper ? taper(yb) : 1;
-      const P = (p, s, y) => [cx + (p[0] - cx) * s, y, cz + (p[1] - cz) * s];
-      const dd = dv ? dv(i) : null, v0 = dd != null ? dd : -1, v1 = v0, u0 = (per + uoff) / 6, u1 = (per + L + uoff) / 6;
-      quadOut(gb, P(a, s0, ya), P(c, s0, ya), P(c, s1, yb), P(a, s1, yb), [nx, 0, nz], [u0, v0], [u1, v0], [u1, v1], [u0, v1]);
+    const segs = [[0, L, y0]];
+    if (occ && !taper) {
+      segs.length = 0;
+      for (let k = Math.floor((per + uoff) / occ.bay); k * occ.bay < per + L + uoff; k++) {
+        const s0 = Math.max(0, k * occ.bay - per - uoff), s1 = Math.min(L, (k + 1) * occ.bay - per - uoff); if (s1 - s0 < 1e-3) continue;
+        const sm = (s0 + s1) / 2, top = occ.f(a[0] + ex * sm + nx * .8, a[1] + ez * sm + nz * .8), yb = top > 0 ? Math.max(y0, top + 1) : y0;
+        const last = segs[segs.length - 1];
+        if (last && Math.abs(last[2] - yb) < .01) last[1] = s1; else segs.push([s0, s1, yb]);
+      }
+    }
+    const dd = dv ? dv(i) : null, v0 = dd != null ? dd : -1, v1 = v0;
+    for (const [sa, sb, wb] of segs) {
+      gb.col = [y1, wb, 1]; // the wall's top and the lowest a window may start: the shader drops windows that would not fit (see facadeMesh)
+      const A = [a[0] + ex * sa, a[1] + ez * sa], C = [a[0] + ex * sb, a[1] + ez * sb], u0 = (per + sa + uoff) / 6, u1 = (per + sb + uoff) / 6;
+      for (let l = 0; l < levels.length - 1; l++) {
+        const ya = levels[l], yb = levels[l + 1], s0 = taper ? taper(ya) : 1, s1 = taper ? taper(yb) : 1;
+        const P = (p, s, y) => [cx + (p[0] - cx) * s, y, cz + (p[1] - cz) * s];
+        quadOut(gb, P(A, s0, ya), P(C, s0, ya), P(C, s1, yb), P(A, s1, yb), [nx, 0, nz], [u0, v0], [u1, v0], [u1, v1], [u0, v1]);
+      }
     }
     per += L;
   }
@@ -2344,9 +2360,17 @@ function buildBuildings(S) {
     let top = null;
     for (const m of masses) {
       let dv = null;
+      // what stands right in front of a stretch of wall: a lower block of this building (windows start a metre above its roof), or
+      // another building — then it is a lot-line wall, which by fire code has no openings at all, above the neighbour's roof included
+      const occ = { bay: (FACADE_KINDS[kind] || FACADE_KINDS.punched).bay, f: (x, z) => {
+        for (const ob of CITY.bg.at(x, z)) if (ob !== b && !(ob.mh > 1) && x >= ob.x0 && x <= ob.x1 && z >= ob.z0 && z <= ob.z1 && pip(x, z, ob.pts)) return 1e4;
+        let top = 0;
+        for (const o of masses) if (o !== m && o.y0 < 1 && o.y1 < m.y1 - .5 && pip(x, z, o.pts)) top = Math.max(top, o.y1);
+        return top;
+      } };
       if (m.y0 < .5) { const c = { pts: m.pts, uoff, store: store && m.y1 > 7, i: b.i, kind }; c.doors = planStreetDoors(c); doorC.push(c); dv = doorMask(c); }
-      if (store && m.y0 < .5 && m.y1 > 7) { wall(sgb, m.pts, 0, 4.5, uoff, 0, 4.5, null, 0, 0, null, dv); wall(gb, m.pts, 4.5, m.y1, uoff, voff); }
-      else wall(gb, m.pts, m.y0, m.y1, uoff, voff, 8, null, 0, 0, null, dv);
+      if (store && m.y0 < .5 && m.y1 > 7) { wall(sgb, m.pts, 0, 4.5, uoff, 0, 4.5, null, 0, 0, null, dv); wall(gb, m.pts, 4.5, m.y1, uoff, voff, 8, null, 0, 0, null, null, occ); }
+      else wall(gb, m.pts, m.y0, m.y1, uoff, voff, 8, null, 0, 0, null, dv, occ);
       const ma = Math.abs(polyArea(m.pts));
       if (m.rs === 'dome') { const [mx, mz] = centroid(m.pts); const rr = Math.sqrt(ma / Math.PI); const d = new THREE.SphereGeometry(rr, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2); d.scale(1, .5, 1); plant.add(plantMats[2], d, mtx(mx, m.y1, mz)); }
       roofPoly(m.pts, m.y1, m.col);
@@ -2409,7 +2433,9 @@ function buildStreetDoors(S, cands) {
   const dglass = std({ color: 0x1c2427, roughness: .04, envI: 1.3, transparent: true, opacity: .42 }), steel = std({ color: 0xb8b9b7, roughness: .25, metalness: 1 });
   const brass = std({ color: 0xb08a4a, roughness: .28, metalness: 1 }), conc = std({ t: T('plaster'), color: 0x8e8a83, roughness: .95, ns: .5 });
   const white = std({ color: 0xd9d6cf, roughness: .55 }), black = std({ color: 0x141414, roughness: .5 }), lampG = std({ color: 0xfff3dc, emissive: 0xffd9a0, ei: .6, roughness: .3 });
-  const paint = [0x1e2b24, 0x2a1b14, 0x161718, 0x4d1d1a, 0x223047, 0x5b5f61].map(c => std({ t: T('plaster'), color: c, roughness: .45, ns: .15 }));
+  const PC = [0x1e2b24, 0x2a1b14, 0x161718, 0x4d1d1a, 0x223047, 0x5b5f61], shadeOf = (c, k) => new THREE.Color(c).multiplyScalar(k);
+  const paint = PC.map(c => std({ t: T('plaster'), color: c, roughness: .38, ns: .15 }));
+  const paintHi = PC.map(c => std({ color: shadeOf(c, 1.35), roughness: .3 })), paintLo = PC.map(c => std({ color: shadeOf(c, .3), roughness: .8 }));
   const sticker = std({ color: 0xece9e2, roughness: .6 }), steelPaint = std({ color: 0x5d6064, roughness: .45, metalness: .6 }), vision = std({ color: 0x0c0f11, roughness: .05 });
   let n = 0;
   // aluminium shopfront door: frame, threshold, glass leaves with stiles and rails, pull bars
@@ -2431,16 +2457,19 @@ function buildStreetDoors(S, cands) {
     const { a, ex, ez, nx, nz, s } = d, x = a[0] + ex * s, z = a[1] + ez * s, ry = Math.atan2(nx, nz), y = gy(x + nx * .8, z + nz * .8);
     (CITY.doorPts = CITY.doorPts || []).push([+x.toFixed(1), +z.toFixed(1), +ry.toFixed(2), d.type[0]]); n++;
     const Q = (lx, ly, lz) => [x + ex * lx + nx * lz, y + ly, z + ez * lx + nz * lz];
-    const box = (m, lx, ly, lz, w, h, dd) => { const [bx, by, bz] = Q(lx, ly, lz); B.box(m, bx, by, bz, w, h, dd, ry); };
+    const box = (m, lx, ly, lz, w, h, dd, r = 0) => { const [bx, by, bz] = Q(lx, ly, lz); B.box(m, bx, by, bz, w, h, dd, ry, r); };
     if (d.type === 'store') { glassDoor(Q, box, d.dbl ? 1.8 : 1.0, 2.4, d.dbl, c.i + d.k); continue; }
     if (d.type === 'glass') { glassDoor(Q, box, 1.0, 2.3, false, c.i); continue; }
     // panelled entry door on a step, with casing, brass (or steel) hardware, a number plate and a lamp
-    const W = .95, H = 2.15, steelDoor = c.kind === 'concrete', door = steelDoor ? steelPaint : paint[Math.floor(hashN(c.i, 3.3) * paint.length)];
+    const W = .95, H = 2.15, steelDoor = c.kind === 'concrete', pi = Math.floor(hashN(c.i, 3.3) * paint.length), door = steelDoor ? steelPaint : paint[pi];
     box(conc, 0, .08, .32, W + .7, .16, .55); // stoop
     const casing = c.kind === 'brick' ? white : black;
     box(casing, -W / 2 - .06, .16 + H / 2, .04, .12, H + .02, .08); box(casing, W / 2 + .06, .16 + H / 2, .04, .12, H + .02, .08); box(casing, 0, .16 + H + .07, .04, W + .26, .14, .08);
     box(door, 0, .16 + H / 2, .02, W, H, .045);
-    if (!steelDoor) for (const [px, py, pw, ph] of [[-.2, .55, .3, .62], [.2, .55, .3, .62], [-.2, 1.45, .3, .9], [.2, 1.45, .3, .9]]) box(door, px, .16 + py, .048, pw, ph, .012);
+    if (!steelDoor) for (const [px, py, pw, ph] of [[-.2, .55, .3, .62], [.2, .55, .3, .62], [-.2, 1.45, .3, .9], [.2, 1.45, .3, .9]]) {
+      box(paintLo[pi], px, .16 + py, .044, pw + .04, ph + .04, .005);       // the shadowed groove around the panel
+      box(paintHi[pi], px, .16 + py, .05, pw, ph, .02, .008);               // raised field with rounded edges that catch the light
+    }
     else box(vision, 0, .16 + 1.6, .046, .25, .35, .01);
     const [kx, ky, kz] = Q(W / 2 - .12, .16 + 1.02, .07); B.add(steelDoor ? steel : brass, new THREE.SphereGeometry(.03, 12, 8), mtx(kx, ky, kz));
     box(steelDoor ? steel : brass, W / 2 - .12, .16 + 1.12, .05, .05, .09, .015); // lock
