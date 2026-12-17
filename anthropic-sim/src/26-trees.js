@@ -36,8 +36,9 @@ function twigAtlas() { // fine winter twigs with a few plane-tree seed balls
   }, 256, 256);
 }
 // grow a branch skeleton → bark geometry + foliage/twig anchor points (unit tree: height 1)
-function growTree(sp, seed) {
-  const R = rng(seed), segs = [], tips = [];
+function growTree(sp0, seed, o = {}) {
+  const sp = { ...sp0, trunk: o.trunk ?? sp0.trunk, lv: Math.max(2, sp0.lv - (o.lvDrop || 0)), kids: Math.max(2, sp0.kids - (o.kidsDrop || 0)) };
+  const R = rng(seed), segs = [], tips = [], r0 = o.r0 ?? .045, rk = r0 / .045;
   const H = 1, trunkH = sp.trunk * H;
   const pushSeg = (a, b, r0, r1, lvl) => segs.push({ a, b, r0, r1, lvl });
   const branch = (p, d, len, rad, lvl) => {
@@ -54,10 +55,10 @@ function growTree(sp, seed) {
     if (lvl >= 2) tips.push({ p: cur, d: dir, s: len });
   };
   // trunk then scaffold limbs
-  const top = new V3((R() - .5) * .04, trunkH, (R() - .5) * .04); pushSeg(new V3(0, 0, 0), top, .045, .032, 0);
+  const top = new V3((R() - .5) * .04, trunkH, (R() - .5) * .04); pushSeg(new V3(0, 0, 0), top, r0, r0 * .72, 0);
   const crownH = H - trunkH, limbs = sp.kids + 1;
-  for (let i = 0; i < limbs; i++) { const az = i / limbs * 6.283 + R() * .8, el = sp.ang * (.8 + R() * .4); const d = new V3(Math.cos(az) * Math.sin(el), Math.cos(el), Math.sin(az) * Math.sin(el)).normalize(); branch(top.clone(), d, crownH * .5, .028, 1); }
-  if (sp.up > .5) branch(top.clone(), new V3(0, 1, 0), crownH * .55, .026, 1); // central leader
+  for (let i = 0; i < limbs; i++) { const az = i / limbs * 6.283 + R() * .8, el = sp.ang * (.8 + R() * .4); const d = new V3(Math.cos(az) * Math.sin(el), Math.cos(el), Math.sin(az) * Math.sin(el)).normalize(); branch(top.clone(), d, crownH * .5, .028 * rk, 1); }
+  if (sp.up > .5) branch(top.clone(), new V3(0, 1, 0), crownH * .55, .026 * rk, 1); // central leader
   // bark geometry: tapered open cylinders
   const geos = [];
   for (const s of segs) {
@@ -66,7 +67,8 @@ function growTree(sp, seed) {
     const uv = c.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * Math.max(.3, s.r0 * 25), uv.getY(i) * L * 6);
     const q = new THREE.Quaternion().setFromUnitVectors(new V3(0, 1, 0), s.b.clone().sub(s.a).normalize()); c.applyQuaternion(q); c.translate(s.a.x, s.a.y, s.a.z); geos.push(c);
   }
-  return { wood: mergeGeometries(geos), tips, trunkH };
+  let W = 0; for (const t of tips) W = Math.max(W, Math.hypot(t.p.x, t.p.z)); // crown half-width of the unit tree
+  return { wood: mergeGeometries(geos), tips, trunkH, W: W + .1 };
 }
 function foliageGeo(sp, tips, seed, kind) {
   const R = rng(seed + 9), pos = [], nrm = [], uv = [], idx = [];
@@ -120,6 +122,7 @@ function swayMat(m) { // gentle wind for foliage (vertex shader, phase from inst
       transformed.x += sin(uT * 1.3 + ph + position.y * 3.) * .006 * hgt; transformed.z += cos(uT * 1.1 + ph * 1.7) * .005 * hgt;`); };
   return m;
 }
+const LEAFC = sp => (() => { const c = new THREE.Color(...sp.leaf).multiplyScalar(1 / .14).multiplyScalar(.78); const l = (c.r + c.g + c.b) / 3; return c.lerp(new THREE.Color(l, l, l), .25); })();
 function buildTrees(S, placeY) {
   const sc = S.scene; const list = [];
   // DataSF street trees
@@ -127,20 +130,34 @@ function buildTrees(S, placeY) {
   // OSM trees that are not street trees (plazas, courtyards, Salesforce Park)
   const sg = makeGrid(6); for (const t of list) sg.add(t.x, t.z, t.x, t.z, t);
   for (let i = 0; i < SF.trees.length; i += 2) { const x = SF.trees[i], z = SF.trees[i + 1]; if (sg.at(x, z).some(t => Math.hypot(t.x - x, t.z - z) < 2.5)) continue; list.push({ x, z, g: hashN(x, z) < .2 ? 1 : 11, dbh: 6 + hashN(z, x) * 8 }); }
-  // crowns read from the NAIP aerial photo that neither DataSF nor OSM list (plaza, courtyard and Salesforce Park trees)
-  const naip = typeof SFN !== 'undefined' ? SFN.trees : [];
-  const PICK = [11, 2, 2, 1, 7, 8, 3, 0, 6, 11];
-  for (let i = 0; i < naip.length; i += 4) {
-    const x = naip[i], z = naip[i + 1], r = naip[i + 2], roof = naip[i + 3];
-    const g = roof ? [10, 2, 11, 10, 9, 2, 11, 8][Math.floor(hashN(x, z) * 8)] : PICK[Math.floor(hashN(x, z) * PICK.length)];
-    const sp = TREE_SP[g]; const H = clamp(r / ((sp.crown || .4) * 1.15), 3.5, 15);
-    list.push({ x, z, g, H, dbh: (H - 3) * 2, y: roof && S.stcRoof ? S.stcRoof.h : undefined });
+  // crowns read from aerial photos that neither DataSF nor OSM list (plazas, courtyards, Salesforce Park):
+  // NAIP 2022 (summer) and NOAA 2025 (February). Green in February -> evergreen species; bare -> deciduous.
+  const naip = typeof SFN !== 'undefined' ? SFN.trees : [], ST = typeof SFN !== 'undefined' && SFN.stride || 4;
+  const EVER = [11, 2, 1, 7, 8, 3, 11, 2], DECI = [0, 6, 4, 5, 6, 0];
+  for (let i = 0; i < naip.length; i += ST) {
+    const x = naip[i], z = naip[i + 1], r = naip[i + 2], roof = naip[i + 3], ev = ST > 4 ? naip[i + 4] : 1;
+    const h = hashN(x, z);
+    const g = roof ? [10, 2, 11, 10, 9, 2, 11, 8][Math.floor(h * 8)] : (ev ? EVER : DECI)[Math.floor(h * (ev ? EVER : DECI).length)];
+    list.push({ x, z, g, cw: 2 * r, y: roof && S.stcRoof ? S.stcRoof.h : undefined });
   }
-  if (S.stcRoof && !naip.some((v, i) => i % 4 === 3 && v)) { const { pts, h } = S.stcRoof; const R2 = rng(44); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } for (let k = 0; k < 220; k++) { const x = lerp(x0, x1, R2()), z = lerp(z0, z1, R2()); if (!pip(x, z, pts)) continue; const r = R2(); list.push({ x, z, g: r < .1 ? 9 : r < .45 ? 10 : r < .7 ? 2 : 11, dbh: 6 + R2() * 10, y: h }); } }
+  if (S.stcRoof && !naip.some((v, i) => i % ST === 3 && v)) { const { pts, h } = S.stcRoof; const R2 = rng(44); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } for (let k = 0; k < 140; k++) { const x = x0 + R2() * (x1 - x0), z = z0 + R2() * (z1 - z0); if (pip(x, z, pts)) list.push({ x, z, g: [10, 2, 11, 9][k % 4], dbh: 8 + R2() * 10, y: h }); } }
+  // size from trunk diameter (DBH, inches; SF street-tree inventories): height, crown width and trunk are separate,
+  // so a 2-inch sapling is a 4 m stick with a narrow crown, not a scaled-down copy of a mature tree
+  const AL = [ // [height factor, crown-width factor] per species
+    [1.1, 1.1], [.85, 1.3], [1, .9], [.8, .85], [.75, .7], [.9, .6], [.9, 1], [.7, 1.2], [.7, 1.1], [1, 1], [1.2, .9], [.85, 1]];
+  const sizeOf = t => {
+    const sp = TREE_SP[t.g] || TREE_SP[11], [fH, fW] = AL[t.g] || AL[11];
+    let dbh = t.dbh;
+    if (dbh == null) dbh = clamp((t.cw / fW - .9) / .33, 2, 40); // aerial crown -> trunk
+    if (!dbh) dbh = 8;
+    const H = clamp((1.5 + 1.9 * Math.pow(dbh, .62)) * fH, 2.6, sp.H[1] * 1.1) * (.92 + hashN(t.x, 3) * .16);
+    const cw = clamp(t.cw ?? (.9 + .33 * dbh) * fW, 1, 18) * (.9 + hashN(t.z, 7) * .2);
+    return { dbh, H, cw, cls: dbh < 4 ? 0 : dbh < 10 ? 1 : 2 };
+  };
   const leafT = leafAtlas(), twigT = twigAtlas(), barkP = PHOTO.tex.bark_platanus;
   const VAR = 3, inst = new Map();
-  const slot = (g, v) => { const k = g * 10 + v; let a = inst.get(k); if (!a) inst.set(k, a = []); return a; };
-  const wells = [], pots = [];
+  const slot = k => { let a = inst.get(k); if (!a) inst.set(k, a = []); return a; };
+  const wells = [], pots = [], stakes = [];
   for (const t of list) {
     let y = t.y ?? placeY(t.x, t.z); if (y == null) continue;
     if (y < 1 && onRoad(t.x, t.z)) { // no trunk in the roadway: step back onto the sidewalk (basins sit ~0.7 m from the curb); aerial crowns overhang the street
@@ -151,22 +168,44 @@ function buildTrees(S, placeY) {
       if (k >= kMax) continue; t.x += nx * (k + .75); t.z += nz * (k + .75); y = placeY(t.x, t.z); if (y == null) continue;
     }
     if (y < 1 && onRoad(t.x, t.z)) continue;
-    const sp = TREE_SP[t.g] || TREE_SP[11];
-    const H = (t.H || clamp(3 + t.dbh * .5, sp.H[0], sp.H[1])) * (.9 + hashN(t.x, 3) * .2), v = Math.floor(hashN(t.x * 1.3, t.z) * VAR);
-    const sx = H * (sp.palm ? 1 : (1.05 + hashN(t.z, 7) * .25));
-    slot(t.g, v).push(new THREE.Matrix4().compose(new V3(t.x, y, t.z), new THREE.Quaternion().setFromAxisAngle(new V3(0, 1, 0), hashN(t.z, t.x) * 6.28), new V3(sx, H, sx)));
-    if (t.street && y < 1) { const nr = nearestRoad(t.x, t.z, 20); const ry = nr ? Math.atan2(nr.b[0] - nr.a[0], nr.b[1] - nr.a[1]) : 0; (t.dbh > 30 ? pots : wells).push(mtx(t.x, y, t.z, ry)); S.col.box(t.x, t.z, .45, .45, 0, -1, 3); }
+    const sp = TREE_SP[t.g] || TREE_SP[11]; const z = sizeOf(t);
+    if (sp.palm) z.cls = 2;
+    const v = Math.floor(hashN(t.x * 1.3, t.z) * VAR);
+    slot(t.g * 100 + z.cls * 10 + v).push({ x: t.x, y, z: t.z, H: sp.palm ? clamp(3 + z.dbh * .5, 4, 13) : z.H, cw: z.cw, dbh: z.dbh, rot: hashN(t.z, t.x) * 6.28 });
+    if (t.street && y < 1) {
+      const nr = nearestRoad(t.x, t.z, 20); const ry = nr ? Math.atan2(nr.b[0] - nr.a[0], nr.b[1] - nr.a[1]) : 0;
+      (z.dbh > 30 ? pots : wells).push(mtx(t.x, y, t.z, ry)); S.col.box(t.x, t.z, .45, .45, 0, -1, 3);
+      if (z.dbh <= 3.5 && !sp.palm) stakes.push(mtx(t.x, y, t.z, ry)); // newly planted: two lodgepole stakes and ties
+    }
   }
   const barkMat = sp => { const bm = barkP?.mean ? (barkP.mean.x + barkP.mean.y + barkP.mean.z) / 3 : .5; const m = std({ color: new THREE.Color(...sp.bark).multiplyScalar(Math.min(2.2, .32 / bm)), roughness: .95 }); if (barkP) { m.map = barkP.map; m.normalMap = barkP.normal; m.normalScale.set(.8, .8); } return m; };
   const mkI = (geo, mat, ms, cast = true) => { const m = new THREE.InstancedMesh(geo, mat, ms.length); ms.forEach((x, i) => m.setMatrixAt(i, x)); m.castShadow = cast; m.receiveShadow = true; sc.add(m); return m; };
   const depthFor = tex => new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: tex, alphaTest: .45 });
-  for (const [k, ms] of inst) {
-    const g = Math.floor(k / 10), v = k % 10, sp = TREE_SP[g];
-    if (sp.palm) { const P = palmGeos(500 + v); mkI(P.wood, std({ color: 0x8a7a62, roughness: .95, map: barkP?.map }), ms); const f = mkI(P.fronds, swayMat(std({ map: frondTex(), alphaTest: .4, side: THREE.DoubleSide, roughness: .8, color: 0xb8c4a0 })), ms); f.customDepthMaterial = depthFor(f.material.map); continue; }
-    const T = growTree(sp, 100 + g * 17 + v * 5);
-    mkI(T.wood, barkMat(sp), ms);
-    if (sp.twig) { const fg = foliageGeo(sp, T.tips, g * 7 + v, 'twig'); const m = mkI(fg, swayMat(std({ map: twigT, alphaTest: .4, side: THREE.DoubleSide, roughness: .9, color: 0xe2d9cc })), ms); m.customDepthMaterial = depthFor(twigT); }
-    else { const fg = foliageGeo(sp, T.tips, g * 7 + v, 'leaf'); const m = mkI(fg, swayMat(std({ map: leafT, alphaTest: .45, side: THREE.DoubleSide, roughness: .75, color: (() => { const c = new THREE.Color(...sp.leaf).multiplyScalar(1 / .14).multiplyScalar(.78); const l = (c.r + c.g + c.b) / 3; return c.lerp(new THREE.Color(l, l, l), .25); })() })), ms); m.customDepthMaterial = depthFor(leafT); }
+  const BM = new Map(), barkOf = g => { if (!BM.has(g)) BM.set(g, barkMat(TREE_SP[g])); return BM.get(g); };
+  const med = a => { const b = [...a].sort((p, q) => p - q); return b[b.length >> 1]; };
+  for (const [k, ts] of inst) {
+    const g = Math.floor(k / 100), cls = Math.floor(k / 10) % 10, v = k % 10, sp = TREE_SP[g];
+    if (sp.palm) {
+      const ms = ts.map(t => new THREE.Matrix4().compose(new V3(t.x, t.y, t.z), new THREE.Quaternion().setFromAxisAngle(new V3(0, 1, 0), t.rot), new V3(t.H, t.H, t.H)));
+      const P = palmGeos(500 + v); mkI(P.wood, std({ color: 0x8a7a62, roughness: .95, map: barkP?.map }), ms); const f = mkI(P.fronds, swayMat(std({ map: frondTex(), alphaTest: .4, side: THREE.DoubleSide, roughness: .8, color: 0xb8c4a0 })), ms); f.customDepthMaterial = depthFor(frondTex()); continue;
+    }
+    // one shared shape per (species, growth class, variant), sized per tree; trunk thickness set for the class's median tree
+    const Hm = med(ts.map(t => t.H)), cwm = med(ts.map(t => t.cw)), dbhm = med(ts.map(t => t.dbh));
+    const clear = cls === 0 ? 1.7 : cls === 1 ? 2.3 : Math.max(2.6, sp.trunk * Hm * .8); // street trees are pruned clear of heads and trucks
+    const o = { trunk: clamp(clear / Hm, .22, .62), lvDrop: cls === 0 ? 2 : cls === 1 ? 1 : 0, kidsDrop: cls === 0 ? 1 : 0 };
+    const seed = 100 + g * 17 + v * 5 + cls * 31;
+    const T0 = growTree(sp, seed, o), sxm = cwm / 2 / T0.W;
+    o.r0 = clamp(dbhm * .0127 / sxm, .004, .08);
+    const T = growTree(sp, seed, o);
+    const ms = ts.map(t => { const sx = t.cw / 2 / T.W; return new THREE.Matrix4().compose(new V3(t.x, t.y, t.z), new THREE.Quaternion().setFromAxisAngle(new V3(0, 1, 0), t.rot), new V3(sx, t.H, sx)); });
+    mkI(T.wood, barkOf(g), ms);
+    if (sp.twig) { const fg = foliageGeo(sp, T.tips, g * 7 + v + cls * 3, 'twig'); const m = mkI(fg, swayMat(std({ map: twigT, alphaTest: .4, side: THREE.DoubleSide, roughness: .9, color: 0xe2d9cc })), ms); m.customDepthMaterial = depthFor(twigT); }
+    else { const fg = foliageGeo({ ...sp, trunk: o.trunk }, T.tips, g * 7 + v + cls * 3, 'leaf'); const m = mkI(fg, swayMat(std({ map: leafT, alphaTest: .45, side: THREE.DoubleSide, roughness: .75, color: LEAFC(sp) })), ms); m.customDepthMaterial = depthFor(leafT); }
+  }
+  if (stakes.length) { // two 5 cm lodgepole stakes either side of the sapling, black rubber ties
+    const gs = [], tie = [];
+    for (const sx of [-.32, .32]) { const c = new THREE.CylinderGeometry(.028, .03, 2.1, 7); c.translate(sx, 1.05, 0); gs.push(c); const b = new THREE.BoxGeometry(.3, .035, .02); b.translate(sx / 2, 1.35, 0); tie.push(b); }
+    mkI(mergeGeometries(gs), std({ color: 0x9a8466, roughness: .9 }), stakes); mkI(mergeGeometries(tie), std({ color: 0x1c1c1c, roughness: .7 }), stakes, false);
   }
   // tree basins: soil cut-outs with a thin steel edge; large trees in concrete planters
   if (wells.length) {
