@@ -109,7 +109,11 @@ function showTitle(S) {
     if (window.__stop) return; const dt = Math.min(.05, (now - last) / 1000); last = now; ENG.t += dt; if (ENG.grade) ENG.grade.uniforms.uTime.value = ENG.t;
     if (GAME.stage === 'title' && !free) { PLAYER.pos.x -= dt * .35; PLAYER.pos.z -= dt * .12; PLAYER.yaw += dt * .004; ENG.camera.position.set(PLAYER.pos.x, PLAYER.floor + 1.64, PLAYER.pos.z); ENG.camera.rotation.set(PLAYER.pitch, PLAYER.yaw, 0); }
     else if (!top) { updatePlayer(dt); updateInteract(); updateWaypoint(); }
-    ENG.active.update(dt); ENG.composer.render(); window.__frames = (window.__frames || 0) + 1; requestAnimationFrame(frame);
+    if (GAME.stage !== 'title' && !free) GAME.clock += dt * 1000 * 6; // story time runs six times faster than real time
+    ENG.active.update(dt);
+    // the laptop covers most of the screen: redraw the 3D scene behind it only now and then
+    ENG.fno = (ENG.fno || 0) + 1; if (!LAP.open || ENG.fno % 8 === 0) ENG.composer.render();
+    window.__frames = (window.__frames || 0) + 1; requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
 })().catch(e => { console.error(e); document.body.insertAdjacentHTML('beforeend', '<pre style="position:fixed;top:0;left:0;color:red;z-index:999;background:#000">' + e.stack + '</pre>'); });

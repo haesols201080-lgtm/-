@@ -3519,8 +3519,8 @@ const PPL = {
   guard: { name: '경비', role: '500 Howard 로비', c: '#222' },
 };
 const SRC = {
-  dwarkesh: '<a href="https://www.dwarkesh.com/p/dario-amodei-2" target="_blank">Dwarkesh Patel 인터뷰, 2026-02-13</a>',
-  officechai: '<a href="https://officechai.com" target="_blank">OfficeChai, 2026-10</a>',
+  dwarkesh: 'Dwarkesh Patel 인터뷰, 2026-02-13',
+  officechai: 'OfficeChai, 2026-10',
   dimon: 'JPMorgan 대담(Jamie Dimon), 2026-11-13',
   lex: '<a href="https://lexfridman.com/dario-amodei" target="_blank">Lex Fridman Podcast, 2024</a>',
   molg: '<a href="https://www.darioamodei.com/essay/machines-of-loving-grace" target="_blank">Machines of Loving Grace, 2024-10</a>',
@@ -3893,7 +3893,7 @@ function sitAtDesk() {
 }
 function standUp() { PLAYER.seated = null; PLAYER.lookLimit = null; }
 // sit at the desk and open the laptop; resolves once the laptop is closed after done() is true (the player can reopen it until then)
-function deskLaptop(app, done) { return new Promise(res => { HQ.onDesk = () => { sitAtDesk(); openLaptop(app, () => { standUp(); if (!done || done()) { HQ.onDesk = null; res(); } }); }; }); }
+function deskLaptop(app, done, onOpen) { return new Promise(res => { HQ.onDesk = () => { sitAtDesk(); openLaptop(app, () => { standUp(); if (!done || done()) { HQ.onDesk = null; res(); } }); if (onOpen) onOpen(); }; }); }
 function initChat() {
   if (GAME.chat) return; const me = GAME.me || '나';
   GAME.chat = { name: 'Anthropic', prompt: null, ch: [
@@ -3919,8 +3919,8 @@ async function actDay1() {
   GAME.flags.badge = true; toast('사원증', '사진이 들어간 흰색 사원증. 로고는 없다.', '▭', '#444');
   setObj('게이트에 사원증을 찍고, 엘리베이터로 8층에 간다'); setWaypoint(new V3(HQ.gateX + .55, 1.2, -37.9), '게이트');
   await new Promise(res => { HQ.onFloor = n => { if (n === 8) res(); }; trigger(() => PLAYER.pos.x < HQ.gateX - .5 && PLAYER.floor < 2, () => setWaypoint(new V3(-41.1, 1.3, -38), '엘리베이터')); });
-  HQ.onFloor = null; setWaypoint(null);
-  const B = PPL.buddy; const bud = npcAt(4242, -33.2, HQ.F8, -37.8, -Math.PI / 2);
+  HQ.onFloor = null; setWaypoint(null); setObj('버디를 만난다');
+  const B = PPL.buddy; const bud = npcAt(4242, -36.4, HQ.F8, -37.9, -Math.PI / 2);
   await wait(500);
   await say(B.name, `${GAME.name}! 반가워요. 저는 Noor, 이번 주 버디예요. 첫날은 다들 길을 잃어요. 자리로 같이 가요.`, { role: B.role });
   await say(B.name, '여기가 8층이에요. 저기 주방에 커피랑 무료 음료가 있고, 작은 냉장고는 Claudius 거예요. Claude가 운영하는 매점이에요. 나중에 Slack으로 주문해 봐요.', { role: B.role, src: SRC.vend });
@@ -3984,47 +3984,87 @@ async function actDay2() {
   await say(PPL.jun.name, `${GAME.name}님, 여기 앉아요. 첫 PR 축하해요. 근데 진짜 놀라운 건 내일이에요. 다리오 DVQ. 2주에 한 번, 한 시간 동안 다리오가 전사 앞에서 얘기해요. 꼭 들어요.`, { role: PPL.jun.role });
   setStage('a2-day3'); return actDay3();
 }
+// the DVQ is streamed to every floor; on 8 people gather in front of the big screen in the kitchen
+function dvqScreenTex() {
+  return cTex(1280, 720, (g, w, h) => {
+    const R = rng(77);
+    const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#16130f'); bg.addColorStop(1, '#2a231b'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
+    // the hall seen from the back: a projection wall with the talk's document, a lectern, a small lit figure, rows of heads
+    g.fillStyle = '#3a3128'; g.fillRect(0, h * .62, w, h * .38);
+    g.fillStyle = '#efe9df'; g.fillRect(w * .3, h * .1, w * .4, h * .36); g.fillStyle = '#c9c1b4'; for (let k = 0; k < 12; k++) g.fillRect(w * .33, h * .16 + k * h * .023, w * (.2 + R() * .14), h * .008);
+    g.fillStyle = '#1d1a16'; g.font = `bold ${h * .028}px sans-serif`; g.fillText('Notes for DVQ — 3 Feb 2027', w * .33, h * .145);
+    const sp = g.createRadialGradient(w * .58, h * .6, 10, w * .58, h * .6, h * .32); sp.addColorStop(0, 'rgba(255,230,190,.55)'); sp.addColorStop(1, 'rgba(255,230,190,0)'); g.fillStyle = sp; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#5b4a3a'; g.fillRect(w * .63, h * .5, w * .05, h * .13); // lectern
+    g.fillStyle = '#26221e'; g.beginPath(); g.ellipse(w * .575, h * .455, h * .022, h * .028, 0, 0, 7); g.fill(); g.fillRect(w * .558, h * .48, h * .036, h * .13); // a figure, no likeness
+    for (let row = 0; row < 4; row++) for (let x = -20; x < w + 20; x += 34 + R() * 22) { const y = h * (.76 + row * .07), r = h * (.022 + row * .006); g.fillStyle = `rgb(${12 + row * 3},${11 + row * 3},${10 + row * 3})`; g.beginPath(); g.arc(x + R() * 10, y, r, 0, 7); g.fill(); g.fillRect(x - r * 1.4, y + r * .6, r * 2.8, h); }
+    g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, 0, w, h * .09);
+    g.fillStyle = '#e5483f'; g.fillRect(w * .025, h * .028, h * .09, h * .038); g.fillStyle = '#fff'; g.font = `bold ${h * .026}px sans-serif`; g.fillText('LIVE', w * .031, h * .057);
+    g.fillStyle = '#f2ede4'; g.font = `${h * .03}px sans-serif`; g.fillText('DVQ · Dario Vision Quest — 전 사무소 스트리밍', w * .1, h * .058);
+  });
+}
+function dvqSetup() {
+  if (HQ.dvq) { HQ.dvq.visible = true; return; }
+  const sc = ENG.scenes.sf.scene, F = HQ.F8, grp = new THREE.Group(), B = new Batch();
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.03), new THREE.MeshBasicMaterial({ map: dvqScreenTex(), color: 0x8c8c8c }));
+  scr.position.set(-37.47, F + 1.68, -44.8); scr.rotation.y = Math.PI / 2; grp.add(scr);
+  B.box(std({ color: 0x111214, roughness: .4 }), -37.52, F + 1.68, -44.8, .05, 2.1, 3.68);
+  const face = -Math.PI / 2; // everyone turns toward the screen on the west wall
+  const spots = [[-35.9, -47.1], [-34.6, -47.2], [-36.6, -43.4], [-36.4, -42.6], [-35.3, -42.4], [-34.1, -42.5], [-32.7, -42.3], [-31.3, -42.6], [-30.1, -42.4], [-31.4, -47.0]];
+  spots.forEach(([x, z], k) => addPerson(B, x, F, z, face + (k % 3 - 1) * .12, 'stand', personKit(9100 + k * 31, { indoor: true })));
+  for (const [x, z] of [[-34.6, -44.98], [-33.6, -44.98], [-34.2, -43.42], [-33.0, -43.42], [-31.6, -43.42], [-29.9, -43.42]]) addPerson(B, x, F, z, face, 'sit', personKit(9400 + Math.round(x * 13 + z * 7), { indoor: true }));
+  B.build(grp, { cast: true, receive: true }); sc.add(grp); HQ.dvq = grp;
+}
 async function actDay3() {
-  initChat(); GAME.flags.badge = true; HQ.needBadge = () => true; GAME.avail = ['chat', 'mail', 'cal', 'doc', 'meet'];
+  initChat(); GAME.flags.badge = true; HQ.needBadge = () => true; GAME.avail = ['chat', 'mail', 'cal', 'doc'];
   await card('2월 3일 수요일, 오전 11시', 'DVQ — Dario Vision Quest', '2주마다 열리는 전사 발표', 2400);
-  await fadeTo(() => { toSF(HQ.myDesk.x, HQ.myDesk.z + HQ.myDesk.f * 1.4, HQ.F8, HQ.myDesk.f > 0 ? 0 : 180, Date.UTC(2027, 1, 3, 19, 0)); });
-  setObj('자리에서 DVQ 스트리밍을 본다'); setWaypoint(new V3(HQ.myDesk.x, HQ.F8 + 1, HQ.myDesk.z), '내 자리');
-  const D = { name: 'Dario Amodei', role: 'CEO · 공동창업자', c: '#1d1c1a' };
-  const flow = (async () => {
-    await new Promise(r => { HQ._dvqGo = r; });
-    await meet('DVQ — 전사 스트리밍 (10층 카페 및 전 사무소)', [D, { name: '전사 시청 중', role: '5,300명', c: '#555' }], async () => {
-      await ms({ name: '안내', role: '' }, '이 장면에서 다리오의 말은 모두 그가 실제로 공개 석상과 글에서 한 말의 원문이다. 실제 DVQ 녹취가 아니라, 공개 발언을 모아 보여 주는 것이다.');
-      const Q = (t, ko, src) => ms(D, ko, { en: t, src });
-      await Q('I get up in front of the whole company every two weeks and speak for an hour.', '저는 2주마다 전 직원 앞에 서서 한 시간 동안 이야기합니다.', SRC.dwarkesh);
-      await Q('The two rules of DVQs are that, one, nothing I say is an actual decision.', 'DVQ의 규칙은 두 가지입니다. 하나, 제가 하는 말은 실제 결정이 아닙니다.', SRC.officechai);
-      await Q('The second is that I\'m just, I\'m totally honest with the company. It\'s a conversation of trust.', '둘째, 저는 회사에 완전히 솔직합니다. 신뢰의 대화입니다.', SRC.officechai);
-      await Q('I have a three or four-page document.', '저는 서너 쪽짜리 문서를 준비합니다.', SRC.dwarkesh);
-      await Q('to avoid the sort of \'corpo speak,\'…', '…일종의 “기업 말투”를 피하려고…', SRC.dwarkesh);
-      await Q('The point is to get a reputation of telling the company the truth about what\'s happening', '핵심은, 지금 무슨 일이 일어나고 있는지 회사에 진실을 말한다는 평판을 얻는 것입니다.', SRC.dwarkesh);
-      await Q('We can\'t stop the bus, but we can steer it.', '버스를 멈출 수는 없지만, 방향은 틀 수 있습니다.', SRC.interp);
-      await Q('We are thus in a race between interpretability and model intelligence.', '그래서 우리는 해석 가능성과 모델 지능 사이의 경주를 하고 있습니다.', SRC.interp);
-      await Q('Biology is by far the area I\'m most worried about', '생물학은 제가 단연 가장 걱정하는 분야입니다.', SRC.adol);
-      await Q('...it is critical to have a genuinely inspiring vision of the future, and not just a plan to fight fires.', '…불을 끄는 계획만이 아니라, 진정으로 영감을 주는 미래의 비전을 갖는 것이 중요합니다.', SRC.molg);
-      await Q('We don\'t want people who are jerks. We don\'t want people who try to steal the show and don\'t work well with others.', '우리는 무례한 사람을 원하지 않습니다. 혼자 주목받으려 하고 다른 사람과 잘 일하지 못하는 사람도 원하지 않습니다.', SRC.dimon);
-      await Q('if every time someone super talented looks around, they see someone else super talented and super dedicated, that sets the tone for everything', '아주 뛰어난 사람이 주위를 둘러볼 때마다 또 다른 뛰어나고 헌신적인 사람을 본다면, 그것이 모든 것의 분위기를 정합니다.', SRC.lex);
-      await Q('Everyone feels that we\'re being honest with them,', '모두가 우리가 자신들에게 정직하다고 느낍니다.', SRC.dimon);
-    });
-    await wait(500);
-    post('dario-writes', 'Dario Amodei', 'I have a channel in Slack where I just write a bunch of things and comment a lot.', { c: '#1d1c1a', src: SRC.dwarkesh + ' (이 채널에 대한 그의 설명을 인용)' });
-    post('dario-writes', PPL.red.name, '오늘 DVQ의 “생물학이 가장 걱정” 부분에 대해 반론 하나. 우리 평가 기준이 너무 보수적이라 오히려 방어 연구까지 막는 경우가 있다고 생각해요. 길게 썼어요 → (문서 링크)', { c: PPL.red.c });
-    post('dario-writes', PPL.jun.name, 'Maya 글 좋네요. 저는 반대로 생각하는데, 이유는 세 가지예요… (스레드 98개)', { c: PPL.jun.c });
-    post(PPL.buddy.name, PPL.buddy.name, '#dario-writes 봤어요? 여기선 다리오 글에도 그냥 반론 달아요. "Just argue with Dario"라는 말이 있을 정도예요. 직급보다 논리가 이기는 곳이에요.', { c: PPL.buddy.c, src: 'Amol Avasare, Lenny\'s Podcast(2026-04); Sholto Douglas의 증언' });
+  await fadeTo(() => { toSF(HQ.myDesk.x, HQ.myDesk.z + HQ.myDesk.f * 1.4, HQ.F8, HQ.myDesk.f > 0 ? 0 : 180, Date.UTC(2027, 1, 3, 18, 58)); dvqSetup(); });
+  post(PPL.buddy.name, PPL.buddy.name, '곧 DVQ 시작해요! 주방 큰 화면으로 같이 봐요. 10층에서 하는 걸 모든 층과 다른 사무소가 같이 봐요.', { c: PPL.buddy.c });
+  setObj('11시 DVQ. 주방의 큰 화면 앞으로 간다'); setWaypoint(new V3(-32, HQ.F8 + 1.4, -46.4), 'DVQ');
+  await new Promise(res => trigger(near(-32, -46.4, 2.6, HQ.F8), res));
+  setWaypoint(null); setObj('DVQ를 본다');
+  await fadeTo(() => { PLAYER.pos.set(-32.9, 0, -46.6); PLAYER.floor = HQ.F8; PLAYER.yaw = lookAtYaw(-32.9, -46.6, -37.5, -44.8); PLAYER.pitch = .02; PLAYER.lookLimit = { yaw: PLAYER.yaw, range: .6, pmin: -.4, pmax: .35 }; }, .2);
+  const D = { name: 'Dario Amodei', role: 'CEO · 공동창업자 · 화면 속', c: '#1d1c1a' };
+  await say(PPL.jun.name, `${GAME.me}님 여기요. 진짜 한 시간 내내 해요. 슬라이드 없이 문서 하나 띄워 놓고.`, { role: PPL.jun.role });
+  await say('안내', '이 장면에서 다리오의 말은 모두 그가 실제 인터뷰, 대담, 에세이에서 한 말의 원문이다(번역 병기). 실제 DVQ 녹취가 아니라, 공개된 발언을 모아 DVQ처럼 보여 주는 것이다.');
+  const Q = (t, ko, src) => say(D.name, ko, { role: D.role, en: t, src });
+  await Q('I get up in front of the whole company every two weeks and speak for an hour.', '저는 2주마다 전 직원 앞에 서서 한 시간 동안 이야기합니다.', SRC.dwarkesh);
+  await Q('The two rules of DVQs are that, one, nothing I say is an actual decision.', 'DVQ의 규칙은 두 가지입니다. 하나, 제가 하는 말은 실제 결정이 아닙니다.', SRC.officechai);
+  await Q('The second is that I\'m just, I\'m totally honest with the company. It\'s a conversation of trust.', '둘째, 저는 회사에 완전히 솔직합니다. 신뢰의 대화입니다.', SRC.officechai);
+  await Q('I have a three or four-page document.', '저는 서너 쪽짜리 문서를 준비합니다.', SRC.dwarkesh);
+  await Q('to avoid the sort of \'corpo speak,\'…', '…일종의 “기업 말투”를 피하려고…', SRC.dwarkesh);
+  await Q('then you can really just be entirely unfiltered.', '그러면 정말로 아무것도 거르지 않고 말할 수 있습니다.', SRC.dwarkesh);
+  await Q('The point is to get a reputation of telling the company the truth about what\'s happening', '핵심은, 지금 무슨 일이 일어나고 있는지 회사에 진실을 말한다는 평판을 얻는 것입니다.', SRC.dwarkesh);
+  await Q('I probably spend a third, maybe 40%, of my time making sure the culture of Anthropic is good', '저는 아마 시간의 3분의 1, 어쩌면 40%를 Anthropic의 문화가 좋게 유지되도록 하는 데 씁니다.', SRC.dwarkesh);
+  await Q('We can\'t stop the bus, but we can steer it.', '버스를 멈출 수는 없지만, 방향은 틀 수 있습니다.', SRC.interp);
+  await Q('We are thus in a race between interpretability and model intelligence.', '그래서 우리는 해석 가능성과 모델 지능 사이의 경주를 하고 있습니다.', SRC.interp);
+  await Q('Biology is by far the area I\'m most worried about', '생물학은 제가 단연 가장 걱정하는 분야입니다.', SRC.adol);
+  await Q('...it is critical to have a genuinely inspiring vision of the future, and not just a plan to fight fires.', '…불을 끄는 계획만이 아니라, 진정으로 영감을 주는 미래의 비전을 갖는 것이 중요합니다.', SRC.molg);
+  await Q('We don\'t want people who are jerks. We don\'t want people who try to steal the show and don\'t work well with others.', '우리는 무례한 사람을 원하지 않습니다. 혼자 주목받으려 하고 다른 사람과 잘 일하지 못하는 사람도 원하지 않습니다.', SRC.dimon);
+  await Q('If you stick to that consistently, it\'s painful in the short run.', '그걸 일관되게 지키면, 단기적으로는 고통스럽습니다.', SRC.dimon);
+  await Q('But you get a team where everyone works together, and everyone is on the same side,', '하지만 모두가 함께 일하고, 모두가 같은 편인 팀을 얻게 됩니다.', SRC.dimon);
+  await Q('if every time someone super talented looks around, they see someone else super talented and super dedicated, that sets the tone for everything', '아주 뛰어난 사람이 주위를 둘러볼 때마다 또 다른 뛰어나고 헌신적인 사람을 본다면, 그것이 모든 것의 분위기를 정합니다.', SRC.lex);
+  await Q('Everyone feels that we\'re being honest with them,', '모두가 우리가 자신들에게 정직하다고 느낍니다.', SRC.dimon);
+  PLAYER.lookLimit = null; GAME.clock = Date.UTC(2027, 1, 3, 20, 2); // the talk ran its hour
+  await say(PPL.buddy.name, '어땠어요? 이제 진짜 시작이에요. 다리오가 DVQ 문서를 #dario-writes에 올리면, 거기서 반론이 쏟아져요.', { role: PPL.buddy.role });
+  post('dario-writes', 'Dario Amodei', 'I have a channel in Slack where I just write a bunch of things and comment a lot.', { c: '#1d1c1a', src: SRC.dwarkesh + ' (이 채널에 대한 그의 설명을 인용)' });
+  post('dario-writes', PPL.red.name, '오늘 DVQ의 “생물학이 가장 걱정” 부분에 대해 반론 하나. 우리 평가 기준이 너무 보수적이라 오히려 방어 연구까지 막는 경우가 있다고 생각해요. 길게 썼어요 → (문서 링크)', { c: PPL.red.c });
+  post('dario-writes', PPL.jun.name, 'Maya 글 좋네요. 저는 반대로 생각하는데, 이유는 세 가지예요… (스레드 98개)', { c: PPL.jun.c });
+  post(PPL.buddy.name, PPL.buddy.name, '여기선 다리오 글에도 그냥 반론 달아요. "Just argue with Dario"라는 말이 있을 정도예요. 직급보다 논리가 이기는 곳이에요.', { c: PPL.buddy.c, src: 'Amol Avasare, Lenny\'s Podcast(2026-04); Sholto Douglas의 증언' });
+  setObj('자리로 돌아가 Slack #dario-writes를 본다'); setWaypoint(new V3(HQ.myDesk.x, HQ.F8 + 1, HQ.myDesk.z), '내 자리');
+  const st = {}; let started = false;
+  const debate = async () => {
     LAP.chatSel = 'dario-writes'; lapGo('chat'); setObj('#dario-writes: 토론에 낄지 정한다');
     const a = await chatAsk('dario-writes', [
       { t: '저도 의견 남겨요. Maya님 말에 일부 동의하지만, 방어 연구 접근은 별도 절차로 열고 기준은 유지하는 게 낫다고 봐요. 근거는…', v: 'arg' },
       { t: '좋은 말씀 감사합니다! 👍', v: 'flat' },
       { t: '(신입이니까 조용히 읽기만 한다)', v: 'lurk', silent: 1 }]);
-    if (a === 'arg') { addScore('collab', 1); addScore('honesty', 1); await wait(800); post('dario-writes', PPL.red.name, `${GAME.me}님 좋은 지적. 별도 절차 아이디어는 생각 못 했어요. 제 문서에 반영할게요.`, { c: PPL.red.c, rx: ['💡 7'] }); }
-    if (a === 'lurk') { GAME.chat.prompt = null; note('DVQ 뒤 토론은 읽기만 했다. 여기서는 신입도 논쟁에 낀다.'); }
-    toast('DVQ', '오늘은 여기까지. 노트북을 닫자.', '◆', '#1d1c1a');
-  })();
-  HQ.onDesk = () => { sitAtDesk(); openLaptop('meet', () => { standUp(); }); if (HQ._dvqGo) { const g = HQ._dvqGo; HQ._dvqGo = null; g(); } };
-  await flow; await new Promise(r => { if (!LAP.open) r(); else LAP.onClose = () => { standUp(); r(); }; });
+    if (a === 'arg') { addScore('collab', 1); addScore('honesty', 1); await wait(900); post('dario-writes', PPL.red.name, `${GAME.me}님 좋은 지적. 별도 절차 아이디어는 생각 못 했어요. 제 문서에 반영할게요.`, { c: PPL.red.c, rx: ['💡 7'] }); }
+    if (a === 'flat') note('DVQ 토론에 “감사합니다”만 남겼다. 여기서는 동의든 반대든 근거를 단다.');
+    if (a === 'lurk') note('DVQ 뒤 토론은 읽기만 했다. 여기서는 신입도 논쟁에 낀다.');
+    st.done = 1; toast('DVQ', '오늘은 여기까지. 노트북을 닫자.', '◆', '#1d1c1a');
+  };
+  await deskLaptop('chat', () => st.done, () => { if (!started) { started = true; setWaypoint(null); debate(); } });
+  if (HQ.dvq) HQ.dvq.visible = false;
   setStage('a2-day4'); return actDay4();
 }
 async function actDay4() {
@@ -4199,7 +4239,11 @@ function showTitle(S) {
     if (window.__stop) return; const dt = Math.min(.05, (now - last) / 1000); last = now; ENG.t += dt; if (ENG.grade) ENG.grade.uniforms.uTime.value = ENG.t;
     if (GAME.stage === 'title' && !free) { PLAYER.pos.x -= dt * .35; PLAYER.pos.z -= dt * .12; PLAYER.yaw += dt * .004; ENG.camera.position.set(PLAYER.pos.x, PLAYER.floor + 1.64, PLAYER.pos.z); ENG.camera.rotation.set(PLAYER.pitch, PLAYER.yaw, 0); }
     else if (!top) { updatePlayer(dt); updateInteract(); updateWaypoint(); }
-    ENG.active.update(dt); ENG.composer.render(); window.__frames = (window.__frames || 0) + 1; requestAnimationFrame(frame);
+    if (GAME.stage !== 'title' && !free) GAME.clock += dt * 1000 * 6; // story time runs six times faster than real time
+    ENG.active.update(dt);
+    // the laptop covers most of the screen: redraw the 3D scene behind it only now and then
+    ENG.fno = (ENG.fno || 0) + 1; if (!LAP.open || ENG.fno % 8 === 0) ENG.composer.render();
+    window.__frames = (window.__frames || 0) + 1; requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
 })().catch(e => { console.error(e); document.body.insertAdjacentHTML('beforeend', '<pre style="position:fixed;top:0;left:0;color:red;z-index:999;background:#000">' + e.stack + '</pre>'); });
