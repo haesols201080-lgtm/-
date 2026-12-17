@@ -3530,14 +3530,12 @@ function buildSeoul() {
   wl(wx0 / 2, -.05, wx0, .1); wl((W + wx1) / 2, -.05, W - wx1, .1); wl((wx0 + wx1) / 2, -.05, wx1 - wx0, .1, 0, wy0); wl((wx0 + wx1) / 2, -.05, wx1 - wx0, .1, wy1, H);
   S.col.poly([[0, 0], [W, 0], [W, D], [0, D]], -1, 3);
   // window: frame, sliding sashes, rain on the glass, the city beyond
-  for (const x of [wx0, (wx0 + wx1) / 2, wx1]) B.box(mat.white, x, (wy0 + wy1) / 2, -.02, .05, wy1 - wy0, .08);
-  for (const y of [wy0, wy1]) B.box(mat.white, (wx0 + wx1) / 2, y, -.02, wx1 - wx0, .05, .1);
   const rt = rainTex(); rt.repeat.set(1.4, 1);
   const glass = new THREE.Mesh(new THREE.PlaneGeometry(wx1 - wx0, wy1 - wy0), new THREE.MeshStandardMaterial({ map: rt, transparent: true, opacity: .9, roughness: .1, color: 0xffffff, depthWrite: false }));
-  glass.position.set((wx0 + wx1) / 2, (wy0 + wy1) / 2, -.01); sc.add(glass);
+  glass.position.set((wx0 + wx1) / 2, (wy0 + wy1) / 2, -.045); sc.add(glass);
   S.upd.push(dt => { rt.offset.y -= dt * .012; });
   const fly = new THREE.Mesh(new THREE.PlaneGeometry((wx1 - wx0) / 2, wy1 - wy0), new THREE.MeshStandardMaterial({ color: 0x1a1c1f, transparent: true, opacity: .38, roughness: .9, depthWrite: false }));
-  fly.position.set((wx0 + wx1) * .5 + (wx1 - wx0) / 4, (wy0 + wy1) / 2, -.1); sc.add(fly); // 방충망: the insect screen on the outer track
+  fly.position.set((wx0 + wx1) * .5 + (wx1 - wx0) / 4, (wy0 + wy1) / 2, -.088); sc.add(fly); // 방충망: the insect screen on the outer track
   const view = new THREE.Mesh(new THREE.PlaneGeometry(26, 13), new THREE.MeshBasicMaterial({ map: seoulNightTex(), fog: false })); view.position.set(W / 2, 1.2, -9); sc.add(view);
   // blackout curtain pushed to one side
   B.box(mat.grey, wx1 + .18, 1.35, .08, .32, 2.3, .08); B.box(mat.steel, W / 2, 2.27, .1, W - .2, .02, .02);
@@ -3566,7 +3564,7 @@ function buildSeoul() {
   S.col.box(.32, 3.2, .65, 2.9, 0, -1, 3);
   B.box(mat.tile, 2.0, .005, 4.35, 1.4, .01, .5);
   // front door: a steel fire door with a wood-grain film inside, white casing, lever handle, a digital door lock, closer, peephole, stopper
-  { const dx = 2.0, dz = D, leaf = std({ t: T('oak'), color: 0x7a5c40, roughness: .5, ns: .2 }), cas = std({ color: 0xece9e3, roughness: .5 }), groove = std({ color: 0x3d2c1f, roughness: .7 });
+  { const dx = 2.0, dz = D, leaf = std({ color: 0x9c8f80, roughness: .42 }), cas = std({ color: 0xece9e3, roughness: .5 }), groove = std({ color: 0x5a5148, roughness: .7 });
     const silver = std({ color: 0xc5c7c9, roughness: .25, metalness: 1 }), lockB = std({ color: 0x2c2e31, roughness: .35, metalness: .4 });
     B.box(cas, dx - .5, 1.05, dz - .03, .08, 2.1, .06); B.box(cas, dx + .5, 1.05, dz - .03, .08, 2.1, .06); B.box(cas, dx, 2.12, dz - .03, 1.08, .08, .06); // casing
     B.box(leaf, dx, 1.02, dz - .035, .9, 2.04, .04);
@@ -3589,10 +3587,17 @@ function buildSeoul() {
   for (const [x, z, rot] of [[.006, .9, 1], [W - .006, 4.2, 1], [1.9, .006, 0]]) B.box(mat.white, x, .3, z, rot ? .012 : .08, .12, rot ? .08 : .012);
   B.box(mat.white, 1.55, .02, .12, .3, .035, .06, .2); B.box(mat.black, 1.42, .03, .25, .012, .012, .3, .6); B.box(mat.black, 1.3, .38, .52, .01, .008, .7, 1.2);
   const pvc = std({ color: 0xe9e8e4, roughness: .45 });
-  B.box(pvc, (wx0 + wx1) / 2, wy0 - .03, -.06, wx1 - wx0 + .12, .06, .16); B.box(pvc, (wx0 + wx1) / 2, wy1 + .03, -.06, wx1 - wx0 + .12, .06, .16);
-  for (const x of [wx0 - .03, wx1 + .03]) B.box(pvc, x, (wy0 + wy1) / 2, -.06, .06, wy1 - wy0 + .12, .16);
-  B.box(pvc, (wx0 + wx1) / 2 - .03, (wy0 + wy1) / 2, -.075, .07, wy1 - wy0, .05); B.box(pvc, (wx0 + wx1) / 2 + .03, (wy0 + wy1) / 2, -.035, .07, wy1 - wy0, .05);
-  B.box(mat.steel, (wx0 + wx1) / 2 - .09, 1.45, -.04, .02, .12, .03); // latch
+  // the PVC frame sits inside the opening (so none of its faces lie on the wall's), sashes on two tracks, a stone sill board inside
+  const fw = .06, fy = (wy0 + wy1) / 2, fh = wy1 - wy0;
+  B.box(pvc, (wx0 + wx1) / 2, wy0 + fw / 2, -.05, wx1 - wx0, fw, .1); B.box(pvc, (wx0 + wx1) / 2, wy1 - fw / 2, -.05, wx1 - wx0, fw, .1);
+  B.box(pvc, wx0 + fw / 2, fy, -.05, fw, fh - 2 * fw, .1); B.box(pvc, wx1 - fw / 2, fy, -.05, fw, fh - 2 * fw, .1);
+  const sw = (wx1 - wx0 - 2 * fw) / 2 + .04, sh = fh - 2 * fw, sb = .055; // two sashes overlapping at the middle
+  for (const [cx, z] of [[wx0 + fw + sw / 2 - .02, -.03], [wx1 - fw - sw / 2 + .02, -.065]]) {
+    B.box(pvc, cx - sw / 2 + sb / 2, fy, z, sb, sh, .035); B.box(pvc, cx + sw / 2 - sb / 2, fy, z, sb, sh, .035);
+    B.box(pvc, cx, wy0 + fw + sb / 2, z, sw - 2 * sb, sb, .035); B.box(pvc, cx, wy1 - fw - sb / 2, z, sw - 2 * sb, sb, .035);
+  }
+  B.box(std({ color: 0xcfcac2, roughness: .3 }), (wx0 + wx1) / 2, wy0 - .015, .05, wx1 - wx0 + .1, .03, .12); // 창대: marble-look sill board
+  B.box(mat.steel, (wx0 + wx1) / 2 + .015, 1.45, -.008, .02, .12, .02); // crescent latch where the sashes meet
   B.build(sc, { cast: true, receive: true });
   // light: the desk lamp (warm, shadows), the laptop glow, cold city light through the window, a little skylight bounce
   // the shade sends most of the lamp's light down onto the desk; a little leaks out of the top and bounces off the ceiling
