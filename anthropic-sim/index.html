@@ -4762,7 +4762,7 @@ function timesDigest(day) {
     4: '☀️ 2월 4일 목요일\n• 2시 출시 준비 리뷰(에이전트 기능 업데이트). 위험 평가 결과 오전 중 공유 예정.\n• 어제 DVQ 이후 #dario-writes 토론 스레드 활발.',
     5: '☀️ 2월 5일 금요일\n• 에이전트 기능 업데이트 출시 일주일 연기: 권한 확인 단계 추가 후 시드 20개로 재평가.\n• 오늘은 노트북 채널에 주간 회고를 쓰는 날.',
   };
-  post('anthropic-times', 'Claude', T[day] + '\n— 어제의 Slack과 문서를 읽고 Claude가 쓴 요약입니다.', { c: '#d97757' });
+  post('anthropic-times', 'Claude', T[day] + '\n— 어제의 Slack과 문서를 읽고 Claude가 쓴 요약입니다.', { c: '#d97757', t: '07:00' });
 }
 
 // ---- the floor at work: people walking the aisles, coworkers to talk to, things you overhear ----
@@ -4883,10 +4883,10 @@ const HISTORY = [
   ['claudius', 'Hana Kim', '1월 29일', '@Claudius 네덜란드 초콜릿 우유 Chocomel 들여올 수 있어요?', CC.hana],
   ['claudius', 'Claudius', '1월 29일', '네덜란드 식품을 파는 곳을 두 군데 찾았어요. 다음 주 입고 목록에 넣어 둘게요.', CC.claudius],
   ['appreciation-log', 'Elena Petrova', '1월 29일', '정책 브리핑 자료를 밤늦게까지 같이 다듬어 준 @Diego 고마워요 🙏', CC.elena],
-  ['appreciation-log', 'Theo Lindqvist', '1월 30일', '이번 주 온콜 버텨 준 @서준 고마워요. 새벽 알림 세 번이었어요.', '#2f7d6b'],
-  ['claude-code-team', 'Theo Lindqvist', '1월 30일', '월요일에 새 입사자 한 분이 우리 팀으로 와요. 서준님이 첫 주 리뷰 맡아 주세요.', '#2f7d6b'],
-  ['claude-code-team', '서준', '1월 30일', '넵! EVAL-482를 첫 작업으로 준비해 둘게요 👍', '#3d8b5a'],
-  ['anthropic-times', 'Claude', '1월 30일', '☀️ 1월 30일 금요일\n• 노트북 채널 주간 회고의 날.\n• 다음 주 월요일 새 입사자 합류, 온보딩은 8층.\n— 어제의 Slack과 문서를 읽고 Claude가 쓴 요약입니다.', CC.claudius],
+  ['appreciation-log', 'Theo Lindqvist', '1월 29일', '이번 주 온콜 버텨 준 @서준 고마워요. 새벽 알림 세 번이었어요.', '#2f7d6b'],
+  ['claude-code-team', 'Theo Lindqvist', '1월 29일', '월요일에 새 입사자 한 분이 우리 팀으로 와요. 서준님이 첫 주 리뷰 맡아 주세요.', '#2f7d6b'],
+  ['claude-code-team', '서준', '1월 29일', '넵! EVAL-482를 첫 작업으로 준비해 둘게요 👍', '#3d8b5a'],
+  ['anthropic-times', 'Claude', '1월 29일', '☀️ 1월 29일 금요일\n• 노트북 채널 주간 회고의 날.\n• 다음 주 월요일 새 입사자 합류, 온보딩은 8층.\n— 어제의 Slack과 문서를 읽고 Claude가 쓴 요약입니다.', CC.claudius],
 ];
 function slackChatter() {
   const S = ENG.scenes.sf, st = { stage: null, i: 0, t: 0, last: performance.now() };
