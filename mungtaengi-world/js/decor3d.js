@@ -1300,6 +1300,201 @@ const Decor3D = (() => {
     talkAt('temp', '수온 측정판', x, z, 0.5, 2.6);
   }
 
+  // ---------- 늪: 선발대 캠프 (선발대에게 영광을!) ----------
+  function campfireFx(g, fx, fz, wx, wz) {
+    // 불꽃: 더하기 섞기 원뿔 3겹 + 빛 + 연기
+    const fl = [['#ff6b1a', 0.34, 0.95], ['#ffb02e', 0.24, 0.75], ['#fff1a8', 0.12, 0.5]].map(([c, r, h], k) => {
+      const m = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 10, 1, true), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+      m.scale.set(r, h, r); m.position.set(fx, 0.42 + h / 2, fz); m.renderOrder = 3; g.add(m); return { m, r, h, k };
+    });
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: K.glowTexture(), color: '#ff922b', blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.6 }));
+    halo.scale.set(2.6, 2.6, 1); halo.position.set(fx, 0.9, fz); g.add(halo);
+    glowAt(g, fx, 1.0, fz, 2.2, wx, wz);
+    const smoke = [0, 1, 2, 3, 4].map(k => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: K.smokeTex(), color: '#d7d9dc', transparent: true, depthWrite: false, opacity: 0 })); g.add(sp); return sp; });
+    K.anims.push((dt, t) => {
+      for (const f of fl) { const w = 1 + Math.sin(t * (9 + f.k * 3) + f.k) * 0.12 + Math.sin(t * 17 + f.k * 2) * 0.06; f.m.scale.set(f.r * (2 - w), f.h * w, f.r * (2 - w)); f.m.position.y = 0.42 + f.h * w / 2; f.m.rotation.y = t * (0.8 + f.k); }
+      halo.material.opacity = 0.5 + Math.sin(t * 11) * 0.08 + Math.sin(t * 23) * 0.05;
+      smoke.forEach((sp, k) => { const u = (t * 0.22 + k / 5) % 1; sp.position.set(fx + Math.sin(u * 5 + k) * 0.25 * u, 1.3 + u * 3.4, fz + Math.cos(u * 4 + k) * 0.2 * u); const s = 0.5 + u * 1.6; sp.scale.set(s, s, 1); sp.material.opacity = Math.sin(u * PI) * 0.32; });
+    });
+  }
+  function tent(b, lx, lz, rot, col, dark) {
+    // 삼각 텐트: 용마루가 로컬 x 방향, 앞문은 +x 끝
+    const m = new THREE.Matrix4().makeRotationY(rot).setPosition(lx, 0, lz);
+    b.addM(K.prism(2.5, 2.3, 1.65), col, m.clone().multiply(K.mat4(0, 0.02, 0, 0, 0, 0, 1, 1, 1)));
+    b.addM(K.prism(0.03, 1.15, 0.95), dark, m.clone().multiply(K.mat4(1.262, 0.02, 0, 0, 0, 0, 1, 1, 1)));
+    b.addM(G.box, col, m.clone().multiply(K.mat4(1.27, 0.55, 0.62, 0, -0.55, 0, 0.02, 1.05, 0.72)));   // 걷어 올린 문 천
+    for (const sx of [-1, 1]) {
+      b.addM(G.cyl6, '#6b4a2b', m.clone().multiply(K.mat4(sx * 1.32, 0.86, 0, 0, 0, 0, 0.035, 1.72, 0.035)));
+      for (const sz of [-1, 1]) b.addM(G.cyl5, '#cfc6b0', m.clone().multiply(K.mat4(sx * 1.32, 0.86, sz * 0.575, -sz * 0.59, 0, 0, 0.008, 2.07, 0.008)));
+      for (const sz of [-1, 1]) b.addM(G.cyl5, '#8a6a3a', m.clone().multiply(K.mat4(sx * 1.32, 0.06, sz * 1.15, 0, 0, 0, 0.025, 0.18, 0.025)));
+    }
+  }
+  function camp(x, z, ry) {
+    const g = new THREE.Group();
+    const b = B();
+    tent(b, -1.9, -1.3, -0.8, '#5c7a3a', '#26301c');
+    tent(b, 2.0, -1.4, PI + 0.8, '#d9480f', '#3a1a0c');
+    // 모닥불: 돌 고리 + 장작
+    const FX = 0, FZ = 0.7, R = K.rng(77);
+    for (let k = 0; k < 10; k++) { const a = k / 10 * PI * 2; b.addM(K.blob(80 + k, 1, 0.25), '#7a7d84', K.mat4(FX + Math.cos(a) * 0.62, 0.08, FZ + Math.sin(a) * 0.62, R(), R() * 3, 0, 0.17, 0.13, 0.2)); }
+    b.add(G.cyl20, '#2b2622', FX, 0.03, FZ, 0, 0, 0, 0.55, 0.06, 0.55);
+    for (let k = 0; k < 4; k++) { const a = k / 4 * PI * 2 + 0.4; b.add(G.cyl6, k % 2 ? '#5a3a1a' : '#6b4a2b', FX + Math.cos(a) * 0.2, 0.3, FZ + Math.sin(a) * 0.2, Math.sin(a) * 0.75, 0, -Math.cos(a) * 0.75, 0.055, 0.7, 0.055); }
+    for (let k = 0; k < 6; k++) b.add(G.sph, '#ff5a1f', FX + (R() - 0.5) * 0.5, 0.08, FZ + (R() - 0.5) * 0.5, 0, 0, 0, 0.07, 0.04, 0.07);
+    // 통나무 의자 2개
+    for (const [lx, lz, r0] of [[-1.7, 1.6, 0.5], [1.6, 1.8, -0.4]]) {
+      b.add(G.cyl12, '#6b4a2b', lx, 0.26, lz, 0, r0, PI / 2, 0.26, 1.5, 0.26);
+      for (const s of [-1, 1]) b.add(G.cyl12, '#c79a63', lx + Math.cos(r0) * s * 0.752, 0.26, lz - Math.sin(r0) * s * 0.752, 0, r0, PI / 2, 0.23, 0.01, 0.23);
+    }
+    // 보급품 상자
+    for (const [lx, ly, lz, ro] of [[2.9, 0.3, 1.0, 0.2], [3.55, 0.3, 0.3, -0.1], [3.15, 0.9, 0.7, 0.4]]) {
+      b.add(G.box, '#8a6a3a', lx, ly, lz, 0, ro, 0, 0.62, 0.58, 0.62);
+      for (const s of [-1, 1]) b.add(G.box, '#5a4220', lx + Math.cos(ro) * s * 0.22, ly, lz - Math.sin(ro) * s * 0.22, 0, ro, 0, 0.06, 0.6, 0.64);
+    }
+    // 깃대
+    b.add(G.cyl6, '#c9cdd3', -3.2, 1.7, 0.9, 0, 0, 0, 0.04, 3.4, 0.04).add(G.sph, '#f5c542', -3.2, 3.43, 0.9, 0, 0, 0, 0.08, 0.08, 0.08)
+      .add(G.cyl12, '#6b4a2b', -3.2, 0.08, 0.9, 0, 0, 0, 0.22, 0.16, 0.22);
+    g.add(b.mesh());
+    const flag = label('선발대에게 영광을!', 1.7, { bg: 'rgba(25,60,140,.96)', fg: '#ffe066', size: 56, glow: 0.35, border: '#ffe066', double: true });
+    const fg = new THREE.Group(); flag.position.set(0.87, 0, 0); fg.add(flag); fg.position.set(-3.2, 2.95, 0.9); g.add(fg);
+    K.anims.push((dt, t) => { fg.rotation.y = Math.sin(t * 1.3) * 0.35 + 0.2; flag.rotation.y = Math.sin(t * 2.6 + 1) * 0.12; });
+    const crate = label('선발대 보급품', 0.56, { bg: 'rgba(60,40,15,.95)', fg: '#ffe8a3', size: 44 }); crate.position.set(2.9 + Math.sin(0.2) * 0.335, 0.36, 1.0 + Math.cos(0.2) * 0.335); crate.rotation.y = 0.2; g.add(crate);
+    const sign = label('선발대 캠프 · 늪 전진기지', 2.1, { bg: 'rgba(40,55,25,.94)', fg: '#e9fac8', size: 48, glow: 0.3 });
+    sign.position.set(0, 2.35, -1.55); sign.scale.setScalar(0.85); g.add(sign);
+    g.add(B().add(G.cyl6, '#6b4a2b', -0.75, 1.15, -1.62, 0, 0, 0, 0.05, 2.3, 0.05).add(G.cyl6, '#6b4a2b', 0.75, 1.15, -1.62, 0, 0, 0, 0.05, 2.3, 0.05).mesh());
+    const [wx, wz] = local(x, z, ry, FX, FZ);
+    campfireFx(g, FX, FZ, wx, wz);
+    put(g, x, z, ry, 4.0);
+    for (const [lx, lz, r] of [[-1.9, -1.3, 1.05], [2.0, -1.4, 1.05], [FX, FZ, 0.55], [3.2, 0.7, 0.6], [-3.2, 0.9, 0.2]]) { const [cx, cz] = local(x, z, ry, lx, lz); K.circle(cx, cz, r); }
+    K.talkSpots.push({ id: 'camp', name: '선발대 캠프', x: wx, z: wz, rr: 0.6, h: 2.2 });
+  }
+
+  // ---------- 늪: 스트레스 측정기 (그 스트레스가... 장염이 된다) ----------
+  function stressMeter(x, z, ry) {
+    const g = new THREE.Group();
+    const b = B();
+    b.add(G.box, '#dee2e6', 0, 2.2, 0, 0, 0, 0, 2.0, 1.9, 0.32).add(G.box, '#adb5bd', 0, 2.2, -0.02, 0, 0, 0, 2.1, 2.0, 0.28)
+      .add(G.box, '#495057', 0, 1.18, 0, 0, 0, 0, 2.1, 0.12, 0.4).add(G.box, '#212529', 0, 2.86, 0.165, 0, 0, 0, 1.9, 0.42, 0.02)
+      .add(G.box, '#7a5a3a', 0, 0.82, 0, 0, 0, 0, 1.6, 0.34, 0.05);
+    for (const sx of [-0.8, 0.8]) b.add(G.cyl8, '#5c636a', sx, 0.6, 0, 0, 0, 0, 0.07, 1.2, 0.07).add(G.cyl12, '#343a40', sx, 0.04, 0, 0, 0, 0, 0.2, 0.08, 0.2);
+    // 진정제 통
+    b.add(G.cyl12, '#f8f9fa', 1.32, 1.42, 0.08, 0, 0, 0, 0.2, 0.42, 0.2).add(G.cyl12, '#4dabf7', 1.32, 1.66, 0.08, 0, 0, 0, 0.21, 0.08, 0.21).add(G.box, '#495057', 1.15, 1.42, 0.08, 0, 0, 0, 0.16, 0.08, 0.08);
+    // 경고등
+    b.add(G.cyl12, '#343a40', 0, 3.25, 0, 0, 0, 0, 0.16, 0.1, 0.16);
+    g.add(b.mesh());
+    const bulb = new THREE.Mesh(G.sph, new THREE.MeshStandardMaterial({ color: '#ff6b6b', emissive: '#ff2d2d', emissiveIntensity: 0.2, roughness: 0.3 }));
+    bulb.scale.setScalar(0.15); bulb.position.set(0, 3.36, 0); g.add(bulb);
+    // 눈금판: 평온 → 화병 → 장염
+    const dial = canvasTex(512, 320, (c, w, h) => {
+      c.fillStyle = '#fbfbf7'; c.fillRect(0, 0, w, h);
+      const cx = w / 2, cy = h - 40, R0 = 210;
+      const zones = [['#51cf66', 0, 0.45], ['#fcc419', 0.45, 0.75], ['#ff6b6b', 0.75, 1]];
+      for (const [col, a, z1] of zones) { c.beginPath(); c.arc(cx, cy, R0, PI + a * PI, PI + z1 * PI); c.arc(cx, cy, R0 - 46, PI + z1 * PI, PI + a * PI, true); c.closePath(); c.fillStyle = col; c.fill(); }
+      c.strokeStyle = '#212529'; c.lineWidth = 4;
+      for (let k = 0; k <= 10; k++) { const a = PI + k / 10 * PI; c.beginPath(); c.moveTo(cx + Math.cos(a) * (R0 - 50), cy + Math.sin(a) * (R0 - 50)); c.lineTo(cx + Math.cos(a) * (R0 - 70), cy + Math.sin(a) * (R0 - 70)); c.stroke(); }
+      c.font = `900 30px ${K.FONT}`; c.fillStyle = '#212529'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText('평온', cx - 150, cy - 70); c.fillText('화병', cx, cy - 135); c.fillText('장염', cx + 150, cy - 70);
+      c.font = `800 22px ${K.FONT}`; c.fillStyle = '#868e96'; c.fillText('STRESS-O-METER', cx, cy - 10);
+    });
+    const dp = basicPlane(dial, 1.7, 1.06); dp.position.set(0, 2.0, 0.17); g.add(dp);
+    const nd = new THREE.Group();
+    const needle = new THREE.Mesh(G.box, new THREE.MeshStandardMaterial({ color: '#c92a2a', roughness: 0.5 })); needle.scale.set(0.035, 0.6, 0.02); needle.position.y = 0.3; nd.add(needle);
+    const hub = new THREE.Mesh(G.cyl12, new THREE.MeshStandardMaterial({ color: '#212529', roughness: 0.4 })); hub.rotation.x = PI / 2; hub.scale.set(0.06, 0.03, 0.06); nd.add(hub);
+    nd.position.set(0, 1.6, 0.2); g.add(nd);
+    const st = { v: 0.3, want: 0.3, hold: 0 };
+    K.anims.push((dt, t) => {
+      st.hold -= dt; const target = st.hold > 0 ? st.want : 0.3 + Math.sin(t * 0.7) * 0.12 + Math.sin(t * 2.3) * 0.04;
+      st.v += (target - st.v) * Math.min(1, dt * 3); nd.rotation.z = (0.5 - st.v) * PI * 0.94;
+      bulb.material.emissiveIntensity = st.v > 0.74 ? (Math.sin(t * 12) > 0 ? 2.2 : 0.2) : 0.2;
+    });
+    const t1 = label('스트레스 측정기', 1.6, { bg: 'rgba(33,37,41,.95)', fg: '#ffe066', size: 56, glow: 0.4 }); t1.position.set(0, 2.86, 0.18); t1.scale.setScalar(0.8); g.add(t1);
+    const t2 = label('그 스트레스가... 장염이 된다', 2.0, { bg: 'rgba(255,250,235,.95)', fg: '#5c3b1e', size: 44 }); t2.position.set(0, 0.82, 0.03); t2.scale.setScalar(0.75); g.add(t2);
+    const t3 = label('진정제', 0.5, { bg: 'rgba(77,171,247,.95)', fg: '#fff', size: 40 }); t3.position.set(1.32, 1.42, 0.29); g.add(t3);
+    put(g, x, z, ry, 1.8);
+    wall(x, z, ry, 2.0, 0.3);
+    K.talkSpots.push({ id: 'stress', name: '스트레스 측정기', x, z, rr: 0.6, h: 3.6, meter: st });
+  }
+
+  // ---------- 설원: 겨울배 과수원 ----------
+  function pearOrchard(x, z, ry) {
+    // 비탈 과수원: 나무마다 제 땅 높이에 심음 (울타리 대신 사다리 · 배 바구니)
+    const g = new THREE.Group();
+    const b = B({ crease: 60 }), R = K.rng(91);
+    const h0g = K.heightAt(x, z), gy = (lx, lz) => { const [wx, wz] = local(x, z, ry, lx, lz); return K.heightAt(wx, wz) - h0g; };
+    const taper = new THREE.CylinderGeometry(0.62, 1, 1, 9, 1);
+    const bark = K.grad('#3d2c1e', '#6e5139', -2, 3.2, 0.06);
+    const up = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3();
+    const limb = (p0, dir, len, r, snow) => {
+      q.setFromUnitVectors(up, dir);
+      v.copy(dir).multiplyScalar(len / 2).add(p0);
+      b.addM(taper, bark, new THREE.Matrix4().compose(v, q, sc.set(r, len, r)));
+      if (snow && dir.y < 0.85) b.addM(G.sph, '#f6f9fd', new THREE.Matrix4().compose(v.clone().add(new THREE.Vector3(0, r * 0.9, 0)), q, sc.set(r * 1.15, len * 0.42, r * 1.15)));
+      return p0.clone().addScaledVector(dir, len);
+    };
+    const pear = (px, py, pz) => {
+      // 한국 배: 둥글고 누런 갈색
+      b.add(G.cyl5, '#4a3020', px, py + 0.1, pz, 0, 0, 0, 0.012, 0.2, 0.012)
+        .add(G.sph, '#d8b468', px, py - 0.1, pz, 0, 0, 0, 0.14, 0.125, 0.14).add(G.sph, '#c9a457', px, py - 0.005, pz, 0, 0, 0, 0.05, 0.03, 0.05);
+    };
+    const trees = [[-2.3, -1.2], [0.1, -2.1], [2.3, -1.0], [-1.1, 1.3]];
+    trees.forEach(([tx, tz], ti) => {
+      const ty = gy(tx, tz) - 0.08, h0 = 1.25 + R() * 0.35, base = new THREE.Vector3(tx, ty, tz);
+      const top = limb(base, new THREE.Vector3((R() - 0.5) * 0.12, 1, (R() - 0.5) * 0.12).normalize(), h0, 0.14, false);
+      const nb = 4 + Math.floor(R() * 2);
+      for (let k = 0; k < nb; k++) {
+        const a = k / nb * PI * 2 + R() * 0.8, tilt = 0.55 + R() * 0.35;
+        const d1 = new THREE.Vector3(Math.cos(a) * Math.sin(tilt), Math.cos(tilt), Math.sin(a) * Math.sin(tilt)).normalize();
+        const e1 = limb(top.clone().addScaledVector(up, -0.05 - R() * 0.25), d1, 0.85 + R() * 0.35, 0.065, true);
+        const a2 = a + (R() - 0.5) * 1.2, d2 = new THREE.Vector3(Math.cos(a2) * 0.7, 0.75, Math.sin(a2) * 0.7).normalize();
+        const e2 = limb(e1, d2, 0.5 + R() * 0.25, 0.04, true);
+        if (R() < 0.85) pear(e1.x - Math.cos(a) * 0.12, e1.y - 0.2, e1.z - Math.sin(a) * 0.12);
+        if (R() < 0.65) pear(e2.x, e2.y - 0.22, e2.z);
+      }
+    });
+    // 첫 나무에 기댄 사다리
+    { const [tx, tz] = trees[0], lx = tx + 0.75, lz = tz + 0.35, ly = gy(lx, lz), lean = 0.32;
+      const m = new THREE.Matrix4().makeTranslation(lx, ly, lz).multiply(new THREE.Matrix4().makeRotationY(0.4)).multiply(new THREE.Matrix4().makeRotationZ(lean));
+      for (const s of [-1, 1]) b.addM(G.box, '#a8794a', m.clone().multiply(K.mat4(s * 0.22, 1.0, 0, 0, 0, 0, 0.06, 2.0, 0.06)));
+      for (let k = 0; k < 5; k++) b.addM(G.cyl5, '#c19a6b', m.clone().multiply(K.mat4(0, 0.3 + k * 0.38, 0, 0, 0, PI / 2, 0.025, 0.44, 0.025))); }
+    // 배 바구니 2개
+    for (const [bx, bz] of [[0.9, 1.4], [-0.1, 0.4]]) {
+      const by = gy(bx, bz) - 0.04;
+      b.add(G.cyl12, '#b08850', bx, by + 0.2, bz, 0, 0, 0, 0.36, 0.4, 0.36).add(G.torus, '#8a6a3a', bx, by + 0.4, bz, PI / 2, 0, 0, 0.36, 0.36, 0.5);
+      for (let k = 0; k < 5; k++) { const a = k * 1.3; b.add(G.sph, '#d8b468', bx + Math.cos(a) * 0.17, by + 0.44 + (k > 2 ? 0.08 : 0), bz + Math.sin(a) * 0.17, 0, 0, 0, 0.13, 0.115, 0.13); }
+    }
+    // 팻말
+    const sy = gy(-2.4, 2.2);
+    b.add(G.box, '#6b4a2b', -2.4, sy + 0.62, 2.2, 0, 0, 0, 0.08, 1.4, 0.08).add(G.box, '#7a5a3a', -2.4, sy + 1.35, 2.18, 0, 0, 0, 1.9, 0.34, 0.05);
+    g.add(b.mesh());
+    const sign = label('겨울배 과수원 · 얘! 겨울배가 맛있단다', 2.4, { bg: 'rgba(30,80,40,.94)', fg: '#fff9db', size: 46, glow: 0.3, border: '#d8c36a' });
+    sign.position.set(-2.4, sy + 1.35, 2.21); sign.scale.setScalar(0.75); g.add(sign);
+    put(g, x, z, ry, 3.6);
+    for (const [tx, tz] of trees) { const [cx, cz] = local(x, z, ry, tx, tz); K.circle(cx, cz, 0.25); }
+  }
+
+  // ---------- 설원: 얼음 결정 ----------
+  let crystalMat = null;
+  function iceCrystals(x, z, ry, seed = 1) {
+    const g = new THREE.Group();
+    crystalMat = crystalMat || new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.82, roughness: 0.06, metalness: 0.05, emissive: '#3b8fd6', emissiveIntensity: 0.22 });
+    const b = B({ ao: false, crease: 30 }), R = K.rng(300 + seed);
+    const hex6 = new THREE.CylinderGeometry(1, 1, 1, 6, 1), tip = new THREE.ConeGeometry(1, 1, 6, 1);
+    const n = 5 + Math.floor(R() * 3);
+    for (let k = 0; k < n; k++) {
+      const a = R() * PI * 2, d = k === 0 ? 0 : 0.35 + R() * 0.55, h = k === 0 ? 2.2 + R() * 0.6 : 0.8 + R() * 1.1, r = k === 0 ? 0.28 : 0.12 + R() * 0.1;
+      const tz = k === 0 ? 0 : (0.25 + R() * 0.35), rot = new THREE.Matrix4().makeRotationY(a).multiply(new THREE.Matrix4().makeRotationZ(-tz));
+      const base = new THREE.Matrix4().makeTranslation(Math.cos(a) * d, -0.15, -Math.sin(a) * d).multiply(rot);
+      const col = ['#d6f0ff', '#bfe6ff', '#e7f8ff', '#a8dcff'][k % 4];
+      b.addM(hex6, col, base.clone().multiply(K.mat4(0, h / 2, 0, 0, 0, 0, r, h, r)));
+      b.addM(tip, '#f1fbff', base.clone().multiply(K.mat4(0, h + r * 0.9, 0, 0, 0, 0, r, r * 1.8, r)));
+    }
+    const m = b.mesh(crystalMat); g.add(m);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: K.glowTexture(), color: '#a5d8ff', blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.25 }));
+    sp.scale.set(2.4, 2.4, 1); sp.position.set(0, 1.2, 0); g.add(sp);
+    K.anims.push((dt, t) => { sp.material.opacity = 0.16 + Math.sin(t * 1.4 + seed) * 0.08 + (K.day ? K.day.n * 0.2 : 0); });
+    put(g, x, z, ry, 1.2, 140);
+    K.circle(x, z, 0.65);
+  }
+
   // ---------- 짤 광고판 ----------
   function memeBillboards() {
     const sp = findSpot(9, 41, 3.6);
@@ -1363,6 +1558,12 @@ const Decor3D = (() => {
       if (o.alt && chestOk[o.region]) continue;
       if (at(chest, px, pz, 1.1, Object.assign({ slope: 0.5 }, o), 0, 0) && o.region) chestOk[o.region] = true;
     }
+    // 늪 · 설원 보강: 선발대 캠프 · 스트레스 측정기 · 겨울배 과수원 · 얼음 결정
+    at(camp, W.x - 4, W.z - 35, 4.2, { region: 'swamp', slope: 0.7 }, W.x, W.z);
+    at(stressMeter, W.x + 6, W.z + 26, 1.9, { region: 'swamp', slope: 0.8 }, W.x, W.z);
+    at(pearOrchard, Sn.x - 10, Sn.z + 28, 3.4, { region: 'snow', slope: 2.6 }, Sn.x, Sn.z);
+    [[Sn.x + 24, Sn.z - 2], [Sn.x - 28, Sn.z - 6], [Sn.x - 6, Sn.z - 28], [Sn.x + 14, Sn.z + 28], [Sn.x + 30, Sn.z + 22]].forEach(([px, pz], k) =>
+      at(function crystals(x, z, ry) { iceCrystals(x, z, ry, k); }, px, pz, 1.3, { region: 'snow' }, Sn.x, Sn.z));
   }
   return { build, placed };
 })();

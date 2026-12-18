@@ -80,6 +80,7 @@
       kaneT: 30 + rnd() * 30, blessT: 0, machCd: 0, barkT: 2, noinLoss: 0, skibiya: false,
       chests: [], stickBroke: false, tennisOk: false, hukGift: false, tempCd: 0, ugCd: 0, ruleCd: 0, whiffCd: 0, idleT: 0, wadeCd: 0,
       subT: 60 + rnd() * 40, seatT: 75 + rnd() * 45, title: '',
+      deathAt: [], muteT: 0, muteBreak: 0, campLoot: false, campCd: 0, stressCd: 0, gaeheon: 0,
     };
   }
   function newPlayer() {
@@ -88,7 +89,7 @@
       hp: 100, maxHp: 100, mp: 60, maxMp: 60, lv: 1, exp: 0, gold: 10000, atk: 12,
       atkCd: 0, swing: -1, dashT: 0, dashCd: 0, dashDir: { x: 0, z: -1 }, inv: 0, hurtT: 0, combo: 0, comboT: 0,
       redT: 0, redTick: 0, bigT: 0, smallT: 0, omegaT: 0, beamDir: { x: 0, z: -1 }, beamTick: 0, bow: 0, bowT: 0,
-      moving: false, speed: 0, lowWarned: false, calmHint: false, critT: 0, quiet: 0, slam: false, kofT: 0, dakT: 0 };
+      moving: false, speed: 0, lowWarned: false, calmHint: false, critT: 0, quiet: 0, slam: false, kofT: 0, dakT: 0, jukT: 0 };
   }
 
   // ---------- 저장 ----------
@@ -98,7 +99,7 @@
     const d = { v: 3, p: { x: p.x, z: p.z, hp: p.hp, maxHp: p.maxHp, mp: p.mp, maxMp: p.maxMp, lv: p.lv, exp: p.exp, gold: p.gold, atk: p.atk },
       pieces: S.pieces, bossesDown: S.bossesDown, items: S.items, hasPet: S.hasPet, skills: S.skills, seen: S.seen, clock: S.clock,
       stats: S.stats, won: S.won, soulDay: S.soulDay, noinLoss: S.noinLoss, skibiya: S.skibiya,
-      chests: S.chests, stickBroke: S.stickBroke, tennisOk: S.tennisOk, hukGift: S.hukGift };
+      chests: S.chests, stickBroke: S.stickBroke, tennisOk: S.tennisOk, hukGift: S.hukGift, campLoot: S.campLoot, gaeheon: S.gaeheon };
     try { localStorage.setItem(SAVE, JSON.stringify(d)); } catch (_) { }
   }
   function loadSave() {
@@ -354,6 +355,7 @@
     fountain: () => talkFountain(), karaoke: () => talkKaraoke(), noin: () => talkNoin(), shrine: () => talkShrine(),
     pear: () => talkPear(), news: () => talkNews(), salon: () => talkSalon(), skibiya: () => talkSkibiya(),
     booth: n => talkBooth(n), huk: () => talkHuk(), tennis: () => talkTennis(), temp: () => talkTemp(), chest: n => talkChest(n),
+    camp: () => talkCamp(), stress: n => talkStress(n),
   };
   function pay(n, label) {
     if (p.gold < n) { UI.toast('돈이 부족해!'); UI.burst(['돈 없음 ㅋㅋ', '파산 ㅋㅋ'], 2); return false; }
@@ -401,7 +403,15 @@
   async function talkNoin() {
     const ak = pu('arcade');
     const c = await UI.dialog([{ key: ak, name: '킹오브 오락기', text: '옆자리에 "노인"이 앉아 있다... 한 판 1,000원.' + (S.noinLoss ? ` (지금 ${S.noinLoss}연패 중)` : ''),
-      choices: ['노인한테 한판 해요', '구경만 한다'] }]);
+      choices: ['노인한테 한판 해요', '구경만 한다'].concat(S.noinLoss >= 2 ? ['개헌한다 (지난 판은 무효!)'] : []) }]);
+    if (c === 2) {
+      // 개헌: 판수를 늘리고 지난 패배를 무효로 (11수)
+      const was = S.noinLoss; S.noinLoss = 0; S.gaeheon++;
+      UI.cutin(ak, '개헌!', `${was}연패는 무효! 이제부터 ${S.gaeheon > 1 ? '또 ' : ''}새 판이다`, '#f59f00', 1800);
+      UI.kane(pick(['지난 판은 연습이에요~ 이제부터 진짜!', '이번 판부터 본게임이에요~', '5판 3선승... 아니 7판 4선승!']), 1200);
+      UI.burst(['개헌 ㅋㅋㅋ', '또 개헌함', '11수 ㄷㄷ', '헌법 바뀜', '노인 표정 봐라'], 5, 1600);
+      save(); return;
+    }
     if (c !== 0 || !pay(1000, '오락기')) return;
     UI.sfx('hit');
     UI.burst('noin', 5, 1800);
@@ -419,7 +429,9 @@
         { name: '노인', text: '돈 좀 버냐? 개노잼 놀아라.' },
         say('player', `아이고난!!! (${S.noinLoss}연패)`, '케저씨'),
       ]);
-      UI.chat(UI.randNick(), '케인인님 한판 해요');
+      UI.chat(UI.randNick(), pick(['케인인님 한판 해요', '나니 TV', '히카리가 TV', '죽었어(내가)']));
+      if (rnd() < 0.5) UI.kane('그래, 너 잘났어!', 900);
+      if (S.noinLoss === 5) UI.burst(['5꽉러 ㄷㄷ', '5꽉 ㅋㅋㅋ', '5판 다 졌네', '개헌 각'], 4, 1800);
       if (S.noinLoss === 9) { UI.toast('전설의 9연패 재현...'); UI.burst(['9연패 ㄷㄷ', '노인전 재현', '근본'], 4); }
     }
     save();
@@ -516,7 +528,8 @@
       if (rnd() < 0.3) {
         S.stickBroke = true;
         UI.cutin(ak, '스틱틱님이 前 스틱틱님이 되었다', '너무 세게 눌렀다... 얼마나 쓸쓸해요', '#868e96', 2000);
-        UI.burst(['前 스틱틱님 ㅠㅠ', '스틱틱님 사망', 'ㅋㅋㅋㅋㅋ', '얼마나 쓸쓸해요'], 4);
+        UI.burst(['前 스틱틱님 ㅠㅠ', '스틱틱님 사망', 'ㅋㅋㅋㅋㅋ', '얼마나 쓸쓸해요', '지뢰진 ㄷㄷ', '스틱 팔치녀', '은평구 대지진'], 5);
+        S.shake = Math.max(S.shake, 10);
         UI.kane('내가 알아서 한다구우우우우웃!', 1500);
       } else {
         p.kofT = 60;
@@ -597,6 +610,58 @@
     pf(c === 0 ? '수온은 적당했다 (HP 회복)' : '발이 시원하다 (HP 회복)', '#74c0fc', 15);
     if (c === 0) UI.kane('수온은 적당한가~', 600);
   }
+  async function talkCamp() {
+    const c = await UI.dialog([{ name: '선발대 캠프', text: '늪 한가운데 선발대 캠프. 모닥불이 타닥타닥 타고, 깃발엔 "선발대에게 영광을!"이라고 써 있다.',
+      choices: ['선발대에게 영광을!', '모닥불 앞에서 쉰다', S.campLoot ? '보급품 상자 (텅 빔)' : '선발대 보급품을 연다', '그냥 간다'] }]);
+    if (c == null || c === 3) return;
+    if (c === 0) {
+      UI.burst('camp', 6, 1600);
+      UI.kane('선발대에게 영광을!', 500);
+      pf('선발대에게 영광을!', '#ffe066', 18, 1.4);
+      S.viewers += 500 + Math.floor(rnd() * 800);
+    } else if (c === 1) {
+      if (S.campCd > 0) { pf(`불씨가 약하다... (${Math.ceil(S.campCd)}초 뒤)`, '#ffc078', 14); return; }
+      S.campCd = 90;
+      p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.5); p.mp = Math.min(p.maxMp, p.mp + p.maxMp * 0.5);
+      pf('모닥불 휴식 (HP · MP +50%)', '#ffa94d', 16, 1.6);
+      UI.kane(pick(['피곤이 피곤이다~', '어~ 따뜻하다~', '자~ 잠시 쉬어 갑니다~']), 600);
+      UI.burst(['불멍 ㄷㄷ', '선발대 휴식', '캠프 근본', '고구마 구워'], 3);
+      UI.sfx('soul');
+    } else if (c === 2) {
+      if (S.campLoot) { await UI.dialog([{ name: '선발대 보급품', text: '이미 다 꺼냈다. 상자엔 "선발대 보급품"이라는 글씨만 남았다... 갔어...' }]); return; }
+      S.campLoot = true;
+      S.items.calm += 2; S.items.soul += 1;
+      UI.cutin('mungtaengi', '선발대 보급품!', '진정제 ×2 · 쏘울 드링크 ×1', '#4dabf7', 1700);
+      UI.kane('어~ 오태식이~', 600);
+      UI.burst(['어~ 오태식이~', '보급 ㄷㄷ', '선발대에게 영광을!', '당누'], 4);
+      UI.sfx('piece');
+      save();
+    }
+  }
+  async function talkStress(n) {
+    const m = n && n.ref && n.ref.meter;
+    const st = S.stats;
+    const v = Math.max(0.05, Math.min(1, 0.12 + st.deaths * 0.09 + st.ko * 0.012 + (p.gold < 0 ? 0.25 : 0) + S.noinLoss * 0.05 + (p.hp < p.maxHp * 0.3 ? 0.15 : 0) + (S.boss ? 0.1 : 0)));
+    if (m) { m.want = v; m.hold = 9; }
+    UI.sfx('laser');
+    pf('측정 중... 삐빅', '#ced4da', 14);
+    await sleep(1100);
+    const pc = Math.round(v * 100);
+    const why = [st.deaths ? `사망 ${st.deaths}번` : '', st.ko ? `코 ${st.ko}개` : '', p.gold < 0 ? '빚' : '', S.noinLoss ? `노인전 ${S.noinLoss}연패` : ''].filter(Boolean).join(' · ') || '딱히 없음';
+    const tier = v < 0.45 ? ['평온', '평온하다. 재미쓰세요~', '#51cf66'] : v < 0.75 ? ['화병', '...화병 날 것 같아요~', '#fcc419'] : ['장염', '그 스트레스가... 장염이 된다!', '#ff6b6b'];
+    floater(n.x, hAt(n.x, n.z) + 3.9, n.z, `스트레스 ${pc}% · ${tier[0]}`, tier[2], 18, 2);
+    const c = await UI.dialog([{ name: '스트레스 측정기', text: `측정 결과: ${pc}% (${tier[0]}). 원인: ${why}. — ${tier[1]}`,
+      choices: ['진정제를 하나 받는다', '그냥 간다'] }]);
+    if (v >= 0.75) { UI.burst('stress', 4); UI.kane('그 스트레스가... 장염이 된다', 500); }
+    else if (v >= 0.45) UI.burst(['화병 ㄷㄷ', '화병 날 것 같아요', '진정제 먹어'], 2);
+    else UI.burst(['평온 ㄷㄷ', '도인이네', '재미쓰세요~'], 2);
+    if (c !== 0) return;
+    if (S.stressCd > 0) { pf(`진정제 통이 비었다 (${Math.ceil(S.stressCd)}초 뒤 채워짐)`, '#a5d8ff', 14); return; }
+    S.stressCd = 120;
+    S.items.calm++;
+    pf('진정제 +1', '#74c0fc', 17, 1.2);
+    UI.sfx('ok');
+  }
   async function talkChest(n) {
     const t = n.ref, id = t ? t.n : -1;
     if (S.chests.includes(id)) {
@@ -631,6 +696,16 @@
     if (S.blessT > 0) { S.blessT -= dt; if (S.blessT <= 0) UI.toast('뭉신의 가호가 끝났다'); }
     if (p.kofT > 0) { p.kofT -= dt; if (p.kofT <= 0) UI.toast('킹오브 감이 떨어졌다'); }
     if (p.dakT > 0) { p.dakT -= dt; if (p.dakT <= 0) UI.toast('닭도리탕 힘이 끝났다'); }
+    if (p.jukT > 0) p.jukT -= dt;
+    S.campCd -= dt; S.stressCd -= dt;
+    // 숫말선언: "지금부터 말 안 하고 플레이합니다" → 금방 말함
+    if (S.muteT > 0) {
+      S.muteT -= dt; S.muteBreak -= dt;
+      if (S.muteBreak <= 0 && S.muteBreak + dt > 0) {
+        UI.kane(pick(['...아니 근데 이건 좀 아니지 않나?', '...아 이건 말해야 돼', '...한 마디만 할게요']), 500);
+        UI.burst(['말 안 한다며 ㅋㅋ', '숫말선언 ㅋㅋ', '3초 컷', '말 안 한다며', 'ㅋㅋㅋㅋ'], 5, 1600);
+      }
+    }
     S.tempCd -= dt; S.ugCd -= dt; S.ruleCd -= dt; S.whiffCd -= dt; S.wadeCd -= dt;
     // 바다에 발 담그면: 수온은 적당한가
     if (S.wadeCd <= 0 && S.region === 'beach' && hAt(p.x, p.z) < -0.25) { S.wadeCd = 150; UI.chat(UI.randNick(), '수온은 적당한가'); UI.burst('temp', 2, 2000); }
@@ -927,6 +1002,8 @@
   // ---------- 뽑기 (무카이) ----------
   function openGacha() {
     see('mukai');
+    const prevTitle = S.title;
+    setTitle('[케인] 비밀경제');
     UI.modal((box, close) => {
       box.innerHTML = '';
       const head = document.createElement('div'); head.className = 'm-head';
@@ -965,7 +1042,7 @@
         upd();
         save();
       };
-    }, { cls: 'gacha' });
+    }, { cls: 'gacha', onClose: () => { if (S.title === '[케인] 비밀경제') setTitle(prevTitle === '[케인] 비밀경제' ? '' : prevTitle || ''); } });
   }
 
   // ---------- 퀴즈 (흐음맨) ----------
@@ -1549,6 +1626,7 @@
       case 'dance':
         b.st = 'dance'; b.stT = rage ? 3 : 2.4; b.bt = 0;
         bossSay(b, '무빙!', '#74c0fc', 22);
+        if (rnd() < 0.6) UI.burst(['이지두댄스', '이지두댄스 ㅋㅋ', '무빙 ㄷㄷ'], 2, 1200);
         break;
       case 'wave': {
         for (let w = 0; w < (rage ? 3 : 2); w++) after(w * 0.75, () => {
@@ -1698,7 +1776,7 @@
     dropTeles(); dropHazards();
     if (b.ltele) { Actors.remove(b.ltele.g); b.ltele = null; }
     UI.burst('bossdown', 8, 1500);
-    UI.kane(pick(['고생이 이만저만이 아니야', '봤냐맨이야!', '뽕~!']), 2400);
+    UI.kane(p.hp > p.maxHp * 0.7 ? pick(['나의 케저씨를 알까?', '나의 투랴 투랴를 알까?']) : pick(['고생이 이만저만이 아니야', '봤냐맨이야!', '뽕~!']), 2400);
     S.shake = 14;
     const g = hAt(b.x, b.z);
     Actors.burst(b.x, g + 2, b.z, '#ffe066', 60, 12, 0.35);
@@ -1853,11 +1931,17 @@
         floater(m.x, hy + 1.0, m.z, KOF[(p.combo + (S.stats.kills % 3)) % KOF.length], '#ff922b', 16, 0.9);
       }
       if (p.combo === 4 && S.ruleCd <= 0) { S.ruleCd = 50; UI.burst(['동인천 룰 위반 ㅋㅋ', '콤보 3번까지라며', '동인천 룰 지켜'], 1); }
+      if (p.combo === 5 && p.jukT <= 0 && rnd() < 0.5) { pf('죽었어!', '#ff8787', 18, 0.9); p.jukT = 4; }
     }
     if (m.boss && rnd() < 0.12) floater(m.x, hy + 1.2, m.z, pick(DATA.hitLines), '#ffa8a8', 15);
+    if (m.boss && !m.phenom && m.hp > 0 && m.hp < m.maxHp * 0.3) {
+      m.phenom = true;
+      UI.kane('이렇게 되면 무슨 현상 발생?', 500);
+      UI.burst(['무슨 현상 발생?', '현상 발생 ㄷㄷ', '역전각', '나의 케저씨를 알까?'], 3);
+    }
     if (m.hp <= 0) kill(m);
   }
-  const KOF = ['진시구다', '송냥탄', '쇼당', '투랴 투랴 아~ 소랴', '홀라홀라', '아스메기리', '옷싸'];
+  const KOF = ['진시구다', '송냥탄', '쇼당', '투랴 투랴 아~ 소랴', '홀라홀라', '아스메기리', '옷싸', '낑기마시', '야끼방구', '띠비야!', '호볼랄라지나', '모닝카와루', '가까라이모노'];
   function kill(m) {
     const i = S.mons.indexOf(m);
     if (i < 0) return;
@@ -1920,7 +2004,7 @@
         any = true;
       }
     }
-    if (any) { S.hitstop = Math.max(S.hitstop, 0.07); if (rnd() < 0.35) pf(pick(['아스메기리!', '옷싸!']), '#ff922b', 17, 0.9); }
+    if (any) { S.hitstop = Math.max(S.hitstop, 0.07); if (rnd() < 0.35) pf(pick(['아스메기리!', '옷싸!', '은평구 대지진!']), '#ff922b', 17, 0.9); }
   }
   function hurtPlayer(dmg, src) {
     if (p.inv > 0 || p.dashT > 0 || S.mode !== 'play') return false;
@@ -1931,6 +2015,7 @@
     pf('-' + dmg, '#ff6b6b', 17, 0.8);
     Actors.burst(p.x, p.y + 1.1, p.z, '#ff6b6b', 6, 4, 0.13);
     if (rnd() < 0.18) UI.burst('hurt', 1);
+    if (p.jukT > 0) { p.jukT = 0; UI.burst(['죽었어(내가) ㅋㅋ', '죽었어(내가)', '누가 죽은 거임'], 2, 900); }
     if (src && src.x != null) { const dx = p.x - src.x, dz = p.z - src.z, d = Math.hypot(dx, dz) || 1; knockPlayer(dx / d * 0.85, dz / d * 0.85); }
     if (p.hp <= 0) { p.hp = 0; die(); return true; }
     if (p.hp < p.maxHp * 0.25 && !p.lowWarned) { p.lowWarned = true; UI.burst('lowhp', 3); if (S.items.chicken > 0) UI.toast('체력이 낮아! 치킨(4) 먹어!'); }
@@ -1943,9 +2028,12 @@
     const lost = p.gold > 0 ? Math.floor(p.gold * 0.1) : 0;
     p.gold -= lost;
     UI.burst('death', 8, 1500);
-    UI.kane('자~ 사망하는 현상이 발생했어요~', 1100);
+    UI.kane(S.boss ? '그래, 너 잘났어!' : '자~ 사망하는 현상이 발생했어요~', 1100);
+    S.deathAt = (S.deathAt || []).filter(t => S.time - t < 300).concat(S.time);
     if (S.boss) {
       const b = S.boss;
+      if (b.hp < b.maxHp * 0.2) setTimeout(() => UI.burst(['아쉬우시다 으미엠', '아쉬우시다 으미엠', '거의 다 잡았는데', '아쉽다 ㅠ'], 4, 1500), 900);
+      if (b.phenom) setTimeout(() => UI.chat(UI.randNick(), '무슨 현상 발생 ㅋㅋ'), 1600);
       dropMons(m => m === b || m.minion);
       endBossUI();
       giveThanks();
@@ -1953,6 +2041,7 @@
     S.reversed = false;
     dropShots(); dropTeles(); dropHazards();
     S.timers.length = 0;
+    setTitle('[케인] 아...');
     see('sorry');
     UI.modal((box) => {
       box.innerHTML = '';
@@ -1975,7 +2064,12 @@
     dropMons(m => Math.hypot(m.x - x, m.z - z) < 40);
     S.mode = 'play';
     CAM.yaw = 0; CAM.init = false;
-    UI.kane('자 조용~ 다시 갑니다~', 300);
+    if (S.deathAt.length >= 2 && S.muteT <= 0) {
+      S.muteT = 60; S.muteBreak = 7 + rnd() * 6;
+      UI.kane('지금부터 말 안 하고 플레이합니다.', 300);
+      UI.burst(['숫말선언 ㄷㄷ', '진짜?', 'ㅋㅋㅋ 몇 초 감', '아무 말 안 한대'], 3, 1500);
+    } else UI.kane('자 조용~ 다시 갑니다~', 300);
+    setTimeout(() => { if (S.title === '[케인] 아...') setTitle(''); }, 30000);
     save();
   }
   function skill(n) {
@@ -2104,6 +2198,8 @@
     else if (amount === 1000 && kind !== 'curve') kaneLine = pick(DATA.kaneThanksCheon);
     else if (kind === 'big' && rnd() < 0.5) kaneLine = fill(pick(DATA.kaneThanksBig));
     else kaneLine = fill(pick(DATA.kaneThanks));
+    const moe = !inBoss && msg.includes('모에모에');
+    if (moe) kaneLine = DATA.kaneMoe;
     key = ko > 0 ? 'kodrip' : kind === 'curve' ? 'whatisthis' : kind === 'big' ? 'smile' : (pick(ZZAL.poolUse('monster')) || 'smile');
     if (inBoss) key = 'player';
     S.stats.dona += Math.max(0, amount);
@@ -2112,6 +2208,7 @@
     see(key);
     if (kind === 'curve' && window.speechSynthesis) setTimeout(() => { try { speechSynthesis.cancel(); } catch (_) { } }, 2600);
     UI.kane(kaneLine, 1800);
+    if (moe) { UI.burst(['모에모에 뀽 ㄷㄷ', '뀽', '방송의 기준이 무너졌다', 'ㅋㅋㅋㅋㅋㅋ', '클립 땄다'], 5, 2200); p.bow = 30; p.bowT = 1.6; }
     if (inBoss) { S.pendingThanks += net; return; }
     if (ko > 0) { S.stats.ko += ko; UI.sfx('ko'); UI.burst('ko', 3); }
     addGold(net, ko ? '(코 ' + ko + '개)' : '도네');
@@ -2134,7 +2231,14 @@
       UI.chat(UI.randNick(rnd() < 0.15), pick(arr));
     }
     S.kaneT -= dt;
-    if (S.kaneT <= 0) { S.kaneT = 40 + rnd() * 45; if (S.mode === 'play' && !S.boss) UI.kane(pick(DATA.kaneIdle)); }
+    if (S.kaneT <= 0) {
+      S.kaneT = 40 + rnd() * 45;
+      if (S.mode === 'play' && !S.boss && S.muteT <= 0) {
+        const l = pick(DATA.kaneIdle);
+        if (l.includes('뭉탱이들아')) { UI.kane('안녕, ****들아'); UI.sys('클린봇이 부적절한 표현을 가렸습니다. (뭉탱이)'); UI.burst(['클린봇 ㅋㅋㅋ', '뭉탱이가 욕이었냐', '****들아 ㅋㅋ'], 3); }
+        else UI.kane(l);
+      }
+    }
     if (S.mode === 'play') {
       // 구독 알림 · 훈수
       S.subT -= dt;
@@ -2759,6 +2863,7 @@
       S.clock = sv.clock || S.clock; S.stats = Object.assign(S.stats, sv.stats || {}); S.won = !!sv.won; S.soulDay = sv.soulDay != null ? sv.soulDay : -1;
       S.noinLoss = sv.noinLoss || 0; S.skibiya = !!sv.skibiya;
       S.chests = Array.isArray(sv.chests) ? sv.chests : []; S.stickBroke = !!sv.stickBroke; S.tennisOk = !!sv.tennisOk; S.hukGift = !!sv.hukGift;
+      S.campLoot = !!sv.campLoot; S.gaeheon = sv.gaeheon || 0;
     } else {
       try { localStorage.removeItem(SAVE); } catch (_) { }
     }

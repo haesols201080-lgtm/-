@@ -165,7 +165,13 @@ const World3D = (() => {
         break;
       }
       case 'beach': a = cc('bs1', '#f3e1a6'); b = cc('bs2', '#e6d08f'); break;
-      case 'swamp': a = cc('sw1', '#66753f'); b = cc('sw2', '#4f5d31'); break;
+      case 'swamp': {
+        // 이끼 낀 땅 + 군데군데 진흙
+        const mud = fbm(x * 0.07, z * 0.07, 73, 2);
+        if (mud > 0.58) { a = cc('sm1', '#5e5134'); b = cc('sm2', '#4b402a'); t = clamp((mud - 0.58) * 4, 0, 1); }
+        else { a = cc('sw1', '#5f6a37'); b = cc('sw2', '#48522c'); }
+        break;
+      }
       case 'city': {
         const R = BY_ID.city;
         const gx = ((x - R.x) % 20 + 20) % 20, gz = ((z - R.z) % 20 + 20) % 20;
@@ -2282,7 +2288,18 @@ const World3D = (() => {
         transformed.y += sin(wx*0.17 + uTime*1.2)*0.11 + cos(wz*0.21 + uTime*1.0)*0.09 + sin((wx+wz)*0.08 + uTime*0.6)*0.13;
         vWp = (modelMatrix * vec4(transformed, 1.0)).xyz;`);
       // 잔물결: 픽셀마다 노멀을 살짝 흔들어 햇빛이 자글자글 반사
-      sh.fragmentShader = 'uniform float uTime;\nvarying vec3 vWp;\n' + sh.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      const SW = BY_ID.swamp;
+      sh.fragmentShader = 'uniform float uTime;\nvarying vec3 vWp;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+        {
+          // 늪 물: 탁한 녹갈색 + 개구리밥 점
+          float sw = 1.0 - smoothstep(${(SW.r * 0.72).toFixed(1)}, ${(SW.r * 1.15).toFixed(1)}, distance(vWp.xz, vec2(${SW.x.toFixed(1)}, ${SW.z.toFixed(1)})));
+          vec2 cell = floor(vWp.xz * 2.2);
+          float dw = step(0.78, fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453));
+          float blob = smoothstep(0.35, 0.75, sin(vWp.x * 0.31 + sin(vWp.z * 0.23) * 2.0) * 0.5 + 0.5);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.075, 0.1, 0.03), sw * 0.88);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.3, 0.04), sw * dw * blob * 0.85);
+          diffuseColor.a = mix(diffuseColor.a, 0.95, sw);
+        }`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         {
           vec2 q = vWp.xz;
           float rx = sin(q.x*0.9 + q.y*0.35 + uTime*2.1)*0.5 + sin(q.x*2.3 - q.y*1.1 + uTime*3.3)*0.3 + sin(q.y*3.1 + uTime*2.7)*0.2;
@@ -2530,7 +2547,7 @@ const World3D = (() => {
 
   return {
     HALF, REGIONS, BY_ID, WILD, build, update, setDay, heightAt, groundAt, regionAt, roadAt, blocked, randomPoint, spots, addStandee, talkSpots,
-    hash, rng, faceTex, textCanvas, glowTexture, crownGeo, noseGeo: (a, b, s) => noseGeo(a, b, s), B: () => B(), get G() { return G; }, get MAT() { return MAT; }, get AMAT() { return AMAT; }, setSeeThrough,
+    hash, rng, faceTex, textCanvas, glowTexture, crownGeo, noseGeo: (a, b, s) => noseGeo(a, b, s), B: o => B(o), get G() { return G; }, get MAT() { return MAT; }, get AMAT() { return AMAT; }, setSeeThrough,
     get minimap() { return minimap; }, get day() { return day; }, get env() { return env; }, footprints,
     colDebug: { get info() { return bakeInfo; }, get solid() { return solid; }, get floor() { return floorY; }, SR, SN, set(S, F) { solid = S; floorY = F; },
       near(x, z, r) { const i = clamp(Math.floor((x + HALF) / CELL), 0, NCELL - 1), j = clamp(Math.floor((z + HALF) / CELL), 0, NCELL - 1); return cgrid[j * NCELL + i].filter(c => c.box ? x > c.x0 - r && x < c.x1 + r && z > c.z0 - r && z < c.z1 + r : Math.hypot(x - c.x, z - c.z) < (c.r || Math.max(c.hw, c.hd) * 1.5) + r); } },

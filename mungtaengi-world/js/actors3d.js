@@ -61,19 +61,47 @@ const Actors = (() => {
     return t;
   }
   let GE = null, shadowOnly = null, glowTex = null;
+  // 회전체: [반지름, 높이] 점들 → 매끈한 몸 부위. uv.y 는 높이 비례라 줄무늬가 고르게 감김
+  function lathe(pts, seg, sz = 1) {
+    const g = new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg);
+    const p = g.attributes.position, uv = g.attributes.uv;
+    let y0 = 1e9, y1 = -1e9;
+    for (let i = 0; i < p.count; i++) { y0 = Math.min(y0, p.getY(i)); y1 = Math.max(y1, p.getY(i)); }
+    for (let i = 0; i < p.count; i++) { uv.setY(i, (p.getY(i) - y0) / (y1 - y0)); p.setZ(i, p.getZ(i) * sz); }
+    g.computeVertexNormals();
+    return g;
+  }
+  // 둥근 끝 (반구 모양으로 닫음)
+  const cap = (r, y, dir, n = 5) => Array.from({ length: n }, (_, k) => { const a = (k + 1) / (n + 1) * Math.PI / 2; return [Math.cos(a) * r, y + dir * Math.sin(a) * r * 0.8]; });
   function initGeo() {
     const t = (g, x, y, z) => { g.translate(x, y, z); return g; };
+    const P = { ao: false, zfix: false, jitter: false, crease: 60 };
+    const sph = new THREE.SphereGeometry(1, 12, 9);
     GE = {
-      leg: t(new THREE.CylinderGeometry(0.105, 0.09, 0.5, 14), 0, -0.25, 0),
-      shoe: t(new THREE.BoxGeometry(0.18, 0.1, 0.3), 0, -0.52, 0.04),
-      torso: t(new THREE.CylinderGeometry(0.25, 0.31, 0.6, 22), 0, 0.3, 0),
+      // 바지: 엉덩이는 둥글게, 무릎에서 살짝 좁아지고 밑단이 약간 벌어짐
+      leg: lathe([[0, -0.47], [0.098, -0.47], [0.101, -0.44], [0.093, -0.4], [0.095, -0.27], [0.104, -0.12], [0.11, -0.02], ...cap(0.11, -0.02, 1), [0, 0.068]], 16),
+      // 운동화: 둥근 발등 + 밝은 밑창 + 끈 (색은 꼭짓점 색으로, 신발 색마다 따로 만듦)
+      shoe: null,
+      // 몸통: 밑단 테두리, 가슴, 둥근 어깨, 목깃
+      torso: lathe([[0, 0], [0.292, 0], [0.305, 0.025], [0.296, 0.06], [0.284, 0.16], [0.288, 0.3], [0.284, 0.4], [0.272, 0.47], [0.25, 0.525], [0.21, 0.568], [0.155, 0.6], [0.12, 0.616], [0.124, 0.632], [0.104, 0.646]], 26, 0.86),
       belly: t(new THREE.SphereGeometry(0.3, 22, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), 0, 0.02, 0),
-      arm: t(new THREE.CylinderGeometry(0.078, 0.066, 0.42, 12), 0, -0.21, 0),
-      hand: t(new THREE.SphereGeometry(0.088, 12, 9), 0, -0.46, 0),
+      // 팔: 어깨는 둥글게, 손목 쪽 소매 끝단
+      arm: lathe([[0, -0.42], [0.07, -0.42], [0.074, -0.405], [0.07, -0.39], [0.066, -0.3], [0.072, -0.16], [0.079, -0.04], [0.08, 0], ...cap(0.08, 0, 1), [0, 0.065]], 14),
+      handL: null, handR: null,
       neck: t(new THREE.CylinderGeometry(0.09, 0.1, 0.14, 12), 0, 0.64, 0),
       headSh: new THREE.SphereGeometry(0.45, 20, 14),
       sph: new THREE.SphereGeometry(1, 18, 12), cone: new THREE.ConeGeometry(1, 1, 14), cyl: new THREE.CylinderGeometry(1, 1, 1, 16), box: new THREE.BoxGeometry(1, 1, 1),
     };
+    // 벙어리장갑 모양 손 + 엄지
+    for (const [k, sg] of [['handL', -1], ['handR', 1]]) {
+      GE[k] = World3D.B(P).add(sph, '#ffffff', 0, -0.465, 0, 0, 0, 0, 0.078, 0.098, 0.068)
+        .add(sph, '#ffffff', -sg * 0.055, -0.44, 0.03, 0, 0, sg * 0.5, 0.032, 0.05, 0.032).geo();
+    }
+    GE.shoeFor = c => gcache('shoe' + c, () => World3D.B(P)
+      .add(sph, c, 0, -0.505, 0.045, 0, 0, 0, 0.098, 0.075, 0.165)
+      .add(sph, c, 0, -0.49, -0.035, 0, 0, 0, 0.09, 0.07, 0.1)
+      .add(new THREE.CylinderGeometry(1, 1, 1, 14), '#eef0f2', 0, -0.548, 0.045, 0, 0, 0, 0.104, 0.04, 0.172)
+      .add(new THREE.BoxGeometry(1, 1, 1), '#f8f9fa', 0, -0.445, 0.085, -0.55, 0, 0, 0.07, 0.014, 0.08).geo());
     shadowOnly = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
     glowTex = World3D.glowTexture();
   }
@@ -99,20 +127,21 @@ const Actors = (() => {
     const root = new THREE.Group(); root.userData.actor = true;
     const body = new THREE.Group(); body.scale.setScalar(s); root.add(body);
     const shirt = o.stripes ? stripeMat(o.shirt || '#f8f9fa', o.stripes) : (o.ownShirt ? tmp(new THREE.MeshStandardMaterial({ color: o.shirt || '#f8f9fa', roughness: 0.8 })) : mat(o.shirt || '#f8f9fa'));
-    const pants = mat(o.pants || '#2b2f3a'), skin = mat(o.skin || '#f1c7a5'), shoes = mat(o.shoe || '#1f1f24');
+    const pants = mat(o.pants || '#2b2f3a'), skin = mat(o.skin || '#f1c7a5');
+    const shoeMat = gcache('shoeMat', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.02 }));
     const leg = x => {
       const g = new THREE.Group(); g.position.set(x, 0.55, 0);
-      g.add(mesh(GE.leg, pants)); g.add(mesh(GE.shoe, shoes));
+      g.add(mesh(GE.leg, pants)); g.add(mesh(GE.shoeFor(o.shoe || '#1f1f24'), shoeMat));
       body.add(g); return g;
     };
     const legL = leg(-0.12), legR = leg(0.12);
     const upper = new THREE.Group(); upper.position.y = 0.55; body.add(upper);
     upper.add(mesh(GE.torso, shirt));
-    upper.add(mesh(GE.belly, pants, 0, 0.02, 0, 1, 0.35, 1));
+    upper.add(mesh(GE.belly, pants, 0, 0.02, 0, 1, 0.35, 0.88));
     upper.add(mesh(GE.neck, skin));
     const arm = x => {
       const g = new THREE.Group(); g.position.set(x, 0.52, 0); g.rotation.z = x < 0 ? -0.1 : 0.1;
-      g.add(mesh(GE.arm, shirt)); g.add(mesh(GE.hand, skin));
+      g.add(mesh(GE.arm, shirt)); g.add(mesh(x < 0 ? GE.handL : GE.handR, skin));
       upper.add(g); return g;
     };
     const armL = arm(-0.36), armR = arm(0.36);
