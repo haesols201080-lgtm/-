@@ -167,6 +167,39 @@ const Decor3D = (() => {
     b.add(G.cyl6, '#2b2f38', 2.6, 1.0, 0.7, 0, 0, 0, 0.04, 2.0, 0.04).add(G.cone4, '#2b2f38', 2.6, 0.12, 0.7, 0, 0, 0, 0.4, 0.24, 0.4);
     // 케인 등신대 자리 받침
     b.add(G.box, '#5a3622', -3.0, 0.36, 0.9, 0, 0, 0, 0.8, 0.12, 0.5);
+    // 방음부스: 옆벽 + 흡음 스펀지 (피라미드 타일)
+    for (const sx of [-1, 1]) {
+      b.add(G.box, '#2b2147', sx * 3.72, 2.2, -1.1, 0, 0, 0, 0.16, 3.8, 2.7).add(G.box, '#3b2f63', sx * 3.72, 4.13, -1.1, 0, 0, 0, 0.24, 0.16, 2.8);
+      for (let iz = 0; iz < 5; iz++) for (let iy = 0; iy < 7; iy++) {
+        const tz = -2.15 + iz * 0.5, ty = 0.75 + iy * 0.48;
+        b.add(G.box, '#26262e', sx * 3.62, ty, tz, 0, 0, 0, 0.04, 0.46, 0.48)
+          .add(G.cone4, (iz + iy) % 2 ? '#30303a' : '#4b3a7a', sx * 3.52, ty, tz, 0, PI / 4, -sx * PI / 2, 0.3, 0.16, 0.3);
+      }
+    }
+    // 뒷벽 위쪽 스펀지 띠
+    for (let k = 0; k < 14; k++) b.add(G.cone4, k % 2 ? '#30303a' : '#4b3a7a', -3.25 + k * 0.5, 3.85, -2.24, PI / 2, PI / 4, 0, 0.3, 0.14, 0.3);
+    // 누수: 에어컨 + 양동이 + 물웅덩이
+    b.add(G.box, '#f1f3f5', 2.75, 3.38, -2.12, 0, 0, 0, 1.3, 0.42, 0.34).add(G.box, '#ced4da', 2.75, 3.2, -1.96, 0.35, 0, 0, 1.2, 0.05, 0.12);
+    for (let k = 0; k < 4; k++) b.add(G.box, '#adb5bd', 2.75, 3.44 - k * 0.07, -1.945, 0, 0, 0, 1.1, 0.015, 0.01);
+    b.add(G.cyl12, '#4dabf7', 2.75, 0.52, -1.75, 0, 0, 0, 0.26, 0.44, 0.26).add(G.cyl12, '#1c7ed6', 2.75, 0.75, -1.75, 0, 0, 0, 0.275, 0.03, 0.275)
+      .add(G.torus, '#adb5bd', 2.75, 0.85, -1.75, 0, 0, 0, 0.2, 0.2, 0.4);
+    // 지하실 뚜껑 (바닥)
+    b.add(G.box, '#5c3b1e', -2.25, 0.315, 1.55, 0, 0, 0, 1.1, 0.03, 0.9).add(G.box, '#868e96', -2.25, 0.32, 1.55, 0, 0, 0, 1.16, 0.02, 0.06)
+      .add(G.box, '#868e96', -2.25, 0.32, 1.2, 0, 0, 0, 1.16, 0.02, 0.06).add(G.box, '#868e96', -2.25, 0.32, 1.9, 0, 0, 0, 1.16, 0.02, 0.06)
+      .add(G.torus, '#adb5bd', -1.95, 0.335, 1.55, PI / 2, 0, 0, 0.09, 0.09, 0.3);
+    // 크리스스님: 맞아서 허리가 꺾인 등신대 (판지)
+    const cg = new THREE.Group();
+    cg.add(B().add(G.box, '#3b3f4a', -0.12, 0.45, 0, 0, 0, 0, 0.18, 0.9, 0.035).add(G.box, '#3b3f4a', 0.12, 0.45, 0, 0, 0, 0, 0.18, 0.9, 0.035)
+      .add(G.box, '#8a6a44', 0, 0.45, -0.025, 0, 0, 0, 0.44, 0.92, 0.012).add(G.box, '#6b4a2b', 0, 0.02, 0.05, 0, 0, 0, 0.6, 0.04, 0.3).mesh());
+    const up = new THREE.Group();
+    up.add(B().add(G.box, '#c92a2a', 0, 0.38, 0, 0, 0, 0, 0.5, 0.75, 0.035).add(G.box, '#f1f3f5', 0, 0.5, 0.02, 0, 0, 0, 0.14, 0.5, 0.01)
+      .add(G.box, '#c92a2a', -0.32, 0.4, 0, 0, 0, 0.25, 0.13, 0.62, 0.035).add(G.box, '#c92a2a', 0.32, 0.4, 0, 0, 0, -0.25, 0.13, 0.62, 0.035)
+      .add(G.box, '#e8b98f', 0, 0.92, 0, 0, 0, 0, 0.26, 0.3, 0.035).add(G.box, '#dee2e6', 0, 1.1, 0, 0, 0, 0, 0.32, 0.14, 0.04)
+      .add(G.box, '#8a6a44', 0, 0.55, -0.025, 0, 0, 0, 0.9, 1.15, 0.012).mesh());
+    up.position.y = 0.9; up.rotation.x = 0.55; cg.add(up);
+    cg.position.set(0.95, 0.3, 1.75); cg.rotation.y = 0.3; g.add(cg);
+    const chris = { up, want: 0.55 };
+    K.anims.push(dt => { up.rotation.x += (chris.want - up.rotation.x) * Math.min(1, dt * 6); });
     g.add(b.mesh());
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.06, 8, 28), new THREE.MeshBasicMaterial({ color: '#fff6e0' }));
     ring.position.set(2.6, 2.1, 0.7); ring.rotation.y = 0.5; g.add(ring);
@@ -182,11 +215,34 @@ const Decor3D = (() => {
     K.anims.push((dt, tm) => { onair.material.emissiveIntensity = 0.65 + (Math.sin(tm * 3.1) > -0.2 ? 0.45 : 0); });
     const t2 = label('케인TV 방송 세트 · 오늘 방송 근본', 4.0, { bg: 'rgba(43,33,71,.95)', fg: '#e5dbff', size: 54 }); t2.position.set(0, 0.36, 2.62); t2.rotation.x = -0.9; g.add(t2);
     const st = K.zzalPlane('ending', 0.75, 1.5, { glow: 0.25, double: true }); st.position.set(-3.0, 1.2, 0.9); st.rotation.y = 0.4; g.add(st);
+    // 이름표: 스틱틱님 · 의자자님 · 곰팡팡님 · 크리스스님 · 지하실 · 누수
+    const tag = (text, w, px, py, pz, rx = 0, rot = 0, o = {}) => { const t = label(text, w, Object.assign({ bg: 'rgba(255,250,235,.96)', fg: '#3b2a14', size: 44, glow: 0.25 }, o)); t.position.set(px, py, pz); t.rotation.set(rx, rot, 0); g.add(t); return t; };
+    tag('스틱틱님', 0.42, 1.15, 1.31, -0.24, -0.5);
+    tag('의자자님', 0.5, 0, 2.0, 1.12, 0, 0, { bg: 'rgba(30,30,36,.95)', fg: '#ffd8a8' });
+    tag('곰팡팡님', 0.42, -0.95, 1.2, -0.18, -0.7);
+    tag('크리스스님ㅠㅠ', 0.62, 0.95, 0.75, 1.97, 0, 0.25);
+    tag('지하실 (출입 금지)', 0.9, -2.25, 0.34, 1.55, -PI / 2, 0, { bg: 'rgba(40,30,20,.0)', fg: '#ffe8a3', size: 40 });
+    tag('누수', 0.38, 2.75, 3.75, -1.94, 0, 0, { bg: 'rgba(25,113,194,.95)', fg: '#fff' });
+    // 곰팡팡님: 책상 위 수상한 얼룩
+    const stain = canvasTex(128, 128, (c, w, h) => {
+      c.clearRect(0, 0, w, h);
+      for (let k = 0; k < 26; k++) { const a = k * 2.4, r = 6 + (k * 7) % 30; c.fillStyle = `rgba(${60 + k % 3 * 10},${78 + k % 5 * 6},${52},${0.18 + (k % 4) * 0.06})`; c.beginPath(); c.arc(64 + Math.cos(a) * r, 64 + Math.sin(a) * r * 0.8, 10 + (k % 5) * 3, 0, 7); c.fill(); }
+    });
+    const sm = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.5), new THREE.MeshStandardMaterial({ map: stain, transparent: true, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 }));
+    sm.rotation.x = -PI / 2; sm.position.set(-0.95, 1.165, -0.55); g.add(sm);
+    // 누수: 물방울 + 웅덩이
+    const pud = new THREE.Mesh(new THREE.CircleGeometry(0.75, 28), new THREE.MeshStandardMaterial({ color: '#5aa9e6', transparent: true, opacity: 0.55, roughness: 0.05, metalness: 0.3, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 }));
+    pud.rotation.x = -PI / 2; pud.scale.set(1.2, 0.8, 1); pud.position.set(2.6, 0.305, -1.4); g.add(pud);
+    const drops = [0, 1, 2].map(k => { const d = new THREE.Mesh(G.sph, new THREE.MeshStandardMaterial({ color: '#a5d8ff', roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.85 })); d.scale.set(0.035, 0.05, 0.035); g.add(d); return d; });
+    K.anims.push((dt, tm) => drops.forEach((d, k) => { const u = ((tm * 0.55 + k / 3) % 1); d.position.set(2.75, 3.15 - u * u * 2.35, -1.75); }));
     put(g, x, z, ry, 5.0);
     wall(x, z, ry, 7.4, 0.5);
     const bx = x - Math.sin(ry) * 2.4, bz = z - Math.cos(ry) * 2.4;
     wall(bx, bz, ry, 7.2, 0.4);
+    for (const sx of [-3.72, 3.72]) { const [wx, wz] = local(x, z, ry, sx, -1.1); wall(wx, wz, ry - PI / 2, 2.6, 0.3); }
     K.circle(x - Math.sin(ry) * 0.6, z - Math.cos(ry) * 0.6, 1.4);
+    const [cx2, cz2] = local(x, z, ry, 0.95, 1.75); K.circle(cx2, cz2, 0.35);
+    K.talkSpots.push({ id: 'booth', name: '방음부스', x, z, rr: 1.6, h: 4.4, chris });
   }
   function chatPanel() {
     const W = 256, H = 384, c = K.canvas(W, H), gx = c.getContext('2d'), t = K.texOf(c);
@@ -885,8 +941,21 @@ const Decor3D = (() => {
     }
     const nl = label('노인 자리 (KOF 고수)', 1.8, { bg: 'rgba(20,20,26,.92)', fg: '#ced4da', size: 44 }); nl.position.set(0, 2.55, -0.95); nl.rotation.y = PI; g.add(nl);
     const tl = label('노인전 기념 오락기 · 한 판 1,000원', 2.8, { bg: 'rgba(110,20,20,.94)', fg: '#ffe8a3', size: 48, glow: 0.4 }); tl.position.set(0, 2.6, 0.95); g.add(tl);
+    // 킹오브 협회 기술표 (케저씨 귀에 들리는 대로)
+    const mv = canvasTex(256, 300, (c, w, h) => {
+      c.fillStyle = '#1b1c22'; c.fillRect(0, 0, w, h); c.strokeStyle = '#f08c00'; c.lineWidth = 6; c.strokeRect(5, 5, w - 10, h - 10);
+      c.fillStyle = '#ffd43b'; c.font = `900 26px ${K.FONT}`; c.textAlign = 'center'; c.fillText('킹오브 협회 기술표', w / 2, 40);
+      c.font = `700 19px ${K.FONT}`; c.fillStyle = '#fff';
+      ['진시구다 (왕 진시구다~)', '송냥탄', '쇼당', '투랴 투랴 아~ 소랴', '홀라홀라', '지이이잉'].forEach((t, k) => c.fillText(t, w / 2, 82 + k * 32));
+      c.fillStyle = '#ff8787'; c.font = `800 16px ${K.FONT}`; c.fillText('동인천 룰: 같은 콤보 3번까지', w / 2, 282);
+    });
+    const mb = new THREE.Group();
+    mb.add(B().add(G.cyl6, '#3a3d46', 0, 0.7, 0, 0, 0, 0, 0.04, 1.4, 0.04).add(G.box, '#3a3d46', 0, 1.55, -0.03, 0, 0, 0, 0.98, 1.12, 0.05).mesh());
+    const mp = basicPlane(mv, 0.9, 1.05); mp.position.set(0, 1.55, 0); mb.add(mp);
+    mb.position.set(1.35, 0, 0.9); mb.rotation.y = -0.35; g.add(mb);
     put(g, x, z, ry, 2.4);
     K.circle(x, z, 1.0);
+    { const [mx, mz] = local(x, z, ry, 1.35, 0.9); K.circle(mx, mz, 0.2); }
     talkAt('noin', '킹오브 오락기', x, z, 1.0, 3.2);
   }
 
@@ -1094,6 +1163,143 @@ const Decor3D = (() => {
     K.circle(x, z, 0.9);
   }
 
+  // ---------- 마을: 올해의 채팅 1위 「헉」 기념비 ----------
+  function hukMonument(x, z, ry) {
+    const g = new THREE.Group();
+    const gold = new THREE.MeshStandardMaterial({ color: '#f5c542', metalness: 0.3, roughness: 0.3, emissive: '#6b4a00', emissiveIntensity: 0.35 });
+    // 받침: 대리석 2단 + 금 띠
+    g.add(B().add(G.cyl20, '#e9e4da', 0, 0.25, 0, 0, 0, 0, 1.9, 0.5, 1.9).add(G.cyl20, '#d8d1c4', 0, 0.62, 0, 0, 0, 0, 1.45, 0.3, 1.45)
+      .add(G.cyl20, '#c9a64a', 0, 0.79, 0, 0, 0, 0, 1.47, 0.05, 1.47).add(G.box, '#f1ece3', 0, 1.55, 0, 0, 0, 0, 2.3, 1.5, 0.7)
+      .add(G.box, '#c9a64a', 0, 2.32, 0, 0, 0, 0, 2.4, 0.06, 0.78).add(G.box, '#c9a64a', 0, 0.83, 0, 0, 0, 0, 2.4, 0.06, 0.78).mesh());
+    // 금 글자 「헉」 (상자 · 고리로 쌓음, 두께 0.28)
+    const L = new THREE.Group(), D = 0.28;
+    const bar = (cx, cy, w, h) => { const m = new THREE.Mesh(G.box, gold); m.scale.set(w, h, D); m.position.set(cx, cy, 0); m.castShadow = true; L.add(m); };
+    bar(-0.42, 2.32, 0.13, 0.2); bar(-0.42, 2.14, 0.86, 0.13);
+    const o = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.075, 12, 40), gold); o.scale.set(1.15, 1, 2.2); o.position.set(-0.42, 1.68, 0); o.castShadow = true; L.add(o);
+    bar(0.55, 1.78, 0.15, 1.3); bar(0.3, 1.78, 0.4, 0.13);
+    bar(-0.08, 0.98, 1.45, 0.14); bar(0.58, 0.68, 0.15, 0.6);
+    L.position.set(0, 2.25, 0); L.scale.setScalar(1.05); g.add(L);
+    // 반짝이 별
+    const stars = [0, 1, 2, 3].map(k => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: K.glowTexture(), color: '#fff3bf', blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 })); sp.scale.set(0.5, 0.5, 1); g.add(sp); return sp; });
+    K.anims.push((dt, t) => { L.rotation.y = Math.sin(t * 0.6) * 0.25; stars.forEach((sp, k) => { const u = (t * 0.7 + k * 0.25) % 1; sp.material.opacity = Math.sin(u * PI) * 0.9; sp.position.set(Math.cos(k * 1.7) * 0.9, 3.0 + Math.sin(k * 2.3) * 0.9, 0.3); }); });
+    // 명판 + 오늘의 헉 카운터
+    const plate = label('올해의 채팅 1위 「헉」 · 2024 · 2025', 2.2, { bg: 'rgba(60,40,10,.95)', fg: '#ffe8a3', size: 48, glow: 0.4, border: '#c9a64a' });
+    plate.position.set(0, 1.75, 0.36); g.add(plate);
+    const cnt = canvasTex(256, 64, () => {}), cc = cnt.image.getContext('2d');
+    let last = -1;
+    const drawCnt = n => { cc.fillStyle = '#121218'; cc.fillRect(0, 0, 256, 64); cc.font = `900 30px ${K.FONT}`; cc.textAlign = 'center'; cc.textBaseline = 'middle'; cc.fillStyle = '#ff6b6b'; cc.fillText(`오늘의 헉: ${n}`, 128, 34); cnt.needsUpdate = true; };
+    drawCnt(0);
+    const cp = basicPlane(cnt, 1.5, 0.375); cp.position.set(0, 1.22, 0.36); g.add(cp);
+    K.anims.push(() => { const n = (typeof UI !== 'undefined' && UI.hukCount) || 0; if (n !== last) { last = n; drawCnt(n); } });
+    const sub = label('뭐가 헉이냐구!  - 케저씨', 1.6, { bg: 'rgba(255,250,235,.95)', fg: '#5c3b1e', size: 40 }); sub.position.set(0, 0.62, 1.47); sub.scale.setScalar(0.8); g.add(sub);
+    put(g, x, z, ry, 2.2);
+    K.circle(x, z, 1.5);
+    talkAt('huk', '「헉」 기념비', x, z, 1.5, 4.6);
+  }
+
+  // ---------- 들판: 연두색 테니스공 ----------
+  function tennisBall(x, z, ry) {
+    const g = new THREE.Group(), R = 1.35;
+    // 보풀 느낌: 결 텍스처
+    const fuzz = canvasTex(256, 128, (c, w, h) => { c.fillStyle = '#c6e04a'; c.fillRect(0, 0, w, h); for (let k = 0; k < 2600; k++) { const v = 150 + (k * 37) % 70; c.fillStyle = `rgba(${v + 40},${v + 70},${60},0.35)`; c.fillRect((k * 53) % w, (k * 29) % h, 2, 2); } });
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(R, 48, 32), new THREE.MeshStandardMaterial({ map: fuzz, roughness: 1, color: '#ffffff' }));
+    ball.castShadow = ball.receiveShadow = true; ball.position.y = R + 0.12; g.add(ball);
+    // 하얀 솔기: 공 위를 도는 곡선
+    class Seam extends THREE.Curve { getPoint(t, v = new THREE.Vector3()) { const a = t * PI * 2, k = 0.42; const x0 = Math.cos(a) + k * Math.cos(3 * a), z0 = Math.sin(a) - k * Math.sin(3 * a), y0 = 2 * Math.sqrt(k) * Math.sin(2 * a); return v.set(x0, y0, z0).normalize().multiplyScalar(R * 1.004); } }
+    const seam = new THREE.Mesh(new THREE.TubeGeometry(new Seam(), 220, 0.045, 8, true), new THREE.MeshStandardMaterial({ color: '#f8f9fa', roughness: 0.7 }));
+    seam.position.y = R + 0.12; g.add(seam);
+    g.add(B().add(G.cyl20, '#8a8f98', 0, 0.06, 0, 0, 0, 0, 0.75, 0.36, 0.75).add(G.torus, '#6c727c', 0, 0.24, 0, PI / 2, 0, 0, 0.72, 0.72, 0.6).mesh());
+    const sign = label('이 공은 연두색입니다 (노란색 아님)', 2.2, { bg: 'rgba(80,110,20,.94)', fg: '#f4fce3', size: 46, glow: 0.3 });
+    sign.position.set(0, 0.5, R + 0.25); g.add(sign);
+    put(g, x, z, ry, 1.8);
+    K.circle(x, z, R * 0.95);
+    talkAt('tennis', '거대 테니스공', x, z, R, 3.2);
+  }
+
+  // ---------- 보물 상자 (어~ 오태식이~) ----------
+  const chests = [];
+  function chest(x, z, ry) {
+    const g = new THREE.Group(), n = chests.length;
+    const wood = K.grad('#6b4021', '#9a6334', 0, 0.8, 0.08);
+    const b = B().add(G.box, wood, 0, 0.175, 0, 0, 0, 0, 1.1, 0.85, 0.72);
+    for (const sx of [-0.4, 0.4]) b.add(G.box, '#c9a64a', sx, 0.18, 0, 0, 0, 0, 0.08, 0.86, 0.74);
+    for (let k = 0; k < 3; k++) b.add(G.box, '#5a3519', 0, 0.2 + k * 0.15, 0.365, 0, 0, 0, 1.08, 0.015, 0.01);
+    b.add(G.box, '#c9a64a', 0, 0.48, 0.375, 0, 0, 0, 0.16, 0.2, 0.04).add(G.cyl8, '#2b2b2b', 0, 0.46, 0.4, PI / 2, 0, 0, 0.025, 0.02, 0.025);
+    g.add(b.mesh());
+    // 뚜껑: 반원통 (뒤쪽 경첩 기준으로 열림)
+    const lid = new THREE.Group();
+    const lb = B().addM(new THREE.CylinderGeometry(0.36, 0.36, 1.1, 24, 1, false, 0, PI), wood, K.mat4(0, 0, 0.36, 0, 0, PI / 2, 1, 1, 1));
+    for (const sx of [-0.4, 0.4]) lb.addM(new THREE.CylinderGeometry(0.375, 0.375, 0.08, 24, 1, false, 0, PI), '#c9a64a', K.mat4(sx, 0, 0.36, 0, 0, PI / 2, 1, 1, 1));
+    lid.add(lb.mesh()); lid.position.set(0, 0.6, -0.36); g.add(lid);
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: K.glowTexture(), color: '#ffd43b', blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
+    glow.scale.set(2.2, 2.2, 1); glow.position.set(0, 0.9, 0); g.add(glow);
+    const st = { lid, glow, open: 0, want: 0 };
+    K.anims.push(dt => { st.open += (st.want - st.open) * Math.min(1, dt * 5); lid.rotation.x = -st.open * 1.9; glow.material.opacity = st.open * (0.55 + Math.sin(performance.now() / 300) * 0.15); });
+    put(g, x, z, ry, 1.0, 120);
+    K.circle(x, z, 0.6);
+    chests.push(st);
+    K.talkSpots.push({ id: 'chest', name: '보물 상자', x, z, rr: 0.7, h: 1.8, n, chest: st });
+  }
+
+  // ---------- 해변: 파라솔 · 선베드 · 모래성 · 수온 측정판 ----------
+  function parasol(x, z, ry, col) {
+    const g = new THREE.Group();
+    const b = B().add(G.cyl8, '#f1f3f5', 0, 1.25, 0, 0, 0, 0, 0.035, 2.5, 0.035).add(G.hemi, '#e8d3a0', 0, -0.02, 0, 0, 0, 0, 0.3, 0.16, 0.3);
+    // 줄무늬 천: 부채꼴 12조각, 끝이 물결
+    for (let k = 0; k < 12; k++) {
+      const a0 = k / 12 * PI * 2, cg = new THREE.ConeGeometry(1.55, 0.55, 4, 1, true, a0, PI * 2 / 12);
+      b.addM(cg, k % 2 ? '#ffffff' : col, K.mat4(0, 2.45, 0, 0, 0, 0, 1, 1, 1), null, 20);
+      b.add(G.sph, k % 2 ? '#ffffff' : col, Math.sin(a0 + PI / 12) * 1.5, 2.16, Math.cos(a0 + PI / 12) * 1.5, 0, -a0, 0, 0.2, 0.05, 0.14);
+    }
+    b.add(G.sph, col, 0, 2.75, 0, 0, 0, 0, 0.07, 0.07, 0.07);
+    // 선베드 2개
+    for (const sx of [-0.85, 0.85]) {
+      b.add(G.box, '#f8f9fa', sx, 0.32, 0.15, 0, 0, 0, 0.62, 0.06, 1.5).add(G.box, '#f8f9fa', sx, 0.55, -0.65, -0.75, 0, 0, 0.62, 0.06, 0.6)
+        .add(G.box, col, sx, 0.36, 0.25, 0, 0, 0, 0.56, 0.03, 1.2);
+      for (const lx of [-0.26, 0.26]) for (const lz of [-0.5, 0.75]) b.add(G.cyl5, '#adb5bd', sx + lx, 0.1, lz, 0, 0, 0, 0.02, 0.44, 0.02);
+    }
+    // 아이스박스 · 수건
+    b.add(G.box, '#339af0', 0, 0.14, 1.05, 0, 0.3, 0, 0.5, 0.48, 0.34).add(G.box, '#f8f9fa', 0, 0.4, 1.05, 0, 0.3, 0, 0.52, 0.06, 0.36);
+    g.add(b.mesh());
+    put(g, x, z, ry, 1.9, 140);
+    K.circle(x, z, 0.12);
+    for (const sx of [-0.85, 0.85]) { const [bx, bz] = local(x, z, ry, sx, 0); K.circle(bx, bz, 0.4); }
+  }
+  function sandCastle(x, z, ry) {
+    const g = new THREE.Group(), sand = K.grad('#cfae6e', '#efd9a6', 0, 1.6, 0.08);
+    const b = B().add(G.box, sand, 0, 0.2, 0, 0, 0, 0, 2.2, 0.8, 1.6);
+    for (const [tx, tz] of [[-1, -0.7], [1, -0.7], [-1, 0.7], [1, 0.7]]) {
+      b.add(G.cyl12, sand, tx, 0.65, tz, 0, 0, 0, 0.3, 1.3, 0.3).add(G.cone12, '#e2c088', tx, 1.48, tz, 0, 0, 0, 0.34, 0.4, 0.34);
+      for (let k = 0; k < 6; k++) { const a = k / 6 * PI * 2; b.add(G.box, sand, tx + Math.cos(a) * 0.28, 1.33, tz + Math.sin(a) * 0.28, 0, -a, 0, 0.08, 0.1, 0.1); }
+    }
+    b.add(G.cyl12, sand, 0, 0.95, -0.2, 0, 0, 0, 0.45, 1.3, 0.45).add(G.hemi, '#e2c088', 0, 1.6, -0.2, 0, 0, 0, 0.47, 0.42, 0.47)
+      .add(G.box, '#8a6a3a', 0, 0.38, 0.81, 0, 0, 0, 0.42, 0.5, 0.02).add(G.cyl8, '#f1f3f5', 0, 2.2, -0.2, 0, 0, 0, 0.012, 0.9, 0.012);
+    for (let k = 0; k < 9; k++) b.add(G.box, sand, -1 + k * 0.25, 0.66, 0.8, 0, 0, 0, 0.12, 0.12, 0.08);
+    // 조개 장식
+    for (let k = 0; k < 6; k++) b.add(G.hemi, '#f6e6d4', -0.75 + k * 0.3, 0.42, 0.81, PI / 2, 0, 0, 0.07, 0.03, 0.06);
+    g.add(b.mesh());
+    const flag = K.textPlane('케황', 0.5, { bg: '#7048e8', fg: '#fff', size: 60, glow: 0.3, double: true });
+    flag.position.set(0.26, 2.5, -0.2); g.add(flag);
+    const t = label('모래성 케황궁 (밀물 주의)', 1.6, { bg: 'rgba(255,248,230,.95)', fg: '#5c3b1e', size: 42 }); t.position.set(0, 0.25, 1.0); t.rotation.x = -0.5; t.scale.setScalar(0.8); g.add(t);
+    put(g, x, z, ry, 1.8, 140);
+    K.circle(x, z, 1.2);
+  }
+  function waterTemp(x, z, ry) {
+    const g = new THREE.Group();
+    g.add(B().add(G.cyl8, '#ced4da', -0.55, 1.1, 0, 0, 0, 0, 0.05, 2.2, 0.05).add(G.cyl8, '#ced4da', 0.55, 1.1, 0, 0, 0, 0, 0.05, 2.2, 0.05)
+      .add(G.box, '#1971c2', 0, 1.75, -0.02, 0, 0, 0, 1.35, 1.0, 0.06).mesh());
+    const tex = canvasTex(256, 192, (c, w, h) => {
+      c.fillStyle = '#e7f5ff'; c.fillRect(0, 0, w, h); c.fillStyle = '#1864ab'; c.font = `900 30px ${K.FONT}`; c.textAlign = 'center'; c.fillText('오늘의 수온', w / 2, 40);
+      c.fillStyle = '#fff'; c.fillRect(30, 60, 26, 110); c.strokeStyle = '#1864ab'; c.lineWidth = 3; c.strokeRect(30, 60, 26, 110);
+      c.fillStyle = '#fa5252'; c.fillRect(36, 100, 14, 66); c.beginPath(); c.arc(43, 170, 15, 0, 7); c.fill();
+      c.fillStyle = '#1864ab'; c.font = `900 44px ${K.FONT}`; c.fillText('적당함', 160, 120); c.font = `700 22px ${K.FONT}`; c.fillText('수온은 적당한가?', 160, 160);
+    });
+    const pl = basicPlane(tex, 1.25, 0.94); pl.position.set(0, 1.75, 0.02); g.add(pl);
+    put(g, x, z, ry, 1.0, 130);
+    K.circle(x, z, 0.5);
+    talkAt('temp', '수온 측정판', x, z, 0.5, 2.6);
+  }
+
   // ---------- 짤 광고판 ----------
   function memeBillboards() {
     const sp = findSpot(9, 41, 3.6);
@@ -1144,6 +1350,19 @@ const Decor3D = (() => {
     at(snowman, Sn.x + 9, Sn.z + 17, 1.4, { region: 'snow', slope: 0.8 }, Sn.x + 4, Sn.z + 30);
     at(skibiya, D.x + 4, D.z + 26, 3.4, { region: 'desert' }, D.x, D.z);
     tag('machCamOnRoad', machCamOnRoad);
+    // 이번 판 추가: 헉 기념비 · 테니스공 · 해변 · 보물 상자
+    at(hukMonument, -22, 6, 2.4, { inTown: true });
+    at(tennisBall, 34, 30, 2.0, {});
+    at(sandCastle, Bc.x + 8, Bc.z - 22, 1.9, { region: 'beach', slope: 0.5 }, Bc.x + 30, Bc.z);
+    at(waterTemp, Bc.x + 1, Bc.z - 28, 1.0, { region: 'beach', minH: 0.3 }, Bc.x - 12, Bc.z - 22);
+    for (const [px, pz, c] of [[Bc.x - 12, Bc.z - 20, '#e64980'], [Bc.x - 22, Bc.z + 10, '#1c7ed6'], [Bc.x + 4, Bc.z + 30, '#f59f00']]) at(function parasolSet(x, z, ry) { parasol(x, z, ry, c); }, px, pz, 2.0, { region: 'beach' }, Bc.x + 22, Bc.z + 4);
+    const chestOk = {};
+    for (const [px, pz, o] of [[F.x + 24, F.z - 18, { region: 'forest' }], [D.x + 22, D.z - 22, { region: 'desert' }], [Sn.x + 22, Sn.z - 12, { region: 'snow' }], [Sn.x - 22, Sn.z - 16, { region: 'snow', alt: 1 }], [Sn.x + 26, Sn.z + 16, { region: 'snow', alt: 1 }],
+      [Bc.x - 12, Bc.z + 26, { region: 'beach' }], [W.x - 24, W.z + 18, { region: 'swamp' }], [L.x - 22, L.z - 12, { region: 'lab' }], [60, 44, {}], [-58, -30, {}]]) {
+      // alt: 앞 후보가 실패했을 때만 쓰는 같은 지역 예비 자리
+      if (o.alt && chestOk[o.region]) continue;
+      if (at(chest, px, pz, 1.1, Object.assign({ slope: 0.5 }, o), 0, 0) && o.region) chestOk[o.region] = true;
+    }
   }
   return { build, placed };
 })();

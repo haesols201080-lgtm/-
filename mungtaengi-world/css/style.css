@@ -173,6 +173,7 @@ table.help td:first-child { color: #ffe066; font-weight: 700; white-space: nowra
 .help-box p { max-width: 520px; margin: 8px auto 0; color: #ced4da; font-size: 13px; line-height: 1.6; }
 .ending .end-img, .death .end-img { max-height: 46vh; max-width: 100%; border-radius: 12px; }
 .end-text ul { text-align: left; display: inline-block; color: #ced4da; }
+.end-text .sub { color: #ffa8a8; font-weight: 800; font-size: 1.05em; margin-top: -4px; }
 
 /* 짤 관리 */
 .zm { width: 820px; text-align: left; }

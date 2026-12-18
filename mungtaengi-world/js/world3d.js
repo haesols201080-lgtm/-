@@ -935,17 +935,169 @@ const World3D = (() => {
     };
     PD.pine = { geo: pine(false), hi: quality.mobile ? null : () => pine(false, 2), col: 0.38, shadow: true, h: 5, sway: true };
     PD.snowpine = { geo: pine(true), hi: quality.mobile ? null : () => pine(true, 2), col: 0.38, shadow: true, h: 5, sway: true };
-    const palm = B();
-    for (let k = 0; k < 6; k++) palm.add(cyl(0.15, 0.19, 1.1), k % 2 ? '#9b7444' : '#a88052', k * k * 0.03, 0.55 + k * 1.0, 0, 0, 0, -k * 0.05);
-    for (let k = 0; k < 7; k++) {
-      const a = k / 7 * Math.PI * 2;
-      palm.add(G.box, k % 2 ? '#3aa35a' : '#2f8f4e', 0.75 + Math.cos(a) * 1.25, 6.0, Math.sin(a) * 1.25, 0, -a, -0.45, 2.8, 0.07, 0.6);
-    }
-    palm.add(G.sph, '#6b4a2b', 0.75, 5.75, 0.2, 0, 0, 0, 0.2, 0.2, 0.2).add(G.sph, '#6b4a2b', 0.6, 5.7, -0.2, 0, 0, 0, 0.2, 0.2, 0.2);
-    PD.palm = { geo: palm.geo(), col: 0.32, shadow: true, h: 7, sway: true };
-    PD.cactus = { geo: B().add(cyl(0.3, 0.36, 2.6, 8), '#4c9a4a', 0, 1.3, 0).add(G.sph, '#4c9a4a', 0, 2.6, 0, 0, 0, 0, 0.3, 0.3, 0.3)
-      .add(cyl(0.17, 0.17, 0.6, 8), '#4c9a4a', 0.48, 1.1, 0, 0, 0, Math.PI / 2).add(cyl(0.17, 0.17, 0.9, 8), '#55a653', 0.75, 1.5, 0)
-      .add(cyl(0.15, 0.15, 0.5, 8), '#4c9a4a', -0.42, 1.6, 0, 0, 0, Math.PI / 2).add(cyl(0.15, 0.15, 0.7, 8), '#55a653', -0.65, 1.9, 0).geo(), col: 0.4, shadow: true, h: 3 };
+    // ---- 해변 · 사막 · 늪 식물 ----
+    const UPV = new THREE.Vector3(0, 1, 0), V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+    // p0 → p1 마디 (가지 · 굽은 줄기)
+    const seg = (b, col, p0, p1, r0, r1, sg = 7) => {
+      const d = new THREE.Vector3().subVectors(p1, p0), L = d.length();
+      const q = new THREE.Quaternion().setFromUnitVectors(UPV, d.multiplyScalar(1 / L));
+      b.addM(new THREE.CylinderGeometry(r1, r0, 1, sg, 1), col, new THREE.Matrix4().compose(p0.clone().add(p1).multiplyScalar(0.5), q, V3(1, L, 1)));
+    };
+    // 양면 잎 조각: 위 겹은 위를 보고 아래 겹은 아래를 봄 (얇게 띄움)
+    const twoSided = (tris, gap) => {
+      const P = [];
+      for (const [a, b, c] of tris) {
+        const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+        const up = (uz * vx - ux * vz) >= 0;
+        const T = up ? [a, b, c] : [a, c, b];
+        for (const v of T) P.push(v[0], v[1], v[2]);
+        for (const v of [T[0], T[2], T[1]]) P.push(v[0], v[1] - gap, v[2]);
+      }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); return g;
+    };
+    // 야자 잎: 가운데 잎맥 양쪽으로 처지고 가장자리는 톱니 (잎끝으로 갈수록 휘어 내려감)
+    const frondGeo = (len, wid, n, seed) => {
+      const ring = [], tris = [];
+      for (let i = 0; i <= n; i++) {
+        const t = i / n, x = t * len, y = len * (0.3 * t - 0.66 * t * t);
+        let w = t < 0.13 ? wid * 0.06 : wid * Math.sin(Math.PI * Math.min(1, (t - 0.08) / 0.92));
+        if (i % 2 && t > 0.15 && t < 0.97) w *= 0.42 + hash(i, seed, 5) * 0.12;
+        const dr = w * (0.45 + t * 0.55), tw = Math.sin(t * 3 + seed) * 0.04 * t;
+        ring.push([[x, y - dr, -w + tw], [x, y + 0.025, tw], [x, y - dr, w + tw]]);
+      }
+      for (let i = 0; i < n; i++) {
+        const A = ring[i], Z = ring[i + 1];
+        tris.push([A[1], A[0], Z[0]], [A[1], Z[0], Z[1]], [A[1], Z[2], A[2]], [A[1], Z[1], Z[2]]);
+      }
+      return twoSided(tris, 0.022);
+    };
+    const palmG = lv => {
+      const b = B({ zfix: false }), H = 6.3, bend = 1.3, N = [7, 10, 13][lv], sg = [7, 10, 14][lv];
+      const P = t => V3(bend * t * t, t * H, 0);
+      for (let k = 0; k < N; k++) {
+        const t0 = k / N, t1 = (k + 1) / N, r = 0.25 - 0.1 * t0;
+        seg(b, k % 2 ? '#8a6942' : '#a37d50', P(t0), P(Math.min(1, t1 + 0.015)), r * 0.84, r, sg);
+      }
+      b.add(cylL(lv)(0.27, 0.42, 0.4, 8), '#7a5a38', 0, 0.14, 0);
+      const top = P(1);
+      b.add(G.sph, '#6f8a3a', top.x, top.y - 0.08, 0, 0, 0, 0, 0.3, 0.26, 0.3);
+      [[0.24, -0.26, 0.1], [-0.12, -0.32, 0.2], [0.06, -0.3, -0.25], [-0.22, -0.24, -0.1]].forEach(([dx, dy, dz], k) =>
+        b.add(G.sph, k % 2 ? '#5b3d22' : '#7d8a2e', top.x + dx, top.y + dy, dz, 0, 0, 0, 0.17, 0.19, 0.17));
+      const LA = hex('#2a7a3c'), LB = hex('#9bd06a'), fn = [8, 12, 16][lv];
+      const leaf = (x, y, z) => _gc.copy(LA).lerp(LB, smooth(0.2, 3.6, Math.hypot(x - top.x, z) + (y - top.y) * 0.3)).multiplyScalar(1 + 0.08 * snz(x * 2, y, z * 2));
+      for (let k = 0; k < 11; k++) {
+        const a = k / 11 * Math.PI * 2 + hash(k, 7, 3) * 0.35, up = k % 2 ? 0.62 : 0.15, L = 2.8 + hash(k, 3, 9) * 1.0;
+        b.addM(frondGeo(L, 0.46, fn, k), leaf, mat4(top.x, top.y + 0.04, 0, 0, a, up, 1, 1, 1), null, 55);
+      }
+      for (let k = 0; k < 3; k++) b.addM(frondGeo(2.1, 0.32, fn, k + 20), grad('#6e5a32', '#a8935a', top.y - 2, top.y), mat4(top.x, top.y - 0.12, 0, 0, k * 2.1 + 0.5, -1.15, 1, 1, 1), null, 55);
+      return b.geo();
+    };
+    PD.palm = { geo: palmG(LV), hi: quality.mobile ? null : () => palmG(2), col: 0.32, shadow: true, h: 7, sway: true };
+    // 선인장: 세로 골이 진 기둥 (꼭대기 · 밑동은 둥글게)
+    const ribLathe = (r, h, ribs, depth, rs, hs, round0) => {
+      const pts = [], cn = 5, y0 = round0 ? r : 0;
+      if (round0) for (let k = 0; k <= cn; k++) { const a = -Math.PI / 2 + k / cn * Math.PI / 2; pts.push(new THREE.Vector2(Math.max(0.002, Math.cos(a) * r), r + Math.sin(a) * r)); }
+      else pts.push(new THREE.Vector2(r * 1.05, -0.05));
+      for (let k = 1; k <= hs; k++) pts.push(new THREE.Vector2(r, y0 + (h - r - y0) * k / hs));
+      for (let k = 1; k <= cn; k++) { const a = k / cn * Math.PI / 2; pts.push(new THREE.Vector2(Math.max(0.002, Math.cos(a) * r), h - r + Math.sin(a) * r)); }
+      const g = new THREE.LatheGeometry(pts, rs), p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), f = 1 + depth * Math.cos(Math.atan2(x, z) * ribs); p.setX(i, x * f); p.setZ(i, z * f); }
+      return g;
+    };
+    const cactusCol = grad('#2b6a33', '#5fae55', 0, 3.2, 0.06);
+    const cactusG = lv => {
+      const rs = [24, 36, 48][lv], ra = [18, 27, 36][lv], hs = [3, 5, 7][lv];
+      const b = B().addM(ribLathe(0.34, 3.4, 12, 0.075, rs, hs), cactusCol, mat4(0, 0, 0, 0, 0, 0, 1, 1, 1));
+      const arm = (side, y, len, up, rot) => {
+        b.addM(ribLathe(0.17, len + 0.34, 9, 0.07, ra, 2, true), cactusCol, mat4(side * 0.16, y, 0, rot, 0, -side * Math.PI / 2, 1, 1, 1));
+        const ex = side * (0.16 + len + 0.17);
+        b.addM(ribLathe(0.2, up, 9, 0.07, ra, hs, true), cactusCol, mat4(ex, y - 0.2, -Math.sin(rot) * (len + 0.17), 0, 0, 0, 1, 1, 1));
+      };
+      arm(1, 1.3, 0.5, 1.55, 0); arm(-1, 1.85, 0.42, 1.2, 0.35);
+      [[0, 3.38, 0.08, '#ff8fb1'], [0.13, 3.31, -0.06, '#ffe3ec'], [-0.1, 3.33, -0.07, '#ffd43b']].forEach(([x, y, z, c]) => b.add(G.sph, c, x, y, z, 0, 0, 0, 0.07, 0.05, 0.07));
+      return b.geo();
+    };
+    PD.cactus = { geo: cactusG(LV), hi: quality.mobile ? null : () => cactusG(2), col: 0.4, shadow: true, h: 3.5 };
+    // 통 선인장: 둥근 통에 골이 깊고 꼭대기에 꽃
+    const barrelG = lv => {
+      const rs = [24, 36, 48][lv], pts = [];
+      pts.push(new THREE.Vector2(0.002, -0.12), new THREE.Vector2(0.4, -0.12));
+      for (let k = 0; k <= 10; k++) { const a = -0.3 + k / 10 * (Math.PI / 2 + 0.3); pts.push(new THREE.Vector2(Math.max(0.002, Math.cos(a) * 0.48), (Math.sin(a) + 0.12) * 0.64)); }
+      const g = new THREE.LatheGeometry(pts, rs), p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), f = 1 + 0.11 * Math.cos(Math.atan2(x, z) * 14); p.setX(i, x * f); p.setZ(i, z * f); }
+      const b = B().addM(g, grad('#2f6e3a', '#6cb35e', 0, 0.8, 0.05), mat4(0, 0, 0, 0, 0, 0, 1, 1, 1));
+      for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; b.add(G.sph, k % 2 ? '#ffd43b' : '#ff922b', Math.cos(a) * 0.13, 0.76, Math.sin(a) * 0.13, 0, 0, 0, 0.07, 0.05, 0.07); }
+      return b.add(G.sph, '#e8590c', 0, 0.79, 0, 0, 0, 0, 0.06, 0.04, 0.06).geo();
+    };
+    PD.cactus2 = { geo: barrelG(LV), col: 0.45, shadow: true, h: 1 };
+    // 부채 선인장: 납작한 잎 판이 겹겹이 + 빨간 열매
+    const opuntiaG = () => {
+      const b = B(), pad = (x, y, z, rz, s) => b.addM(blob(60 + Math.round(x * 10), 1, 0.06), cactusCol, mat4(x, y, z, 0, 0.2 * s, rz, 0.34 * s, 0.44 * s, 0.09 * s));
+      pad(0, 0.42, 0, 0, 1.1); pad(-0.32, 1.05, 0.02, 0.45, 0.95); pad(0.3, 1.0, -0.03, -0.4, 0.95); pad(-0.5, 1.6, 0.0, 0.2, 0.8); pad(0.42, 1.55, 0.04, -0.1, 0.75);
+      [[-0.52, 2.0, 0], [-0.62, 1.94, 0.04], [0.45, 1.92, 0.05], [0.3, 1.38, 0.08]].forEach(([x, y, z]) => b.add(G.sph, '#c2255c', x, y, z, 0, 0, 0, 0.07, 0.09, 0.07));
+      return b.geo();
+    };
+    PD.opuntia = { geo: opuntiaG(), col: 0.45, shadow: true, h: 2.2 };
+    // 늪 고목: 굽은 줄기 · 갈라진 가지 · 드러난 뿌리 · 축 늘어진 이끼
+    const deadG = lv => {
+      const b = B({ zfix: false }), sg = [6, 8, 11][lv];
+      const bk = grad('#352a20', '#5e4b38', 0, 4.2, 0.1), moss = grad('#55603f', '#93a273', 1.5, 3.6, 0.08);
+      const T = [V3(0, -0.1, 0), V3(0.16, 1.3, 0.05), V3(-0.1, 2.4, 0.14), V3(0.14, 3.35, -0.04), V3(0.02, 4.1, 0.12)], R = [0.38, 0.27, 0.2, 0.13, 0.05];
+      for (let k = 0; k < 4; k++) { seg(b, bk, T[k], T[k + 1], R[k], R[k + 1], sg); if (k) b.add(G.sph, bk, T[k].x, T[k].y, T[k].z, 0, 0, 0, R[k] * 1.02, R[k] * 1.02, R[k] * 1.02); }
+      for (let k = 0; k < 5; k++) { const a = k * 1.27 + 0.3; seg(b, bk, V3(Math.cos(a) * 0.1, 0.5, Math.sin(a) * 0.1), V3(Math.cos(a) * 0.85, -0.12, Math.sin(a) * 0.85), 0.16, 0.05, sg); }
+      const tips = [];
+      const limb = (p0, dir, len, r0, depth) => {
+        const p1 = p0.clone().add(dir.clone().normalize().multiplyScalar(len));
+        seg(b, bk, p0, p1, r0, r0 * 0.5, Math.max(5, sg - 2));
+        if (depth > 0) {
+          const side = V3(-dir.z, 0, dir.x).normalize();
+          limb(p1, dir.clone().normalize().add(side.clone().multiplyScalar(0.7)).add(V3(0, 0.35, 0)), len * 0.6, r0 * 0.5, depth - 1);
+          limb(p1, dir.clone().normalize().add(side.multiplyScalar(-0.6)).add(V3(0, -0.15, 0)), len * 0.55, r0 * 0.45, depth - 1);
+        } else tips.push(p1);
+        return p1;
+      };
+      limb(V3(0.05, 2.0, 0.1), V3(-1, 0.75, 0.2), 1.3, 0.11, 1);
+      limb(V3(0.1, 2.85, 0.0), V3(0.9, 0.6, -0.35), 1.1, 0.09, 1);
+      limb(V3(0.06, 3.5, 0.0), V3(-0.2, 0.7, -1), 0.9, 0.07, 1);
+      // 가지 끝마다 가늘게 늘어진 이끼 가닥 3~4개
+      tips.forEach((p, k) => { for (let j = 0; j < 4; j++) { const L = 0.55 + hash(k, j, 7) * 0.75, a = j * 1.9 + k, o = 0.06 + j * 0.03;
+        b.addM(new THREE.ConeGeometry(0.045, L, 5, 3), moss, mat4(p.x + Math.cos(a) * o, p.y - L / 2 + 0.02, p.z + Math.sin(a) * o, Math.PI, a, 0, 1, 1, 1)); } });
+      return b.geo();
+    };
+    PD.deadtree = { geo: deadG(LV), hi: quality.mobile ? null : () => deadG(2), col: 0.35, shadow: true, h: 4.4, sway: true };
+    // 갈대 · 부들: 물가에 무더기로
+    const reedG = () => {
+      const b = B({ ao: false, zfix: false }), Rr = rng(77);
+      for (let k = 0; k < 10; k++) {
+        const a = Rr() * 6.28, d = Rr() * 0.32, h = 1.0 + Rr() * 0.9, lx = (Rr() - 0.5) * 0.35, lz = (Rr() - 0.5) * 0.35;
+        b.add(G.cone4, k % 2 ? '#5f8f3a' : '#86ad52', Math.cos(a) * d, h / 2, Math.sin(a) * d, lx, a, lz, 0.05, h, 0.016);
+      }
+      for (let k = 0; k < 4; k++) {
+        const a = k * 1.6 + 0.4, d = 0.18, h = 1.5 + k * 0.12, x = Math.cos(a) * d, z = Math.sin(a) * d;
+        b.add(G.cyl5, '#6d7f3a', x, h / 2, z, 0, 0, 0, 0.014, h, 0.014).add(G.cyl8, '#6b4324', x, h - 0.12, z, 0, 0, 0, 0.05, 0.3, 0.05).add(G.cyl5, '#8a7a4a', x, h + 0.08, z, 0, 0, 0, 0.008, 0.16, 0.008);
+      }
+      return b.geo();
+    };
+    PD.reed = { geo: reedG(), shadow: false, h: 2, far: 120, sway: 'grass' };
+    // 해변 조개 · 불가사리
+    const shellG = () => {
+      const b = B({ ao: false });
+      for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; b.add(G.cone6, '#f08c5a', Math.cos(a) * 0.12, 0.03, Math.sin(a) * 0.12, 0, -a, -Math.PI / 2, 0.06, 0.24, 0.035); }
+      b.add(G.sph, '#e8794a', 0, 0.03, 0, 0, 0, 0, 0.08, 0.035, 0.08);
+      b.add(G.hemi, '#f6e6d4', 0.45, 0, 0.2, 0, 0.6, 0, 0.13, 0.06, 0.11).add(G.hemi, '#efd2c0', -0.3, 0, -0.35, 0, 2.1, 0, 0.1, 0.05, 0.09)
+        .add(G.cone8, '#e9d3b4', 0.1, 0.05, -0.5, Math.PI / 2, 0.4, 0, 0.06, 0.16, 0.06);
+      return b.geo();
+    };
+    PD.shell = { geo: shellG(), shadow: false, h: 0.2, far: 70 };
+    // 떠밀려 온 나무: 하얗게 바랜 통나무
+    const driftG = () => {
+      const b = B({ zfix: false }), c = grad('#9c8a70', '#d8cbb2', 0, 0.6, 0.1);
+      seg(b, c, V3(-1.3, 0.2, 0), V3(0.2, 0.26, 0.1), 0.2, 0.17, 9); seg(b, c, V3(0.2, 0.26, 0.1), V3(1.3, 0.18, -0.08), 0.17, 0.1, 9);
+      seg(b, c, V3(-0.4, 0.3, 0.05), V3(-0.1, 0.7, 0.4), 0.08, 0.03, 6); seg(b, c, V3(0.5, 0.26, 0.05), V3(0.9, 0.48, -0.4), 0.07, 0.03, 6);
+      b.add(G.sph, '#8a785e', -1.3, 0.2, 0, 0, 0, Math.PI / 2, 0.2, 0.06, 0.2);
+      return b.geo();
+    };
+    PD.drift = { geo: driftG(), col: 0.3, shadow: true, h: 0.8 };
     // 바위: 깎인 면 + 윗면 이끼
     const MOSS = hex('#738f4c');
     const stone = (lo, hi, top) => { const gfn = grad(lo, hi, 0, top, 0.1); return (x, y, z) => { const c = gfn(x, y, z); return y > top * 0.6 ? c.lerp(MOSS, smooth(top * 0.6, top * 0.95, y + (snz(x * 1.5, 0, z * 1.5) * 0.5 + 0.5) * 0.25) * 0.65) : c; }; };
@@ -955,10 +1107,6 @@ const World3D = (() => {
     const boulderG = lv => B().addM(blob(32, DL(lv), 0.2), stone('#5b5e65', '#9a9da4', 2.2), mat4(0, 0.85, 0, 0.2, 0.5, 0.1, 2.0, 1.45, 1.8))
       .addM(blob(33, DS(lv), 0.22), stone('#63666d', '#a0a3aa', 1.0), mat4(1.5, 0.35, 0.9, 0.3, 0, 0, 0.8, 0.6, 0.75)).geo();
     PD.boulder = { geo: boulderG(LV), hi: quality.mobile ? null : () => boulderG(2), col: 1.9, shadow: true, h: 2.5 };
-    const dead = B().add(cyl(0.14, 0.3, 3.2, 5), '#4b3b2a', 0, 1.6, 0);
-    dead.add(cyl(0.06, 0.11, 1.5, 5), '#4b3b2a', -0.45, 2.3, 0, 0, 0, 0.8).add(cyl(0.05, 0.1, 1.3, 5), '#55432f', 0.45, 2.9, 0.1, 0.2, 0, -0.9)
-      .add(cyl(0.04, 0.08, 1.0, 5), '#4b3b2a', 0.1, 3.3, -0.35, -0.7, 0, 0);
-    PD.deadtree = { geo: dead.geo(), col: 0.35, shadow: true, h: 4, sway: true };
     const bushC = grad('#2a6e2a', '#7cc45a', 0.05, 1.1);
     const bushG = lv => { const bush = B().addM(blob(11, DL(lv), 0.18), bushC, mat4(0, 0.5, 0, 0, 0, 0, 0.98, 0.72, 0.98)).addM(blob(12, DS(lv), 0.2), bushC, mat4(0.62, 0.38, 0.26, 0.4, 0, 0, 0.64, 0.52, 0.64))
       .addM(blob(13, DS(lv), 0.22), bushC, mat4(-0.55, 0.34, -0.3, 0, 0.3, 0, 0.56, 0.46, 0.56));
@@ -973,8 +1121,22 @@ const World3D = (() => {
       .add(G.sph, '#222', -0.17, 1.85, 0.42, 0, 0, 0, 0.06, 0.06, 0.06).add(G.cyl12, '#222', 0, 2.25, 0, 0, 0, 0.1, 0.34, 0.42, 0.34)
       .add(G.cyl12, '#222', 0, 2.05, 0, 0, 0, 0.1, 0.5, 0.05, 0.5).add(G.box, '#c92a2a', 0, 1.3, 0, 0, 0, 0, 0.9, 0.14, 0.9).geo(), col: 0.6, shadow: true, h: 2.6 };
     PD.noserock = { geo: noseGeo('#e2ad8b', '#5a2e22', 1), col: 1.2, shadow: true, h: 3 };
-    PD.tuft = { geo: B({ ao: false }).add(G.cone4, '#5fae45', 0, 0.25, 0, 0.15, 0, 0.1, 0.07, 0.5, 0.07).add(G.cone4, '#6dba4f', 0.12, 0.2, 0.05, -0.2, 0, -0.25, 0.06, 0.4, 0.06)
-      .add(G.cone4, '#56a33f', -0.1, 0.22, -0.06, 0.2, 0, 0.3, 0.06, 0.45, 0.06).geo(), shadow: false, h: 0.6, far: 90, sway: 'grass' };
+    // 풀 무더기: 살짝 휘어서 끝이 뾰족한 잎 6장 (앞뒤 양면)
+    const tuftG = () => {
+      const tris = [], Rt = rng(31), GA = hex('#3f8a35'), GB = hex('#8fd166');
+      for (let k = 0; k < 6; k++) {
+        const a = k / 6 * Math.PI * 2 + Rt() * 0.6, d = 0.04 + Rt() * 0.07, h = 0.34 + Rt() * 0.3, w = 0.035 + Rt() * 0.02, bend = 0.12 + Rt() * 0.14;
+        const ca = Math.cos(a), sa = Math.sin(a), px = -sa, pz = ca;
+        const P = (t, side) => { const r = d + bend * t * t, ww = w * (1 - t) * side; return [ca * r + px * ww, h * t * (1 - 0.15 * t), sa * r + pz * ww]; };
+        const b0 = P(0, -1), b1 = P(0, 1), m0 = P(0.5, -1), m1 = P(0.5, 1), tp = P(1, 0);
+        tris.push([b0, b1, m1], [b0, m1, m0], [m0, m1, tp]);
+      }
+      const P = [];
+      for (const [a, b, c] of tris) { for (const v of [a, b, c, a, c, b]) P.push(v[0], v[1], v[2]); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3));
+      return B({ ao: false, zfix: false, jitter: false }).addM(g, (x, y, z) => _gc.copy(GA).lerp(GB, smooth(0, 0.55, y)), mat4(0, 0, 0, 0, 0, 0, 1, 1, 1)).geo();
+    };
+    PD.tuft = { geo: tuftG(), shadow: false, h: 0.6, far: 90, sway: 'grass' };
     PD.flower = { geo: B({ ao: false }).add(G.cyl5, '#4f9a3a', 0, 0.2, 0, 0, 0, 0, 0.02, 0.4, 0.02).add(G.ico, '#ffffff', 0, 0.44, 0, 0, 0, 0, 0.13, 0.09, 0.13)
       .add(G.ico, '#ffe066', 0, 0.48, 0, 0, 0, 0, 0.05, 0.05, 0.05).geo(), shadow: false, h: 0.6, far: 110, sway: 'grass' };
     PD.lily = { geo: B({ ao: false }).add(G.cyl12, '#4f8a2f', 0, 0, 0, 0, 0, 0, 0.6, 0.04, 0.6).add(G.sph, '#f7a8c8', 0.2, 0.08, 0.1, 0, 0, 0, 0.12, 0.08, 0.12).geo(), shadow: false, h: 0.3, far: 140 };
@@ -1004,7 +1166,7 @@ const World3D = (() => {
   }
   // 가까운 나무·바위는 면이 많은 모델로 바꿔 그림 (먼 건 가벼운 모델 그대로)
   const LODS = [], ZERO_M = new THREE.Matrix4().makeScale(0, 0, 0);
-  const LOD_CFG = { tree: [46, 40], tree2: [46, 36], pine: [44, 30], snowpine: [44, 24], bush: [30, 30], rock: [34, 24], boulder: [40, 16] };
+  const LOD_CFG = { tree: [46, 40], tree2: [46, 36], pine: [44, 30], snowpine: [44, 24], bush: [30, 30], rock: [34, 24], boulder: [40, 16], palm: [50, 16], cactus: [40, 16], deadtree: [44, 24] };
   function buildInstances() {
     const tc = new THREE.Color();
     for (const [type, list] of Object.entries(INST)) {
@@ -1983,6 +2145,8 @@ const World3D = (() => {
       const h = heightAt(x, z), reg = regionAt(x, z).id;
       if (h < 0.5) {
         if (reg === 'swamp' && h > -1.3 && h < 0.1 && r < 0.12) plant('lily', x, z, ry, 0.7 + R() * 0.6, 1, 0.2);
+        // 물가 갈대 (늪 · 들판 연못)
+        else if (h >= 0.05 && (reg === 'swamp' ? r < 0.3 : reg === 'wild' || reg === 'forest' ? r < 0.12 : false)) plant('reed', x, z, ry, 0.8 + hash(gx, gz, 3) * 0.5, 0.9 + hash(gx, gz, 4) * 0.2);
         continue;
       }
       if (roadAt(x, z) > 0.03) continue;
@@ -2002,7 +2166,7 @@ const World3D = (() => {
           else if (r < 0.46) plant('rock', x, z, ry, s, 1);
           break;
         case 'desert':
-          if (r < 0.03) plant('cactus', x, z, ry, s, 1);
+          if (r < 0.03) { const q = hash(gx, gz, 11); plant(q < 0.45 ? 'cactus' : q < 0.75 ? 'opuntia' : 'cactus2', x, z, ry, q < 0.45 ? s : s * 1.1, 1); }
           else if (r < 0.038) plant('noserock', x, z, ry, 0.8 + R() * 0.7, 1);
           else if (r < 0.05) plant('rock', x, z, ry, s, 1.05);
           else if (r < 0.06) plant('boulder', x, z, ry, s, 1.1);
@@ -2017,11 +2181,14 @@ const World3D = (() => {
         case 'beach':
           if (r < 0.03) plant('palm', x, z, ry, s, 1);
           else if (r < 0.034) plant('rock', x, z, ry, s * 0.7, 1);
+          else if (r < 0.045) plant('drift', x, z, ry, s, 1);
+          else if (r < 0.1) plant('shell', x, z, ry, 0.8 + hash(gx, gz, 6) * 0.6, 1);
           break;
         case 'swamp':
           if (r < 0.06) plant('deadtree', x, z, ry, s, 1);
           else if (r < 0.08) plant('bush', x, z, ry, s, 0.7);
           else if (r < 0.09) plant('mushroom', x, z, ry, 0.6, 0.85);
+          else if (r < 0.16 && h < 1.4) plant('reed', x, z, ry, 0.8 + hash(gx, gz, 3) * 0.5, 0.85 + hash(gx, gz, 4) * 0.2);
           break;
         case 'lab':
           if (r < 0.012) plant('rock', x, z, ry, s, 1);
@@ -2050,7 +2217,7 @@ const World3D = (() => {
       const reg = regionAt(x, z).id;
       if (!(reg === 'wild' || reg === 'forest' || reg === 'town')) continue;
       const h = heightAt(x, z);
-      if (h < 0.6 || roadAt(x, z) > 0.02 || Math.hypot(x, z) < 18.5 || R() > 0.4) continue;
+      if (h < 0.6 || roadAt(x, z) > 0.02 || Math.hypot(x, z) < 18.5 || R() > 0.4 || nearRes(x, z, 0)) continue;
       INST.tuft = INST.tuft || [];
       INST.tuft.push([x, h - 0.03, z, R() * 6, 0.8 + R() * 0.7, 0.85 + R() * 0.3]);
     }

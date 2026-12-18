@@ -73,8 +73,10 @@ const UI = (() => {
     const n = pick(ko ? DATA.koNicks : DATA.nicks);
     return Math.random() < 0.5 ? n + Math.floor(Math.random() * 999) : n;
   }
+  let hukN = 0;
   function chat(nick, text, o = {}) {
     if (!chatEl) return;
+    if (typeof text === 'string' && text.includes('헉')) hukN++;
     const d = document.createElement('div');
     d.className = 'msg' + (o.cls ? ' ' + o.cls : '');
     if (o.badge) { const b = document.createElement('span'); b.className = 'badge'; b.textContent = o.badge; d.appendChild(b); }
@@ -295,6 +297,6 @@ const UI = (() => {
     st, init, sfx, say, chat, burst, kane, sys, randNick, toast, banner, react, cutin,
     dialog, advance, choose, get dialogOpen() { return !!st.dialog; }, modal, closeModal,
     get modalOpen() { return !!st.modal; }, donation, ad, get adOpen() { return st.ad; },
-    adSkip: () => st.adSkip && st.adSkip(), pick, audio,
+    adSkip: () => st.adSkip && st.adSkip(), pick, audio, get hukCount() { return hukN; },
   };
 })();

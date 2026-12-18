@@ -78,6 +78,8 @@
       spawnT: 1, donaT: 22, adT: 150 + rnd() * 80, chatT: 1, viewT: 1, saveT: 20, night: false, soulDay: -1, sorryCd: 0,
       hudT: 0, mapT: 0, lastCoinSfx: 0, seenToastT: 0, petT: 15, aura: null, laser: null,
       kaneT: 30 + rnd() * 30, blessT: 0, machCd: 0, barkT: 2, noinLoss: 0, skibiya: false,
+      chests: [], stickBroke: false, tennisOk: false, hukGift: false, tempCd: 0, ugCd: 0, ruleCd: 0, whiffCd: 0, idleT: 0, wadeCd: 0,
+      subT: 60 + rnd() * 40, seatT: 75 + rnd() * 45, title: '',
     };
   }
   function newPlayer() {
@@ -86,7 +88,7 @@
       hp: 100, maxHp: 100, mp: 60, maxMp: 60, lv: 1, exp: 0, gold: 10000, atk: 12,
       atkCd: 0, swing: -1, dashT: 0, dashCd: 0, dashDir: { x: 0, z: -1 }, inv: 0, hurtT: 0, combo: 0, comboT: 0,
       redT: 0, redTick: 0, bigT: 0, smallT: 0, omegaT: 0, beamDir: { x: 0, z: -1 }, beamTick: 0, bow: 0, bowT: 0,
-      moving: false, speed: 0, lowWarned: false, calmHint: false, critT: 0, quiet: 0, slam: false };
+      moving: false, speed: 0, lowWarned: false, calmHint: false, critT: 0, quiet: 0, slam: false, kofT: 0, dakT: 0 };
   }
 
   // ---------- 저장 ----------
@@ -95,7 +97,8 @@
     if (!S || !p || S.mode === 'title') return;
     const d = { v: 3, p: { x: p.x, z: p.z, hp: p.hp, maxHp: p.maxHp, mp: p.mp, maxMp: p.maxMp, lv: p.lv, exp: p.exp, gold: p.gold, atk: p.atk },
       pieces: S.pieces, bossesDown: S.bossesDown, items: S.items, hasPet: S.hasPet, skills: S.skills, seen: S.seen, clock: S.clock,
-      stats: S.stats, won: S.won, soulDay: S.soulDay, noinLoss: S.noinLoss, skibiya: S.skibiya };
+      stats: S.stats, won: S.won, soulDay: S.soulDay, noinLoss: S.noinLoss, skibiya: S.skibiya,
+      chests: S.chests, stickBroke: S.stickBroke, tennisOk: S.tennisOk, hukGift: S.hukGift };
     try { localStorage.setItem(SAVE, JSON.stringify(d)); } catch (_) { }
   }
   function loadSave() {
@@ -308,7 +311,9 @@
     // 밈 소품 (분수 · 노래방 · 오락기 ...)
     for (const t of World3D.talkSpots || []) {
       if (!PROP_TALK[t.id]) continue;
-      S.npcs.push({ id: t.id, key: null, name: t.name, x: t.x, z: t.z, y: hAt(t.x, t.z), rr: t.rr || 1, talk: PROP_TALK[t.id], invisible: true, prop: true, h: t.h || 2.4 });
+      if (t.chest) t.chest.want = t.chest.open = S.chests.includes(t.n) ? 1 : 0;
+      if (t.chris) t.chris.want = 0.55;
+      S.npcs.push({ id: t.id, key: null, name: t.name, x: t.x, z: t.z, y: hAt(t.x, t.z), rr: t.rr || 1, talk: PROP_TALK[t.id], invisible: true, prop: true, h: t.h || 2.4, ref: t });
     }
     if (standeeObj) standeeObj.visible = !!S.won;
     if (S.won) addStandee();
@@ -348,6 +353,7 @@
   const PROP_TALK = {
     fountain: () => talkFountain(), karaoke: () => talkKaraoke(), noin: () => talkNoin(), shrine: () => talkShrine(),
     pear: () => talkPear(), news: () => talkNews(), salon: () => talkSalon(), skibiya: () => talkSkibiya(),
+    booth: n => talkBooth(n), huk: () => talkHuk(), tennis: () => talkTennis(), temp: () => talkTemp(), chest: n => talkChest(n),
   };
   function pay(n, label) {
     if (p.gold < n) { UI.toast('돈이 부족해!'); UI.burst(['돈 없음 ㅋㅋ', '파산 ㅋㅋ'], 2); return false; }
@@ -488,9 +494,150 @@
     await UI.dialog(lines);
     if (grant) { addGold(20000, '정착 지원금'); UI.burst(['스키비야!', '스키비야 공화국 만세', 'ㄷㄷ'], 4); save(); }
   }
+  // 방음부스: 스틱틱님 · 의자자님 · 크리스스님 · 곰팡팡님 · 지하실 · 누수
+  async function talkBooth(n) {
+    const ak = pu('arcade');
+    const c = await UI.dialog([
+      { name: '방음부스', text: '케저씨의 방음부스. 천장에선 물이 똑똑 새고(누수), 책상엔 곰팡팡님이 피어 있다. 방음은... 잘 모르겠다.' },
+      { name: '방음부스', text: S.stickBroke ? '구석에 부러진 前 스틱틱님이 누워 있다... 뭘 할까?' : '스틱틱님, 의자자님, 구부러진 크리스스님이 보인다. 뭘 할까?',
+        choices: [S.stickBroke ? '새 스틱틱님 들이기 (5,000원)' : '스틱틱님으로 킹오브 연습', '의자자님에게 대리방송을 맡긴다', '크리스스님을 펴 준다', '지하실 문을 연다'] }]);
+    if (c == null) return;
+    UI.burst('booth', 2);
+    if (c === 0) {
+      if (S.stickBroke) {
+        if (!pay(5000, '스틱틱님')) return;
+        S.stickBroke = false;
+        UI.cutin(ak, '現 스틱틱님 입주!', '前 스틱틱님은 벽에 걸어 두었다', '#4dabf7', 1700);
+        UI.burst(['現 스틱틱님 ㅊㅊ', '前 스틱틱님 ㅠㅠ', '스틱틱님 근본'], 3);
+        save(); return;
+      }
+      UI.sfx('hit');
+      await UI.dialog([say(ak, '투랴 투랴 아~ 소랴! 진시구다!', '케저씨 (연습 중)'), say(ak, '(동인천 룰: 같은 콤보는 3번까지)', '킹오브 협회 기술표')]);
+      if (rnd() < 0.3) {
+        S.stickBroke = true;
+        UI.cutin(ak, '스틱틱님이 前 스틱틱님이 되었다', '너무 세게 눌렀다... 얼마나 쓸쓸해요', '#868e96', 2000);
+        UI.burst(['前 스틱틱님 ㅠㅠ', '스틱틱님 사망', 'ㅋㅋㅋㅋㅋ', '얼마나 쓸쓸해요'], 4);
+        UI.kane('내가 알아서 한다구우우우우웃!', 1500);
+      } else {
+        p.kofT = 60;
+        UI.cutin(ak, '킹오브 감 잡음!', '60초 동안 치명타 확률 업 · 콤보에 기술명', '#f59f00', 1800);
+        UI.burst(['진시구다', '센세', '케적수 급의 실력', '동인천 역가드'], 4);
+      }
+      save();
+    } else if (c === 1) {
+      $('#fade').classList.add('on');
+      await sleep(600);
+      S.clock += DAY * 0.04;
+      p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.35); p.mp = Math.min(p.maxMp, p.mp + p.maxMp * 0.35);
+      S.viewers += 1500 + Math.floor(rnd() * 2000);
+      await sleep(400);
+      $('#fade').classList.remove('on');
+      UI.cutin('player', '의자자님 대리방송 37분', '시청자가 더 늘었다 · HP·MP 회복', '#adb5bd', 1900);
+      UI.burst(['의자자님 방송 근본', '케저씨보다 재밌음', '37분 ㄷㄷ', '의자자님 ㅊㅊ', '올해 안 해'], 5, 2000);
+      UI.kane('방송의 기준이 무너졌다...', 2000);
+    } else if (c === 2) {
+      const ch = n && n.ref && n.ref.chris;
+      if (ch) { ch.want = 0; setTimeout(() => { ch.want = 0.55; }, 2600); }
+      await UI.dialog([{ name: '크리스스님', text: '(허리를 쭉 펴 줬다... 판지가 삐걱거린다)' }]);
+      UI.burst(['크리스스님ㅠㅠ', '크리스스님ㅠㅠ', '다시 꺾인다 ㅋㅋ', '판지 ㅠㅠ'], 4);
+      if (S.time - (S.chrisT || -99) > 60) { S.chrisT = S.time; p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.2); pf('크리스스님의 가호 (HP 회복)', '#ffa8a8', 15); }
+    } else {
+      const r = rnd();
+      if (r < 0.4) {
+        await UI.dialog([{ name: '지하실', text: '바닥이 축축하다... 누수 웅덩이에서 젖은 만원짜리를 주웠다!' }]);
+        addGold(10000, '지하실'); UI.burst(['누수 ㅋㅋㅋ', '어~ 오태식이~', '젖은 돈도 돈'], 3);
+      } else if (r < 0.75) {
+        await UI.dialog([{ name: '지하실', text: '곰팡팡님이 지하실 가득 번식해 있다...' }, say('player', '징그러!', '케저씨')]);
+        UI.burst(['징그러!', '곰팡팡님 ㄷㄷ', 'ㅋㅋㅋㅋ'], 4);
+      } else {
+        await UI.dialog([{ name: '지하실', text: '(출입 금지) 라고 써 있다. 문이 안 열린다.' }, say('player', '금지 금지~', '케저씨')]);
+      }
+    }
+  }
+  async function talkHuk() {
+    const n = UI.hukCount || 0;
+    const c = await UI.dialog([{ key: 'hantangdoll', name: '「헉」 기념비', text: `2024·2025 올해의 채팅 1위 「헉」. 오늘 채팅창에서 「헉」이 ${n}번 나왔다.`,
+      choices: ['같이 「헉」 한다', '뭐가 헉이냐구!', '그냥 간다'] }]);
+    if (c === 0) {
+      UI.burst('huk', 14, 1500);
+      pf('헉', '#ffd43b', 22, 1.4);
+      UI.kane('뭐가 헉이냐구!', 1700);
+    } else if (c === 1) {
+      UI.kane('뭐가 헉이냐구!', 200);
+      UI.burst(['헉', '모과헉', '헉', '헉헉', '헉'], 6, 1400);
+    } else return;
+    see('hantangdoll');
+    if (!S.hukGift && n >= 100) {
+      S.hukGift = true;
+      setTimeout(() => { addGold(20000, '헉 100번 달성'); UI.cutin('hantangdoll', '헉 100회 달성!', '올해의 채팅 기념 상금 20,000원', '#ffd43b', 1900); }, 1200);
+      save();
+    } else if (!S.hukGift) setTimeout(() => UI.toast(`채팅 「헉」 ${n}/100 · 100번 모이면 기념 상금`, 2400), 900);
+  }
+  async function talkTennis() {
+    const c = await UI.dialog([{ name: '거대 테니스공', text: '표지판: "이 공은 연두색입니다 (노란색 아님)". 그래서 이 공은 무슨 색일까?', choices: ['노란색', '연두색'] }]);
+    if (c == null) return;
+    if (c === 0) {
+      UI.burst(['노란색인데?', '난고?', 'ㅋㅋㅋㅋ', '노란색 맞잖아'], 4);
+      await UI.dialog([say('player', '연두색이라구우우우우웃!', '케저씨'), say('player', '눈 있어 없어?!', '케저씨')]);
+      S.shake = Math.max(S.shake, 6);
+    } else {
+      UI.kane('그래요~', 300);
+      UI.burst(['연두색 맞음 ㅇㅇ', '형광 연두', '그래요~'], 3);
+      if (!S.tennisOk) { S.tennisOk = true; addGold(5000, '연두색 인정'); save(); }
+      else pf('연두색 인정', '#c0eb75', 15);
+    }
+  }
+  async function talkTemp() {
+    const c = await UI.dialog([{ name: '수온 측정판', text: '오늘의 수온: 적당함. 그 아래에 누가 적어 놨다. "수온은 적당한가?"', choices: ['수온은 적당한가?', '발만 담가 본다', '그냥 간다'] }]);
+    if (c == null || c > 1) return;
+    UI.burst('temp', 4);
+    if (S.tempCd > 0) { pf('수온: 아까랑 똑같이 적당함', '#a5d8ff', 14); return; }
+    S.tempCd = 60;
+    p.hp = Math.min(p.maxHp, p.hp + p.maxHp * (c === 0 ? 0.3 : 0.2));
+    pf(c === 0 ? '수온은 적당했다 (HP 회복)' : '발이 시원하다 (HP 회복)', '#74c0fc', 15);
+    if (c === 0) UI.kane('수온은 적당한가~', 600);
+  }
+  async function talkChest(n) {
+    const t = n.ref, id = t ? t.n : -1;
+    if (S.chests.includes(id)) {
+      await UI.dialog([{ name: '보물 상자', text: '이미 열린 상자다. 텅 비었다... 갔어...' }]);
+      return;
+    }
+    S.chests.push(id);
+    if (t && t.chest) t.chest.want = 1;
+    UI.sfx('piece');
+    UI.kane('어~ 오태식이~', 400);
+    UI.burst('chest', 4);
+    const g = 5000 + Math.floor(rnd() * 4) * 5000;
+    spray(n.x, n.y + 1, n.z, g, 6);
+    const it = pick(['chicken', 'soul', 'calm', 'chicken']);
+    S.items[it] = (S.items[it] || 0) + 1;
+    const nm = { chicken: '코코닭 치킨', soul: '쏘울 드링크', calm: '진정제' }[it];
+    floater(n.x, n.y + 2.2, n.z, `${won(g)} + ${nm}`, '#ffd43b', 18, 1.8);
+    const left = (World3D.talkSpots || []).filter(s => s.id === 'chest').length - S.chests.length;
+    setTimeout(() => UI.toast(left > 0 ? `보물 상자 ${S.chests.length}개 열었다 · 남은 상자 ${left}개` : '보물 상자를 전부 열었다! 오태식이~', 2400), 900);
+    if (left === 0) addGold(30000, '상자 전부 열기');
+    save();
+  }
+  function setTitle(t) {
+    if (S.title === t) return;
+    S.title = t;
+    const el = document.querySelector('.chat-head b');
+    if (el) el.textContent = t || '케인 · 뭉탱이 월드';
+  }
+
   // 소품 · NPC 틱: 마하9 측정기, NPC 혼잣말, 뭉신의 가호
   function propTick(dt) {
     if (S.blessT > 0) { S.blessT -= dt; if (S.blessT <= 0) UI.toast('뭉신의 가호가 끝났다'); }
+    if (p.kofT > 0) { p.kofT -= dt; if (p.kofT <= 0) UI.toast('킹오브 감이 떨어졌다'); }
+    if (p.dakT > 0) { p.dakT -= dt; if (p.dakT <= 0) UI.toast('닭도리탕 힘이 끝났다'); }
+    S.tempCd -= dt; S.ugCd -= dt; S.ruleCd -= dt; S.whiffCd -= dt; S.wadeCd -= dt;
+    // 바다에 발 담그면: 수온은 적당한가
+    if (S.wadeCd <= 0 && S.region === 'beach' && hAt(p.x, p.z) < -0.25) { S.wadeCd = 150; UI.chat(UI.randNick(), '수온은 적당한가'); UI.burst('temp', 2, 2000); }
+    // 가만히 있으면: 37분
+    if (p.moving || p.dashT > 0 || p.swing >= 0 || !p.grounded) S.idleT = 0;
+    else { S.idleT += dt; if (S.idleT > 37 && S.idleT - dt <= 37) { UI.burst(['37분 ㄷㄷ', '자리 비움?', '또 37분이냐', '케저씨 어디감', '의자자님 방송 중'], 4, 2500); setTitle('[케인] 쉼'); } }
+    if (S.idleT === 0 && S.title === '[케인] 쉼') setTitle(S.boss ? '[케인] 할일함' : '');
     S.machCd -= dt;
     const mc = World3D.talkSpots && World3D.talkSpots.find(t => t.id === 'mach');
     if (mc && S.machCd <= 0 && Math.hypot(p.x - mc.x, p.z - mc.z) < 6) {
@@ -553,6 +700,7 @@
       { key: 'sleep', name: '여관 주인', text: '자고 가면 아침이 되고 체력이 다 찬다.', choices: ['잔다', '안 잔다'] }]);
     if (c !== 0) return;
     $('#fade').classList.add('on');
+    setTitle('[케인] 쉼');
     await sleep(700);
     S.clock = Math.ceil(S.clock / DAY) * DAY + DAY * 0.05;
     p.hp = p.maxHp; p.mp = p.maxMp;
@@ -562,6 +710,8 @@
     UI.react('sleep', '잤어....', 2600);
     UI.burst('sleep', 4);
     UI.kane('출근하니? 피곤하니? 잠 못잤니? 난 자고 싶으면 잔다!', 900);
+    setTimeout(() => { if (S.title === '[케인] 쉼') setTitle('[케인] 코피한잔'); }, 2500);
+    setTimeout(() => { if (S.title === '[케인] 코피한잔') setTitle(''); }, 40000);
     save();
   }
   async function talkSorry() {
@@ -683,6 +833,8 @@
   }
   function startMission(m, nick) {
     S.mission = m;
+    UI.toast('새로운 미션 도착!', 1600);
+    UI.burst('mission', 2);
     UI.chat(nick, `미션: ${m.label} ${m.need}마리 처치 (${m.time}초) · 성공 시 ${won(m.reward)}`, { cls: 'dona' });
     UI.kane('미션 받았습니다~ 갑니다~', 600);
   }
@@ -730,7 +882,7 @@
           info.innerHTML = '<b></b><small></small><span class="own"></span>';
           info.querySelector('b').textContent = it.name + ' · ' + won(it.price);
           info.querySelector('small').textContent = it.desc;
-          info.querySelector('.own').textContent = it.once ? (S.hasPet ? '보유 중' : '') : '보유: ' + (S.items[it.id] || 0);
+          info.querySelector('.own').textContent = it.once ? (S.hasPet ? '보유 중' : '') : it.eat ? '그 자리에서 먹음' : '보유: ' + (S.items[it.id] || 0);
           row.appendChild(info);
           const b = document.createElement('button'); b.className = 'btn';
           b.textContent = it.once && S.hasPet ? '구매 완료' : '사기';
@@ -757,6 +909,13 @@
       UI.cutin('hantangdoll', '한탕이 인형 획득!', '55,900원 · 이제 돈을 주워준다', '#2b8a3e', 2000);
       UI.burst('hantang', 10, 1600);
       UI.kane('뭐가 헉이야!', 1500);
+    } else if (it.eat) {
+      UI.closeModal();
+      p.hp = p.maxHp; p.mp = p.maxMp; p.dakT = 30;
+      pf('닭도리탕! (닭볶음탕 아님) · 30초 공격력 업', '#ff8787', 17, 1.6);
+      Actors.burst(p.x, p.y + 1.2, p.z, '#ff8787', 12, 3, 0.14);
+      UI.burst(['쩝쩝맨', '닭도리탕 근본', '닭볶음탕 아님 ㅋㅋ', '먹방 ㄷㄷ'], 3);
+      UI.kane('닭도리탕이라구! 닭볶음탕 아니야!', 1200);
     } else {
       S.items[it.id] = (S.items[it.id] || 0) + 1;
       if (it.id === 'chicken') see(iconKey(it.icon));
@@ -1079,6 +1238,7 @@
     let r = rnd() * tot, type = tbl[0][0];
     for (const [k, w] of tbl) { r -= w; if (r <= 0) { type = k; break; } }
     const n = DATA.monsters[type].pack || 1;
+    if (n > 1 && S.ugCd <= 0 && rnd() < 0.5) { S.ugCd = 120; UI.kane(`${DATA.monsters[type].name}${josa(DATA.monsters[type].name, '이', '가')} 우글우글!`, 400); }
     for (let i = 0; i < n; i++) {
       const x = pt[0] + (i ? (rnd() - 0.5) * 3.2 : 0), z = pt[1] + (i ? (rnd() - 0.5) * 3.2 : 0);
       if (!World3D.blocked(x, z, 0.55) && World3D.regionAt(x, z).id !== 'town') addMon(makeMon(type, x, z, rid));
@@ -1235,6 +1395,8 @@
     S.boss = m;
     see(b.face);
     UI.cutin(b.face, b.name, b.intro, '#ff3b3b', 2000);
+    UI.kane(`자! ${b.name}${josa(b.name, '을', '를')}! 할 거예요`, 1300);
+    setTitle('[케인] 할일함');
     UI.sfx('boss');
     UI.burst('boss', 10, 1600);
     S.viewers += 3000 + Math.floor(rnd() * 3000);
@@ -1246,7 +1408,9 @@
     }
     return m;
   }
+  const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c < 11172 && c % 28 ? a : b; };
   function endBossUI() {
+    if (S.title === '[케인] 할일함') setTitle('');
     S.boss = null;
     $('#bossbar').classList.add('hidden');
   }
@@ -1534,6 +1698,7 @@
     dropTeles(); dropHazards();
     if (b.ltele) { Actors.remove(b.ltele.g); b.ltele = null; }
     UI.burst('bossdown', 8, 1500);
+    UI.kane(pick(['고생이 이만저만이 아니야', '봤냐맨이야!', '뽕~!']), 2400);
     S.shake = 14;
     const g = hAt(b.x, b.z);
     Actors.burst(b.x, g + 2, b.z, '#ffe066', 60, 12, 0.35);
@@ -1577,6 +1742,8 @@
     addStandee();
     UI.burst(['ㅊㅊㅊㅊㅊ', '엔딩 ㄷㄷ', '근본', 'ㅁㅌㅇ', '봤냐맨이야', '헉', '오늘 방송 근본'], 14, 2500);
     UI.kane(`오늘 방송 끝! ${won(S.stats.dona)} 했네~ 끝.`, 1500);
+    UI.kane('오늘 장사 끝! 300명 빼고 다 나가!', 4200);
+    setTimeout(() => UI.burst(['♪ 작별의 노래 ♪', '청소기 색소폰 ㄷㄷ', '작별의 노래 ㅠㅠ', '300명 남음'], 6, 2000), 5000);
     UI.modal((box, close) => {
       box.innerHTML = '';
       box.appendChild(ZZAL.imgEl('ending', 'end-img'));
@@ -1587,7 +1754,8 @@
         <ul><li>레벨 ${p.lv} · 잡은 몬스터 ${S.stats.kills}마리 · 쓰러진 횟수 ${S.stats.deaths}번</li>
         <li>받은 도네 ${won(S.stats.dona)} · 코 ${S.stats.ko}개 (-${won(S.stats.ko * 3000)})</li>
         <li>모은 짤 ${Object.keys(S.seen).length}개 · 플레이 ${mins}분</li></ul>
-        <p class="kane-line">케인: 오늘 방송 끝! ${won(S.stats.dona)} 했네~ 끝.</p>`;
+        <p class="kane-line">케인: 오늘 방송 끝! ${won(S.stats.dona)} 했네~ 끝.</p>
+        <p>♪ 작별의 노래 (청소기 색소폰 ver.) ♪ · 오늘 장사 끝! 300명 빼고 다 나가!</p>`;
       box.appendChild(t);
       const b = document.createElement('button'); b.className = 'btn big'; b.textContent = '계속 돌아다니기';
       b.onclick = close;
@@ -1653,16 +1821,21 @@
     if (sorry && Math.hypot(sorry.x - p.x, sorry.z - p.z) < range + 0.5) hitSorry(sorry);
     Actors.swing(p.x, p.y + 0.95 * p.scale, p.z, Math.atan2(dir.z, dir.x), range);
     if (any) S.hitstop = Math.max(S.hitstop, 0.045);
+    else if (S.whiffCd <= 0 && S.mons.some(m => Math.hypot(m.x - p.x, m.z - p.z) < range + m.rad + 2.5)) {
+      // 바로 옆에 적이 있는데 헛스윙
+      S.whiffCd = 14;
+      pf('얼마나 쓸쓸해요', '#adb5bd', 14, 1);
+    }
     UI.sfx(any ? 'hit' : 'dash');
   }
   function damageMon(m, base, kx, kz, noCrit) {
-    let dmg = base * (p.bigT > 0 ? 2 : 1) * (0.85 + rnd() * 0.3);
-    const crit = !noCrit && rnd() < 0.15;
+    let dmg = base * (p.bigT > 0 ? 2 : 1) * (p.dakT > 0 ? 1.3 : 1) * (0.85 + rnd() * 0.3);
+    const crit = !noCrit && rnd() < (p.kofT > 0 ? 0.27 : 0.15);
     const hy = headOf(m);
     if (crit) {
       dmg *= 2;
       p.critT = 0.8;
-      floater(m.x, hy + 0.6, m.z, '오옹 나이스', '#ffe066', 17, 0.9);
+      floater(m.x, hy + 0.6, m.z, rnd() < 0.3 ? '왕 진시구다~' : '오옹 나이스', '#ffe066', 17, 0.9);
       if (rnd() < 0.35) UI.burst('crit', 1);
       UI.sfx('crit');
     }
@@ -1675,10 +1848,16 @@
     if (!noCrit) {
       p.combo++; p.comboT = 1.6;
       if (p.combo % 8 === 0) { pf('봤냐맨이야', '#74c0fc', 18); UI.burst('combo', 2); }
+      else if (p.combo === 3 || (p.kofT > 0 && p.combo > 1 && p.combo < 8)) {
+        // 킹오브 기술명 (케인식 발음)
+        floater(m.x, hy + 1.0, m.z, KOF[(p.combo + (S.stats.kills % 3)) % KOF.length], '#ff922b', 16, 0.9);
+      }
+      if (p.combo === 4 && S.ruleCd <= 0) { S.ruleCd = 50; UI.burst(['동인천 룰 위반 ㅋㅋ', '콤보 3번까지라며', '동인천 룰 지켜'], 1); }
     }
     if (m.boss && rnd() < 0.12) floater(m.x, hy + 1.2, m.z, pick(DATA.hitLines), '#ffa8a8', 15);
     if (m.hp <= 0) kill(m);
   }
+  const KOF = ['진시구다', '송냥탄', '쇼당', '투랴 투랴 아~ 소랴', '홀라홀라', '아스메기리', '옷싸'];
   function kill(m) {
     const i = S.mons.indexOf(m);
     if (i < 0) return;
@@ -1741,7 +1920,7 @@
         any = true;
       }
     }
-    if (any) S.hitstop = Math.max(S.hitstop, 0.07);
+    if (any) { S.hitstop = Math.max(S.hitstop, 0.07); if (rnd() < 0.35) pf(pick(['아스메기리!', '옷싸!']), '#ff922b', 17, 0.9); }
   }
   function hurtPlayer(dmg, src) {
     if (p.inv > 0 || p.dashT > 0 || S.mode !== 'play') return false;
@@ -1764,6 +1943,7 @@
     const lost = p.gold > 0 ? Math.floor(p.gold * 0.1) : 0;
     p.gold -= lost;
     UI.burst('death', 8, 1500);
+    UI.kane('자~ 사망하는 현상이 발생했어요~', 1100);
     if (S.boss) {
       const b = S.boss;
       dropMons(m => m === b || m.minion);
@@ -1778,8 +1958,9 @@
       box.innerHTML = '';
       box.appendChild(ZZAL.imgEl('sorry', 'end-img'));
       const t = document.createElement('div'); t.className = 'end-text';
-      t.innerHTML = '<h2>죄송합니다...</h2><p></p>';
-      t.querySelector('p').textContent = lost ? `쓰러졌다. ${won(lost)}을 잃었다.` : '쓰러졌다. (잃을 돈도 없다...)';
+      t.innerHTML = '<h2>죄송합니다...</h2><p class="sub"></p><p class="lost"></p>';
+      t.querySelector('.sub').textContent = pick(['불쌍맨이 된 나', '구석이 좋은 나', '인생 뭉탱 됐다', '갔어...']);
+      t.querySelector('.lost').textContent = lost ? `쓰러졌다. ${won(lost)}을 잃었다.` : '쓰러졌다. (잃을 돈도 없다...)';
       box.appendChild(t);
       const b = document.createElement('button'); b.className = 'btn big'; b.textContent = '마을에서 다시 시작';
       b.onclick = () => { UI.closeModal(); };
@@ -1828,6 +2009,7 @@
       see('omega');
       UI.cutin('omega', '오메가 케인!', '눈에서 레이저', '#2f9e44', 1200);
       UI.burst('omega', 3); UI.sfx('laser');
+      pf('지이이잉~', '#69db7c', 18, 1.1);
       S.shake = 8;
     }
   }
@@ -1953,6 +2135,24 @@
     }
     S.kaneT -= dt;
     if (S.kaneT <= 0) { S.kaneT = 40 + rnd() * 45; if (S.mode === 'play' && !S.boss) UI.kane(pick(DATA.kaneIdle)); }
+    if (S.mode === 'play') {
+      // 구독 알림 · 훈수
+      S.subT -= dt;
+      if (S.subT <= 0) {
+        S.subT = 80 + rnd() * 70;
+        const nk = UI.randNick();
+        UI.sys(`${nk}님이 구독했습니다!`);
+        UI.kane(`${nk}님 구독 감사합니다. 구독 뽕뽕.`, 900);
+        UI.burst('subs', 1, 2200);
+        S.viewers += 30;
+      }
+      S.seatT -= dt;
+      if (S.seatT <= 0 && !S.boss) {
+        S.seatT = 90 + rnd() * 70;
+        UI.chat(UI.randNick(), pick(DATA.chatEvent.backseat));
+        UI.kane(pick(DATA.kaneBackseat), 1100);
+      }
+    }
     S.viewT -= dt;
     if (S.viewT <= 0) { S.viewT = 2; S.viewers = Math.max(3000, Math.round(S.viewers + (rnd() - 0.48) * 600 - (S.viewers - 13000) * 0.05)); $('#viewers').textContent = S.viewers.toLocaleString('ko-KR'); }
     if (S.mode !== 'play' || blocking()) return;
@@ -2558,11 +2758,13 @@
       S.hasPet = !!sv.hasPet; S.skills = Object.assign(S.skills, sv.skills || {}); S.seen = sv.seen || {};
       S.clock = sv.clock || S.clock; S.stats = Object.assign(S.stats, sv.stats || {}); S.won = !!sv.won; S.soulDay = sv.soulDay != null ? sv.soulDay : -1;
       S.noinLoss = sv.noinLoss || 0; S.skibiya = !!sv.skibiya;
+      S.chests = Array.isArray(sv.chests) ? sv.chests : []; S.stickBroke = !!sv.stickBroke; S.tennisOk = !!sv.tennisOk; S.hukGift = !!sv.hukGift;
     } else {
       try { localStorage.removeItem(SAVE); } catch (_) { }
     }
     if (S.hasPet) makePet();
     setupNPCs();
+    S.title = null; setTitle('');
     S.mode = 'play';
     CAM.yaw = 0; CAM.pitch = 0.34; CAM.tDist = 9.5; CAM.dist = 9.5; CAM.init = false; CAM.talk = null; CAM.occ = 99;
     camGround.y = p.y;
