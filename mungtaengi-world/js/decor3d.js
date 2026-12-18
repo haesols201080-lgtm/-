@@ -764,6 +764,332 @@ const Decor3D = (() => {
     if (n) K.scene.add(b.mesh());
   }
 
+  // =====================================================================
+  //  말 걸 수 있는 밈 소품 (K.talkSpots 에 자리를 알려 주면 game.js 가 E키 대화로 씀)
+  // =====================================================================
+  function talkAt(id, name, x, z, rr, h) { K.talkSpots.push({ id, name, x, z, rr, h }); }
+  const local = (x, z, ry, lx, lz) => [x + Math.cos(ry) * lx + Math.sin(ry) * lz, z - Math.sin(ry) * lx + Math.cos(ry) * lz];
+  function glowAt(g, px, py, pz, s, wx, wz) {
+    const sp = new THREE.Sprite(K.glowMat); sp.scale.set(s, s, 1); sp.position.set(px, py, pz); g.add(sp);
+    K.lamps.push({ x: wx, z: wz, glow: sp });
+  }
+  function basicPlane(tex, w, h) { return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })); }
+
+  // ---------- 은평구: 왕코노래방 (케경호 무대) ----------
+  function karaoke(x, z, ry) {
+    const g = new THREE.Group();
+    const b = B();
+    b.add(G.box, '#241a3d', 0, 0.12, 0, 0, 0, 0, 5.4, 0.24, 4.4)
+      .add(G.box, '#3d2a6b', 0, 1.95, -2.1, 0, 0, 0, 5.4, 3.7, 0.22)
+      .add(G.box, '#3d2a6b', -2.6, 1.95, 0, 0, 0, 0, 0.22, 3.7, 4.4).add(G.box, '#3d2a6b', 2.6, 1.95, 0, 0, 0, 0, 0.22, 3.7, 4.4)
+      .add(G.box, '#1e1533', 0, 3.92, 0, 0, 0, 0, 5.8, 0.26, 4.8).add(G.box, '#120c22', 0, 4.12, 0, 0, 0, 0, 5.4, 0.16, 4.4);
+    // 체크 바닥 타일
+    for (let i = -2; i <= 2; i++) for (let j = -2; j <= 1; j++) if ((i + j) & 1) b.add(G.box, '#3a2d5c', i * 1.0, 0.25, j * 1.0 + 0.3, 0, 0, 0, 0.98, 0.02, 0.98);
+    // 소파 (양옆)
+    for (const sx of [-1, 1]) {
+      b.add(G.box, '#c92a6b', sx * 2.05, 0.5, -0.3, 0, 0, 0, 0.85, 0.5, 2.8).add(G.box, '#a61e55', sx * 2.4, 1.0, -0.3, 0, 0, 0, 0.2, 0.8, 2.8)
+        .add(G.box, '#a61e55', sx * 2.05, 0.82, 1.15, 0, 0, 0, 0.85, 0.35, 0.2);
+    }
+    // 탁자 · 탬버린 · 노래책
+    b.add(G.box, '#2b2b33', 0, 0.55, -0.2, 0, 0, 0, 1.4, 0.06, 0.9).add(G.cyl6, '#2b2b33', 0, 0.28, -0.2, 0, 0, 0, 0.07, 0.5, 0.07)
+      .add(G.torus, '#ffd43b', 0.35, 0.62, -0.2, PI / 2, 0, 0, 0.2, 0.2, 0.8).add(G.box, '#e03131', -0.3, 0.6, -0.1, 0, 0.3, 0, 0.45, 0.06, 0.6);
+    // 스피커
+    for (const sx of [-1.95, 1.95]) b.add(G.box, '#15151a', sx, 1.0, -1.75, 0, 0, 0, 0.7, 1.6, 0.5).add(G.cyl12, '#3a3a44', sx, 0.75, -1.49, PI / 2, 0, 0, 0.24, 0.04, 0.24)
+      .add(G.cyl12, '#3a3a44', sx, 1.4, -1.49, PI / 2, 0, 0, 0.13, 0.04, 0.13);
+    // 마이크 스탠드
+    b.add(G.cyl12, '#2b2b33', 0, 0.28, 1.2, 0, 0, 0, 0.3, 0.04, 0.3).add(G.cyl6, '#9aa0a6', 0, 0.95, 1.2, 0, 0, 0, 0.03, 1.35, 0.03)
+      .add(G.cyl6, '#9aa0a6', 0, 1.65, 1.08, 0.7, 0, 0, 0.025, 0.3, 0.025).add(G.sph, '#3a3a44', 0, 1.78, 0.98, 0, 0, 0, 0.07, 0.09, 0.07);
+    // 화면 틀
+    b.add(G.box, '#0c0c10', 0, 2.35, -1.96, 0, 0, 0, 2.9, 1.95, 0.08);
+    g.add(b.mesh());
+    const scr = K.zzalPlane('pool:kegyeongho', 2.7, 1.55, { glow: 0.8 }); scr.position.set(0, 2.45, -1.9); g.add(scr);
+    // 가사 자막: 글자가 왼쪽부터 색이 바뀜
+    const lyr = (col) => canvasTex(512, 64, (c, w, h) => {
+      c.fillStyle = 'rgba(0,0,0,0)'; c.clearRect(0, 0, w, h);
+      c.font = `900 40px ${K.FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.lineWidth = 7; c.strokeStyle = '#000'; c.strokeText('♪ 니 니게~ 니 니게~ ♪', w / 2, h / 2); c.fillStyle = col; c.fillText('♪ 니 니게~ 니 니게~ ♪', w / 2, h / 2);
+    });
+    const ly0 = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.33), new THREE.MeshBasicMaterial({ map: lyr('#ffffff'), transparent: true, toneMapped: false }));
+    ly0.position.set(0, 1.62, -1.88); g.add(ly0);
+    const t1 = lyr('#4dd2ff');
+    const lgeo = new THREE.PlaneGeometry(2.6, 0.33); lgeo.translate(1.3, 0, 0);
+    const ly1 = new THREE.Mesh(lgeo, new THREE.MeshBasicMaterial({ map: t1, transparent: true, toneMapped: false })); ly1.position.set(-1.3, 1.62, -1.87); g.add(ly1);
+    // 미러볼 · 조명
+    const ball = new THREE.Mesh(G.sph16, new THREE.MeshStandardMaterial({ color: '#d0d4dc', metalness: 0.95, roughness: 0.2, flatShading: true }));
+    ball.scale.setScalar(0.32); ball.position.set(0, 3.35, 0); g.add(ball);
+    g.add(B({ ao: false }).add(G.cyl6, '#888', 0, 3.7, 0, 0, 0, 0, 0.02, 0.4, 0.02).mesh());
+    const spots = ['#ff4fa3', '#4dd2ff', '#ffd43b', '#8ce99a'].map((c, k) => {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: K.glowTexture(), color: c, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.55 }));
+      sp.scale.set(1.3, 1.3, 1); g.add(sp); return sp;
+    });
+    // 간판
+    const sign = label('왕코노래방', 3.6, { bg: 'rgba(20,8,30,.95)', fg: '#ff8fd1', size: 84, glow: 0.9, border: '#ff4fa3' });
+    sign.position.set(0, 4.55, 2.3); g.add(sign);
+    const sub = label('케경호 · 유스핀미 · 뭉탱이월드  한 곡 2,000원', 4.4, { bg: 'rgba(20,8,30,.9)', fg: '#ffe066', size: 44, glow: 0.5 });
+    sub.position.set(0, 3.55, 2.42); sub.scale.setScalar(0.8); g.add(sub);
+    const neon = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.1, 0.1), new THREE.MeshBasicMaterial({ color: '#ff4fa3' }));
+    neon.position.set(0, 3.76, 2.4); g.add(neon); K.neonMats.push(neon.material);
+    K.anims.push((dt, t) => {
+      ball.rotation.y = t * 1.2;
+      spots.forEach((sp, k) => { const a = t * 1.4 + k * PI / 2; sp.position.set(Math.cos(a) * 1.7, 0.4 + (k % 2) * 1.6, Math.sin(a) * 1.3 - 0.2); });
+      const u = (t * 0.35) % 1.2; ly1.scale.x = Math.max(0.001, Math.min(1, u)); t1.repeat.x = ly1.scale.x;
+    });
+    put(g, x, z, ry, 4.2);
+    const [bx, bz] = local(x, z, ry, 0, -2.1); wall(bx, bz, ry, 5.2, 0.35);
+    for (const sx of [-2.6, 2.6]) { const [wx, wz] = local(x, z, ry, sx, 0); wall(wx, wz, ry - PI / 2, 4.2, 0.35); }
+    talkAt('karaoke', '왕코노래방', x, z, 0.6, 4.3);
+  }
+
+  // ---------- 은평구: 노인전 오락기 ----------
+  function noinArcade(x, z, ry) {
+    const g = new THREE.Group();
+    const scrTex = canvasTex(256, 192, (c, w, h) => {
+      const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#26164a'); gr.addColorStop(0.65, '#5a2a3a'); gr.addColorStop(1, '#2a1a10');
+      c.fillStyle = gr; c.fillRect(0, 0, w, h);
+      c.fillStyle = '#3a2a1a'; c.fillRect(0, h * 0.78, w, h * 0.22);
+      c.fillStyle = '#ffd43b'; c.fillRect(12, 12, 100, 12); c.fillStyle = '#ff6b6b'; c.fillRect(144, 12, 100, 12);
+      c.fillStyle = '#300'; c.fillRect(12, 12, 86, 12);
+      c.font = `900 13px ${K.FONT}`; c.fillStyle = '#fff'; c.fillText('케저씨', 14, 40); c.textAlign = 'right'; c.fillText('노인', 242, 40);
+      c.fillStyle = '#ffe066'; c.beginPath(); c.arc(80, 130, 14, 0, 7); c.fill(); c.fillRect(70, 142, 20, 30);
+      c.fillStyle = '#ced4da'; c.beginPath(); c.arc(176, 124, 14, 0, 7); c.fill(); c.fillRect(166, 136, 20, 36); c.fillRect(120, 140, 50, 8);
+      c.textAlign = 'center'; c.font = `900 44px ${K.FONT}`; c.lineWidth = 6; c.strokeStyle = '#000'; c.strokeText('K.O.', w / 2, 92); c.fillStyle = '#ff3b3b'; c.fillText('K.O.', w / 2, 92);
+      c.font = `900 18px ${K.FONT}`; c.strokeText('노인 WINS · 9연패', w / 2, 178); c.fillStyle = '#fff'; c.fillText('노인 WINS · 9연패', w / 2, 178);
+    });
+    const marq = canvasTex(256, 64, (c, w, h) => {
+      const gr = c.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#c92a2a'); gr.addColorStop(1, '#f08c00');
+      c.fillStyle = gr; c.fillRect(0, 0, w, h);
+      c.font = `900 34px ${K.FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 6; c.strokeStyle = '#2b0a00'; c.strokeText('킹오브 노인전', w / 2, h / 2); c.fillStyle = '#fff3bf'; c.fillText('킹오브 노인전', w / 2, h / 2);
+    });
+    // 마주 보는 대전기 두 대 (한쪽은 노인 자리)
+    for (const side of [1, -1]) {
+      const cab = new THREE.Group();
+      const b = B().add(G.box, '#1d1f2a', 0, 0.95, 0, 0, 0, 0, 1.1, 1.9, 0.9).add(G.box, '#7048e8', -0.57, 0.95, 0, 0, 0, 0, 0.04, 1.92, 0.92)
+        .add(G.box, '#7048e8', 0.57, 0.95, 0, 0, 0, 0, 0.04, 1.92, 0.92).add(G.box, '#14151c', 0, 1.55, 0.42, -0.25, 0, 0, 0.98, 0.85, 0.12)
+        .add(G.box, '#2b2d3a', 0, 1.05, 0.62, 0.45, 0, 0, 1.1, 0.08, 0.5).add(G.box, '#ffd43b', 0, 0.55, 0.46, 0, 0, 0, 0.18, 0.12, 0.02)
+        .add(G.cyl6, '#9aa0a6', -0.28, 1.2, 0.62, 0, 0, 0, 0.02, 0.16, 0.02).add(G.sph, '#e03131', -0.28, 1.3, 0.62, 0, 0, 0, 0.06, 0.06, 0.06)
+        .add(G.box, '#0c0c10', 0, 2.05, 0.2, 0, 0, 0, 1.1, 0.4, 0.5);
+      ['#e03131', '#1971c2', '#2f9e44', '#f08c00', '#ae3ec9', '#ffd43b'].forEach((c, k) => b.add(G.cyl12, c, 0.02 + (k % 3) * 0.17, 1.15 + Math.floor(k / 3) * 0.06, 0.55 + Math.floor(k / 3) * 0.1, 0.45, 0, 0, 0.05, 0.03, 0.05));
+      // 의자
+      b.add(G.cyl12, '#c92a2a', 0, 0.62, 1.15, 0, 0, 0, 0.28, 0.1, 0.28).add(G.cyl6, '#9aa0a6', 0, 0.3, 1.15, 0, 0, 0, 0.04, 0.6, 0.04).add(G.cyl12, '#2b2b33', 0, 0.03, 1.15, 0, 0, 0, 0.25, 0.04, 0.25);
+      cab.add(b.mesh());
+      const s = basicPlane(scrTex, 0.86, 0.66); s.position.set(0, 1.56, 0.49); s.rotation.x = -0.25; cab.add(s);
+      const m = basicPlane(marq, 1.05, 0.28); m.position.set(0, 2.05, 0.455); cab.add(m);
+      const sg = new THREE.Sprite(new THREE.SpriteMaterial({ map: K.glowTexture(), color: '#8a7bff', blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.45 }));
+      sg.scale.set(1.8, 1.4, 1); sg.position.set(0, 1.6, 0.7); cab.add(sg);
+      cab.position.set(0, 0, side * 0.5); cab.rotation.y = side > 0 ? 0 : PI;
+      g.add(cab);
+    }
+    const nl = label('노인 자리 (KOF 고수)', 1.8, { bg: 'rgba(20,20,26,.92)', fg: '#ced4da', size: 44 }); nl.position.set(0, 2.55, -0.95); nl.rotation.y = PI; g.add(nl);
+    const tl = label('노인전 기념 오락기 · 한 판 1,000원', 2.8, { bg: 'rgba(110,20,20,.94)', fg: '#ffe8a3', size: 48, glow: 0.4 }); tl.position.set(0, 2.6, 0.95); g.add(tl);
+    put(g, x, z, ry, 2.4);
+    K.circle(x, z, 1.0);
+    talkAt('noin', '킹오브 오락기', x, z, 1.0, 3.2);
+  }
+
+  // ---------- 숲: 뭉탱교 성소 (분홍 우비 뭉신상) ----------
+  function shrine(x, z, ry) {
+    const g = new THREE.Group();
+    const b = B();
+    b.add(G.cyl8, '#a8a294', 0, 0.2, 0, 0, PI / 8, 0, 3.0, 0.4, 3.0).add(G.cyl8, '#bdb6a8', 0, 0.48, 0, 0, PI / 8, 0, 2.5, 0.18, 2.5)
+      .add(G.box, '#bdb6a8', 0, 0.12, 3.1, 0, 0, 0, 1.6, 0.22, 0.7);
+    for (let k = 0; k < 4; k++) { const a = k / 4 * PI * 2 + PI / 4; b.add(G.cyl8, '#f1f3f5', Math.cos(a) * 2.0, 2.1, Math.sin(a) * 2.0, 0, 0, 0, 0.14, 3.2, 0.14).add(G.cyl8, '#d6336c', Math.cos(a) * 2.0, 0.65, Math.sin(a) * 2.0, 0, 0, 0, 0.2, 0.3, 0.2); }
+    b.add(G.cone4, '#e64980', 0, 4.35, 0, 0, PI / 4, 0, 3.4, 1.6, 3.4).add(G.box, '#c2255c', 0, 3.65, 0, 0, 0, 0, 3.1, 0.2, 3.1).add(G.sph, '#ffd43b', 0, 5.25, 0, 0, 0, 0, 0.2, 0.2, 0.2);
+    // 뭉신상: 분홍 우비 + 후드
+    b.add(G.cyl8, '#bdb6a8', 0, 0.85, 0, 0, 0, 0, 0.6, 0.6, 0.6);
+    b.addM(K.blob(91, 0, 0.06, new THREE.ConeGeometry(0.72, 1.7, 12)), K.grad('#e8558f', '#ffa8c5', 1.1, 2.6), K.mat4(0, 1.98, 0, 0, 0, 0, 1, 1, 1));
+    b.add(G.sph16, '#f783ac', 0, 3.0, -0.06, 0, 0, 0, 0.5, 0.52, 0.5).add(G.box, '#f06595', 0, 2.25, 0.42, 0.3, 0, 0, 0.12, 0.5, 0.06);
+    for (const sx of [-1, 1]) b.add(G.cyl6, '#f783ac', sx * 0.55, 2.05, 0.15, 0.5, 0, sx * 0.5, 0.11, 0.65, 0.11);
+    // 헌금함 · 촛대
+    b.add(G.box, '#7a4a24', 0, 0.85, 1.55, 0, 0, 0, 0.9, 0.65, 0.55).add(G.box, '#c9a64a', 0, 1.19, 1.55, 0, 0, 0, 0.95, 0.04, 0.6).add(G.box, '#1a1a1a', 0, 1.215, 1.55, 0, 0, 0, 0.45, 0.02, 0.06);
+    for (const sx of [-1.15, 1.15]) b.add(G.cyl8, '#c9a64a', sx, 0.85, 1.3, 0, 0, 0, 0.08, 0.7, 0.08).add(G.cyl8, '#fff9db', sx, 1.35, 1.3, 0, 0, 0, 0.07, 0.3, 0.07);
+    g.add(b.mesh());
+    const face = K.statueDisc('mungtaengi', 0.36); face.position.set(0, 3.0, 0.47); g.add(face);
+    for (const sx of [-1.15, 1.15]) {
+      const fl = new THREE.Mesh(G.sph, K.lampMat); fl.scale.set(0.05, 0.09, 0.05); fl.position.set(sx, 1.58, 1.3); g.add(fl);
+      const [wx, wz] = local(x, z, ry, sx, 1.3); glowAt(g, sx, 1.6, 1.3, 0.9, wx, wz);
+    }
+    const t1 = label('뭉탱교 성소', 2.6, { bg: 'rgba(120,20,70,.94)', fg: '#ffe3ef', size: 70, glow: 0.5, border: '#ffd43b' }); t1.position.set(0, 3.95, 1.62); g.add(t1);
+    const t2 = label('모두 뭉탱신에게 뭉-멘', 2.2, { bg: 'rgba(255,240,246,.95)', fg: '#a61e4d', size: 48 }); t2.position.set(0, 1.0, 1.84); t2.scale.setScalar(0.6); g.add(t2);
+    const t3 = label('헌금함 · 그에게 돈과 제물을 바치노라', 2.4, { bg: 'rgba(60,30,10,.9)', fg: '#ffe8a3', size: 40 }); t3.position.set(0, 0.62, 3.47); t3.scale.setScalar(0.55); g.add(t3);
+    put(g, x, z, ry, 3.6);
+    K.circle(x, z, 2.2);
+    talkAt('shrine', '뭉탱교 성소', x, z, 2.2, 3.6);
+  }
+
+  // ---------- 설원: 겨울배 노점 ----------
+  function pearStand(x, z, ry) {
+    const g = new THREE.Group();
+    const b = B();
+    b.add(G.box, '#8a5a34', 0, 0.95, 0, 0, 0, 0, 2.6, 0.9, 1.3).add(G.box, '#6b4226', 0, 1.42, 0, 0, 0, 0, 2.7, 0.1, 1.4)
+      .add(G.box, '#a8794a', 0, 0.95, 0.66, 0, 0, 0, 2.62, 0.7, 0.02);
+    for (const sx of [-1, 1]) b.add(G.cyl20, '#3a2a1a', sx * 0.9, 0.42, 0.72, PI / 2, 0, 0, 0.42, 0.1, 0.42).add(G.cyl6, '#6b4226', sx * 1.2, 2.2, -0.55, 0, 0, 0, 0.05, 2.0, 0.05).add(G.cyl6, '#6b4226', sx * 1.2, 2.2, 0.6, 0, 0, 0, 0.05, 2.0, 0.05);
+    // 줄무늬 차양 + 눈
+    for (let k = 0; k < 6; k++) b.add(G.box, k % 2 ? '#fff' : '#2f9e44', -1.1 + k * 0.44, 3.15, 0.05, -0.18, 0, 0, 0.44, 0.06, 1.7);
+    b.add(G.box, '#f8fbff', 0, 3.27, -0.05, -0.18, 0, 0, 2.7, 0.08, 1.5);
+    // 겨울배 더미 (상자 3개)
+    const pear = (px, py, pz, s) => { b.add(G.sph, '#d8c36a', px, py, pz, 0, 0, 0, 0.17 * s, 0.17 * s, 0.17 * s).add(G.sph, '#d1bd5e', px, py + 0.15 * s, pz, 0, 0, 0, 0.11 * s, 0.13 * s, 0.11 * s).add(G.cyl5, '#5a3a1a', px, py + 0.29 * s, pz, 0.2, 0, 0, 0.015, 0.08, 0.015); };
+    const R = K.rng(13);
+    for (const cx of [-0.8, 0, 0.8]) {
+      b.add(G.box, '#c08a4a', cx, 1.6, 0.1, 0, 0, 0, 0.7, 0.28, 0.9);
+      for (let i = 0; i < 7; i++) pear(cx + (R() - 0.5) * 0.45, 1.86 + (i > 4 ? 0.16 : 0), 0.1 + (R() - 0.5) * 0.6, 0.95 + R() * 0.15);
+    }
+    g.add(b.mesh());
+    const t1 = label('얘! 겨울배가 맛있단다', 2.6, { bg: 'rgba(30,80,40,.94)', fg: '#fff9db', size: 60, glow: 0.4, border: '#d8c36a' }); t1.position.set(0, 2.65, 0.78); g.add(t1);
+    const t2 = label('겨울배 1,500원 · 가을게 품절', 2.2, { bg: 'rgba(255,250,235,.95)', fg: '#5c3b1e', size: 44 }); t2.position.set(0, 0.95, 0.69); t2.scale.setScalar(0.7); g.add(t2);
+    const lan = new THREE.Mesh(G.box, K.lampMat); lan.scale.set(0.18, 0.26, 0.18); lan.position.set(1.2, 2.75, 0.75); g.add(lan);
+    const [wx, wz] = local(x, z, ry, 1.2, 0.75); glowAt(g, 1.2, 2.75, 0.85, 1.8, wx, wz);
+    put(g, x, z, ry, 2.6);
+    wall(x, z, ry, 2.4, 0.6);
+    talkAt('pear', '겨울배 노점', x, z, 1.2, 3.4);
+  }
+
+  // ---------- 마을: 뭉탱일보 가판대 ----------
+  function newsStand(x, z, ry) {
+    const g = new THREE.Group();
+    const b = B();
+    b.add(G.box, '#2b6f4e', 0, 1.1, 0, 0, 0, 0, 2.2, 2.2, 1.4).add(G.box, '#1f5039', 0, 2.3, 0.2, 0.12, 0, 0, 2.6, 0.12, 2.0)
+      .add(G.box, '#ece7de', 0, 1.15, 0.71, 0, 0, 0, 1.4, 0.9, 0.02).add(G.box, '#a8794a', 0, 0.62, 0.95, 0, 0, 0, 2.0, 0.08, 0.5);
+    for (let k = 0; k < 5; k++) b.add(G.box, ['#f1f3f5', '#fff3bf', '#e7f5ff', '#f1f3f5', '#ffe3e3'][k], -0.8 + k * 0.4, 0.7, 0.95, -0.25, 0, 0, 0.34, 0.03, 0.42);
+    g.add(b.mesh());
+    const page = canvasTex(256, 320, (c, w, h) => {
+      c.fillStyle = '#f8f5ec'; c.fillRect(0, 0, w, h);
+      c.fillStyle = '#111'; c.font = `900 48px ${K.FONT}`; c.textAlign = 'center'; c.fillText('뭉탱일보', w / 2, 52);
+      c.fillRect(14, 64, w - 28, 4);
+      c.fillStyle = '#c92a2a'; c.font = `900 34px ${K.FONT}`; c.fillText('호외!!', w / 2, 108);
+      c.fillStyle = '#111'; c.font = `800 24px ${K.FONT}`;
+      ['무빙맨, 마하 9 돌파', '한탕이 "계약서 깠다구"', '왕코노래방 박자 실종', '노인전 9연패 재현?'].forEach((t, k) => c.fillText(t, w / 2, 150 + k * 40));
+      c.fillStyle = '#868e96'; for (let k = 0; k < 4; k++) c.fillRect(20, 300 - k * 8, w - 40, 3);
+    });
+    for (const [px, rz] of [[-0.48, 0.05], [0.48, -0.05]]) { const pg = basicPlane(page, 0.62, 0.78); pg.position.set(px, 1.25, 0.73); pg.rotation.z = rz; g.add(pg); }
+    const t = label('뭉탱일보 가판대', 2.2, { bg: 'rgba(20,50,35,.94)', fg: '#fff', size: 60, glow: 0.35 }); t.position.set(0, 2.75, 0.75); g.add(t);
+    put(g, x, z, ry, 2.2);
+    K.circle(x, z, 1.1);
+    talkAt('news', '뭉탱일보 가판대', x, z, 1.1, 3.2);
+  }
+
+  // ---------- 은평구: 케인 헤어살롱 ----------
+  function salon(x, z, ry) {
+    const g = new THREE.Group();
+    const b = B();
+    b.add(G.box, '#f1ece4', 0, 0.1, 0, 0, 0, 0, 3.6, 0.2, 2.8).add(G.box, '#e7f5ff', 0, 1.8, -1.3, 0, 0, 0, 3.6, 3.4, 0.2)
+      .add(G.box, '#d0ebff', -1.72, 1.8, 0, 0, 0, 0, 0.16, 3.4, 2.8).add(G.box, '#d0ebff', 1.72, 1.8, 0, 0, 0, 0, 0.16, 3.4, 2.8)
+      .add(G.box, '#4dabf7', 0, 3.6, 0.05, 0, 0, 0, 3.9, 0.22, 3.1);
+    for (let k = 0; k < 7; k++) b.add(G.box, k % 2 ? '#fff' : '#e03131', -1.65 + k * 0.55, 3.35, 1.7, -0.35, 0, 0, 0.55, 0.05, 0.9);
+    // 의자 · 거울 · 선반
+    b.add(G.cyl12, '#adb5bd', 0, 0.3, -0.3, 0, 0, 0, 0.35, 0.08, 0.35).add(G.cyl6, '#adb5bd', 0, 0.55, -0.3, 0, 0, 0, 0.07, 0.5, 0.07)
+      .add(G.box, '#c92a2a', 0, 0.85, -0.3, 0, 0, 0, 0.7, 0.18, 0.65).add(G.box, '#c92a2a', 0, 1.3, -0.6, 0, 0, 0, 0.7, 0.85, 0.14)
+      .add(G.box, '#ced4da', 0, 1.85, -1.18, 0, 0, 0, 1.6, 1.2, 0.04).add(G.box, '#868e96', 0, 1.1, -1.05, 0, 0, 0, 2.2, 0.08, 0.35);
+    ['#e64980', '#4dabf7', '#ffd43b', '#69db7c', '#845ef7'].forEach((c, k) => b.add(G.cyl8, c, -0.85 + k * 0.42, 1.27, -1.05, 0, 0, 0, 0.06, 0.25, 0.06));
+    g.add(b.mesh());
+    const mir = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.1), new THREE.MeshStandardMaterial({ color: '#dbeefc', metalness: 0.9, roughness: 0.08 }));
+    mir.position.set(0, 1.85, -1.15); g.add(mir);
+    // 돌아가는 이발소 기둥
+    const pt = canvasTex(64, 128, (c, w, h) => { c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); for (let k = -4; k < 8; k++) { c.fillStyle = k % 2 ? '#e03131' : '#1971c2'; c.beginPath(); c.moveTo(0, k * 24); c.lineTo(w, k * 24 + 32); c.lineTo(w, k * 24 + 44); c.lineTo(0, k * 24 + 12); c.fill(); } });
+    pt.wrapS = pt.wrapT = THREE.RepeatWrapping;
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 1.1, 14), new THREE.MeshStandardMaterial({ map: pt, roughness: 0.3, emissive: '#ffffff', emissiveMap: pt, emissiveIntensity: 0.25 }));
+    pole.position.set(1.95, 2.0, 1.25); g.add(pole);
+    g.add(B().add(G.sph, '#ced4da', 1.95, 2.6, 1.25, 0, 0, 0, 0.16, 0.16, 0.16).add(G.cyl12, '#ced4da', 1.95, 1.4, 1.25, 0, 0, 0, 0.16, 0.12, 0.16).add(G.box, '#9aa0a6', 1.84, 2.0, 1.25, 0, 0, 0, 0.08, 0.4, 0.08).mesh());
+    K.anims.push((dt, t) => { pt.offset.y = -t * 0.5; });
+    // 메뉴판 (케인인님 머리 변천사)
+    const menu = canvasTex(256, 340, (c, w, h) => {
+      c.fillStyle = '#1b1c22'; c.fillRect(0, 0, w, h); c.strokeStyle = '#ffd43b'; c.lineWidth = 6; c.strokeRect(6, 6, w - 12, h - 12);
+      c.fillStyle = '#ffd43b'; c.font = `900 30px ${K.FONT}`; c.textAlign = 'center'; c.fillText('오늘의 컷', w / 2, 46);
+      c.font = `700 19px ${K.FONT}`; c.fillStyle = '#fff';
+      ['케인인님 한판 해요 컷', '왕 불쌍맨 컷', '이걸 왜 해 ㅋㅋ 컷', '투블럭 컷', '위기의식과 경각심 컷'].forEach((t, k) => c.fillText(t, w / 2, 92 + k * 42));
+      c.fillStyle = '#ff8787'; c.font = `800 18px ${K.FONT}`; c.fillText('염색 (곰팡이 아님)', w / 2, 312);
+    });
+    const mb = new THREE.Group();
+    mb.add(B().add(G.box, '#5c3b1e', 0, 0.8, -0.05, -0.12, 0, 0, 0.95, 1.4, 0.06).add(G.box, '#5c3b1e', 0, 0.45, -0.4, 0.4, 0, 0, 0.06, 1.0, 0.06).mesh());
+    const mp = basicPlane(menu, 0.82, 1.1); mp.position.set(0, 0.85, -0.01); mp.rotation.x = -0.12; mb.add(mp);
+    mb.position.set(-1.25, 0, 2.0); mb.rotation.y = 0.25; g.add(mb);
+    const t = label('케인 헤어살롱', 2.8, { bg: 'rgba(15,40,80,.94)', fg: '#e7f5ff', size: 66, glow: 0.45, border: '#e03131' }); t.position.set(0, 3.95, 1.6); g.add(t);
+    put(g, x, z, ry, 3.0);
+    const [bx, bz] = local(x, z, ry, 0, -1.3); wall(bx, bz, ry, 3.4, 0.3);
+    for (const sx of [-1.72, 1.72]) { const [wx, wz] = local(x, z, ry, sx, 0); wall(wx, wz, ry - PI / 2, 2.6, 0.3); }
+    talkAt('salon', '케인 헤어살롱', x, z, 0.6, 4.2);
+  }
+
+  // ---------- 사막: 스키비야 공화국 대사관 ----------
+  function skibiya(x, z, ry) {
+    const g = new THREE.Group();
+    const b = B();
+    const sand = K.grad('#c9a36b', '#e8cf9c', 0, 3.4, 0.04);
+    b.add(G.box, '#b8925a', 0, 0.2, 0, 0, 0, 0, 5.2, 0.4, 3.6).add(G.box, sand, 0, 1.8, -0.3, 0, 0, 0, 4.4, 3.0, 2.6)
+      .add(G.box, '#a87a3e', 0, 3.4, -0.3, 0, 0, 0, 4.7, 0.25, 2.9).add(G.hemi, '#3bc9db', 0, 3.5, -0.3, 0, 0, 0, 1.3, 1.2, 1.3)
+      .add(G.sph, '#ffd43b', 0, 4.8, -0.3, 0, 0, 0, 0.15, 0.15, 0.15)
+      .add(G.box, '#5c3b1e', 0, 1.2, 1.02, 0, 0, 0, 1.1, 2.0, 0.08).add(G.cyl20, '#5c3b1e', 0, 2.2, 1.02, PI / 2, 0, 0, 0.55, 0.08, 0.55)
+      .add(G.box, '#a87a3e', 0, 1.1, 1.6, 0, 0, 0, 2.6, 1.0, 0.5).add(G.box, '#e8cf9c', 0, 1.62, 1.6, 0, 0, 0, 2.7, 0.06, 0.6);
+    for (const sx of [-2.4, 2.4]) b.add(G.cyl8, '#d0d4da', sx, 2.6, 1.3, 0, 0, 0, 0.05, 5.2, 0.05).add(G.sph, '#ffd43b', sx, 5.25, 1.3, 0, 0, 0, 0.1, 0.1, 0.1);
+    g.add(b.mesh());
+    // 큰 코 국장 깃발
+    const flagT = canvasTex(160, 100, (c, w, h) => {
+      c.fillStyle = '#2b8a3e'; c.fillRect(0, 0, w, h / 3); c.fillStyle = '#f8f9fa'; c.fillRect(0, h / 3, w, h / 3); c.fillStyle = '#c92a2a'; c.fillRect(0, h * 2 / 3, w, h / 3);
+      c.fillStyle = '#ffd43b'; c.beginPath(); c.arc(w / 2, h / 2, 30, 0, 7); c.fill();
+      c.fillStyle = '#e8a87c'; c.beginPath(); c.moveTo(w / 2 - 6, h / 2 - 22); c.quadraticCurveTo(w / 2 + 20, h / 2 + 6, w / 2 + 14, h / 2 + 18); c.quadraticCurveTo(w / 2, h / 2 + 24, w / 2 - 14, h / 2 + 16); c.closePath(); c.fill();
+      c.fillStyle = '#5a2e22'; c.beginPath(); c.arc(w / 2 - 4, h / 2 + 16, 3.5, 0, 7); c.arc(w / 2 + 7, h / 2 + 16, 3.5, 0, 7); c.fill();
+    });
+    const fm = new THREE.MeshStandardMaterial({ map: flagT, side: THREE.DoubleSide, roughness: 0.8 });
+    const flags = [-2.4, 2.4].map((sx, k) => {
+      const fg = new THREE.PlaneGeometry(1.6, 1.0, 8, 1); fg.translate(0.8, 0, 0);
+      const f = new THREE.Mesh(fg, fm); f.position.set(sx, 4.6, 1.3); f.rotation.y = sx > 0 ? PI : 0; g.add(f);
+      return { f, base: Float32Array.from(fg.attributes.position.array), ph: k * 1.7 };
+    });
+    K.anims.push((dt, t) => { for (const fl of flags) { const pa = fl.f.geometry.attributes.position; for (let i = 0; i < pa.count; i++) { const xx = fl.base[i * 3]; pa.array[i * 3 + 2] = Math.sin(xx * 3.4 - t * 5 + fl.ph) * 0.14 * (xx / 1.6); } pa.needsUpdate = true; } });
+    const t1 = label('스키비야 공화국 대사관', 3.4, { bg: 'rgba(40,60,30,.94)', fg: '#fff3bf', size: 60, glow: 0.4, border: '#ffd43b' }); t1.position.set(0, 3.0, 1.05); g.add(t1);
+    const t2 = label('공용어: 코언어 · 코가 큰 사람이 미인', 2.6, { bg: 'rgba(255,248,230,.95)', fg: '#5c3b1e', size: 44 }); t2.position.set(0, 1.1, 1.86); t2.scale.setScalar(0.7); g.add(t2);
+    put(g, x, z, ry, 3.6);
+    const [bx, bz] = local(x, z, ry, 0, -0.3); K.circle(bx, bz, 1.6); wall(bx, bz, ry, 4.0, 0.9);
+    talkAt('skibiya', '스키비야 공화국 대사관', x, z, 1.9, 4.2);
+  }
+
+  // ---------- 동인천 가는 길: 마하 측정기 ----------
+  function machCam(x, z, ry) {
+    const g = new THREE.Group();
+    g.add(B().add(G.cyl8, '#9aa0a6', 0, 1.7, 0, 0, 0, 0, 0.08, 3.4, 0.08).add(G.cyl8, '#6b7076', 0, 0.1, 0, 0, 0, 0, 0.2, 0.2, 0.2)
+      .add(G.box, '#2b2d36', 0, 3.55, 0.1, 0, 0, 0, 1.9, 0.9, 0.18).add(G.box, '#f1f3f5', 0.7, 2.75, 0.25, 0, 0, 0, 0.42, 0.3, 0.42)
+      .add(G.cyl12, '#1b1c22', 0.7, 2.75, 0.47, PI / 2, 0, 0, 0.12, 0.04, 0.12).mesh());
+    const led = canvasTex(256, 112, (c, w, h) => {
+      c.fillStyle = '#0b0b0e'; c.fillRect(0, 0, w, h);
+      c.font = `900 22px ${K.FONT}`; c.textAlign = 'center'; c.fillStyle = '#ffe066'; c.fillText('집 갔다오기 결과', w / 2, 28);
+      c.font = `900 56px ${K.FONT}`; c.fillStyle = '#ff3b3b'; c.shadowColor = '#ff3b3b'; c.shadowBlur = 12; c.fillText('마하 9', w / 2, 90);
+    });
+    const lp = basicPlane(led, 1.75, 0.76); lp.position.set(0, 3.55, 0.2); g.add(lp);
+    const t = label('마하 측정기 · 대시로 통과', 2.2, { bg: 'rgba(25,25,30,.92)', fg: '#fff', size: 46 }); t.position.set(0, 2.25, 0.08); t.scale.setScalar(0.75); g.add(t);
+    put(g, x, z, ry, 1.2, 130);
+    K.circle(x, z, 0.25);
+    K.talkSpots.push({ id: 'mach', name: '마하 측정기', x, z, rr: 0.3, h: 3 });
+  }
+  function machCamOnRoad() {
+    const S = K.BY_ID.station;
+    if (!S || !S.mid) return;
+    const dx = S.mid[0], dz = S.mid[1], L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L;
+    for (const t of [0.55, 0.5, 0.45, 0.4, 0.35, 0.3]) for (const off of [4.4, 5.2]) for (const side of [1, -1]) {
+      const x = dx * t + uz * off * side, z = dz * t - ux * off * side;
+      if (!fits(x, z, 0.6, { minH: 0.5 })) continue;
+      machCam(x, z, Math.atan2(-ux, -uz) + side * 0.5);
+      placed.push(['machCam', +x.toFixed(1), +z.toFixed(1), +(Math.atan2(-ux, -uz) + side * 0.5).toFixed(2)]);
+      return;
+    }
+  }
+
+  // ---------- 설원: 코 큰 눈사람 ----------
+  function snowman(x, z, ry) {
+    const g = new THREE.Group();
+    const b = B();
+    b.addM(K.blob(41, 1, 0.05), '#f5f9ff', K.mat4(0, 0.9, 0, 0, 0, 0, 1.0, 0.92, 1.0)).addM(K.blob(42, 1, 0.05), '#f8fbff', K.mat4(0, 2.2, 0, 0, 0, 0, 0.72, 0.68, 0.72))
+      .addM(K.blob(43, 1, 0.05), '#ffffff', K.mat4(0, 3.2, 0, 0, 0, 0, 0.52, 0.5, 0.52))
+      .add(G.cone8, '#f08c00', 0, 3.2, 0.95, PI / 2, 0, 0, 0.2, 1.0, 0.2)
+      .add(G.sph, '#1b1c22', -0.18, 3.42, 0.44, 0, 0, 0, 0.06, 0.06, 0.06).add(G.sph, '#1b1c22', 0.18, 3.42, 0.44, 0, 0, 0, 0.06, 0.06, 0.06)
+      .add(G.cyl12, '#2b2d36', 0, 3.75, 0, 0, 0, 0.1, 0.55, 0.06, 0.55).add(G.cyl12, '#2b2d36', 0.03, 4.05, 0, 0, 0, 0.1, 0.36, 0.6, 0.36)
+      .add(G.box, '#c92a2a', 0, 2.75, 0, 0, 0, 0, 1.0, 0.16, 1.0).add(G.box, '#c92a2a', 0.3, 2.45, 0.5, 0.2, 0, 0, 0.2, 0.55, 0.08);
+    for (const sy of [1.9, 2.25, 2.6]) b.add(G.sph, '#1b1c22', 0, sy - 0.15, 0.7, 0, 0, 0, 0.06, 0.06, 0.06);
+    for (const sx of [-1, 1]) b.add(G.cyl5, '#5a3a1a', sx * 0.95, 2.4, 0, 0, 0, sx * 1.0, 0.04, 1.0, 0.04);
+    g.add(b.mesh());
+    const t = label('코 큰 눈사람 (스키비야 미남)', 2.4, { bg: 'rgba(30,60,110,.9)', fg: '#e7f5ff', size: 44 }); t.position.set(0, 0.5, 1.2); t.scale.setScalar(0.7); g.add(t);
+    put(g, x, z, ry, 1.6);
+    K.circle(x, z, 0.9);
+  }
+
   // ---------- 짤 광고판 ----------
   function memeBillboards() {
     const sp = findSpot(9, 41, 3.6);
@@ -802,6 +1128,16 @@ const Decor3D = (() => {
     at(parcelStack, S.x - 14, S.z - 16, 1.6, { road: true }, S.x, S.z);
     hayBundles();
     blimp();
+    // 말 걸 수 있는 밈 소품
+    at(newsStand, 9, 13.5, 1.6, { inTown: true });
+    at(karaoke, C.x + 24, C.z + 20, 3.6, { region: 'city', road: true }, C.x, C.z);
+    at(noinArcade, C.x + 26, C.z - 2, 1.8, { region: 'city', road: true }, C.x, C.z);
+    at(salon, C.x - 6, C.z + 26, 2.8, { region: 'city', road: true }, C.x, C.z);
+    at(shrine, F.x + 20, F.z + 16, 3.4, { region: 'forest' }, F.x, F.z);
+    at(pearStand, Sn.x + 4, Sn.z + 24, 2.2, { region: 'snow' }, Sn.x, Sn.z);
+    at(snowman, Sn.x + 9, Sn.z + 17, 1.4, { region: 'snow', slope: 0.8 }, Sn.x + 4, Sn.z + 30);
+    at(skibiya, D.x + 4, D.z + 26, 3.4, { region: 'desert' }, D.x, D.z);
+    machCamOnRoad();
   }
   return { build, placed };
 })();

@@ -5,6 +5,7 @@
 //  단위: 미터. x = 동쪽, z = 남쪽, y = 위
 // =====================================================================
 const World3D = (() => {
+  const PI2 = Math.PI * 2;
   const HALF = 200, STEP = 2, GN = HALF * 2 / STEP + 1;
   const WALK_MIN = 0.32;
   const REGIONS = [
@@ -62,6 +63,7 @@ const World3D = (() => {
   const gi = (i, j) => j * GN + i;
   const roads = [];
   const spots = {};
+  const talkSpots = [];  // 말 걸 수 있는 소품 (game.js 가 보이지 않는 NPC로 씀)
   const CELL = 16, NCELL = Math.ceil(HALF * 2 / CELL);
   const cgrid = Array.from({ length: NCELL * NCELL }, () => []);
   const reserved = [];
@@ -964,29 +966,81 @@ const World3D = (() => {
   }
   function buildTown() {
     buildPlaza();
-    // 분수
-    const fb = B().add(G.cyl20, '#cfc8ba', 0, 0.3, 0, 0, 0, 0, 4.3, 0.7, 4.3).add(G.cyl20, '#bdb5a6', 0, 0.7, 0, 0, 0, 0, 4.4, 0.2, 4.4)
-      .add(G.cyl12, '#d8d1c3', 0, 1.4, 0, 0, 0, 0, 0.55, 2.4, 0.55).add(G.cyl20, '#cfc8ba', 0, 2.55, 0, 0, 0, 0, 1.6, 0.3, 1.6)
-      .add(G.sph, '#d8d1c3', 0, 2.95, 0, 0, 0, 0, 0.35, 0.35, 0.35);
-    place(fb.mesh(), 0, 0);
-    const fw = new THREE.Mesh(new THREE.CylinderGeometry(3.95, 3.95, 0.1, 32), new THREE.MeshStandardMaterial({ color: '#5fb6ee', roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.85, emissive: '#1a5f8f', emissiveIntensity: 0.25 }));
-    place(fw, 0, 0, 0, heightAt(0, 0) + 0.62);
-    const fw2 = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.45, 0.08, 24), fw.material);
-    place(fw2, 0, 0, 0, heightAt(0, 0) + 2.68);
-    circle(0, 0, 4.5);
-    // 물줄기
-    const N = 120, dp = new Float32Array(N * 3), seeds = Array.from({ length: N }, (_, i) => [Math.random(), (i / N) * Math.PI * 2]);
-    const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.BufferAttribute(dp, 3));
-    const drops = new THREE.Points(dg, new THREE.PointsMaterial({ color: '#cfeeff', size: 0.16, transparent: true, opacity: 0.85 }));
-    drops.frustumCulled = false;
+    // 분수 (도네 분수): 팔각 수반 · 두 단 그릇 · 꼭대기 왕관 · 바닥 동전
     const fy = heightAt(0, 0);
+    const stone = grad('#bdb4a3', '#e6dfd2', 0, 1.2, 0.05);
+    const fb = B();
+    fb.add(new THREE.CylinderGeometry(5.0, 5.15, 0.5, 8), '#b8af9e', 0, 0.1, 0, 0, Math.PI / 8, 0);
+    fb.add(new THREE.CylinderGeometry(4.1, 4.1, 0.06, 8), '#5f8796', 0, 0.37, 0, 0, Math.PI / 8, 0);
+    for (let k = 0; k < 8; k++) {
+      const a = k / 8 * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a);
+      fb.add(G.box, stone, c * 4.25, 0.55, sn * 4.25, 0, -a - Math.PI / 2, 0, 3.55, 0.95, 0.45);
+      fb.add(G.box, '#e2dacb', c * 4.25, 1.06, sn * 4.25, 0, -a - Math.PI / 2, 0, 3.65, 0.16, 0.62);
+      const ca = a + Math.PI / 8;
+      fb.add(G.box, '#cfc7b8', Math.cos(ca) * 4.6, 0.62, Math.sin(ca) * 4.6, 0, -ca, 0, 0.55, 1.15, 0.55);
+      fb.add(G.sph, '#e4dccd', Math.cos(ca) * 4.6, 1.3, Math.sin(ca) * 4.6, 0, 0, 0, 0.22, 0.18, 0.22);
+    }
+    // 기둥 + 아래 그릇
+    fb.add(new THREE.CylinderGeometry(0.42, 0.7, 1.7, 12), '#d8d1c3', 0, 1.05, 0);
+    fb.add(G.torus, '#c9a64a', 0, 1.35, 0, Math.PI / 2, 0, 0, 0.5, 0.5, 0.9);
+    const bowl = (r, h) => new THREE.LatheGeometry([[0.05, 0], [r * 0.35, 0.04], [r * 0.8, h * 0.45], [r, h], [r * 0.93, h * 1.06], [r * 0.3, h * 0.35]].map(([x, y]) => new THREE.Vector2(x, y)), 20);
+    fb.add(bowl(1.75, 0.55), '#ddd6c8', 0, 1.9, 0);
+    fb.add(new THREE.CylinderGeometry(0.24, 0.36, 1.1, 10), '#d8d1c3', 0, 2.8, 0);
+    fb.add(bowl(0.8, 0.32), '#ddd6c8', 0, 3.3, 0);
+    // 아래 그릇의 물뿜는 머리 (4개)
+    for (let k = 0; k < 4; k++) {
+      const a = k / 4 * Math.PI * 2 + Math.PI / 4;
+      fb.add(G.sph, '#c9a64a', Math.cos(a) * 1.72, 2.45, Math.sin(a) * 1.72, 0, 0, 0, 0.16, 0.16, 0.16);
+    }
+    place(fb.mesh(), 0, 0);
+    const fcrown = new THREE.Mesh(crownGeo(0.34), new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.6, roughness: 0.3, emissive: '#7a5200', emissiveIntensity: 0.25 }));
+    place(fcrown, 0, 0, 0, fy + 3.62);
+    // 물: 잔물결 무늬가 흐르는 수면
+    const wtex = (() => {
+      const c = canvas(128, 128), g = c.getContext('2d');
+      g.fillStyle = '#4fa8dc'; g.fillRect(0, 0, 128, 128);
+      const R = rng(31);
+      for (let i = 0; i < 70; i++) {
+        g.strokeStyle = `rgba(220,245,255,${0.12 + R() * 0.28})`; g.lineWidth = 1 + R() * 2;
+        g.beginPath(); const x = R() * 128, y = R() * 128, r = 4 + R() * 14; g.arc(x, y, r, R() * 6, R() * 6 + 1.6); g.stroke();
+      }
+      const t = texOf(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 3); return t;
+    })();
+    const wmat = new THREE.MeshStandardMaterial({ map: wtex, color: '#bfe6ff', roughness: 0.12, metalness: 0.15, transparent: true, opacity: 0.72, emissive: '#1a5f8f', emissiveIntensity: 0.22, depthWrite: false });
+    const fw = new THREE.Mesh(new THREE.CylinderGeometry(4.3, 4.3, 0.06, 8), wmat);
+    place(fw, 0, 0, Math.PI / 8, fy + 0.72);
+    const fw2 = new THREE.Mesh(new THREE.CircleGeometry(1.62, 20), wmat); fw2.rotation.x = -Math.PI / 2;
+    place(fw2, 0, 0, 0, fy + 2.4);
+    anims.push((dt, t) => { wtex.offset.set(t * 0.03, t * 0.021); });
+    // 바닥에 던진 동전
+    const coin = B({ ao: false });
+    const RC = rng(77);
+    for (let i = 0; i < 46; i++) {
+      const a = RC() * Math.PI * 2, r = 1.0 + RC() * 2.8;
+      coin.add(G.cyl12, RC() < 0.2 ? '#c0c4c8' : '#e8b931', Math.cos(a) * r, 0.41 + RC() * 0.03, Math.sin(a) * r, (RC() - 0.5) * 0.4, 0, (RC() - 0.5) * 0.4, 0.13, 0.025, 0.13);
+    }
+    place(coin.mesh(), 0, 0);
+    // 앞 명판
+    const fp = textPlane('도네 분수 · 소원 대신 도네', 3.0, { bg: 'rgba(60,44,12,.92)', fg: '#ffe8a3', size: 54, glow: 0.3, border: '#c9a64a' });
+    const fpg = new THREE.Group(); fp.position.set(0, 0.62, 4.49); fpg.add(fp);
+    place(fpg, 0, 0);
+    circle(0, 0, 4.8);
+    talkSpots.push({ id: 'fountain', name: '도네 분수', x: 0, z: 0, rr: 4.75, h: 4.6 });
+    // 물줄기: 꼭대기 + 아래 그릇 머리 4개
+    const N1 = 110, N2 = 4 * 36, N = N1 + N2, dp = new Float32Array(N * 3);
+    const seeds = Array.from({ length: N }, (_, i) => [Math.random(), i < N1 ? (i / N1) * Math.PI * 2 : ((i - N1) % 4) / 4 * Math.PI * 2 + Math.PI / 4]);
+    const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.BufferAttribute(dp, 3));
+    const drops = new THREE.Points(dg, new THREE.PointsMaterial({ color: '#d8f2ff', size: 0.15, transparent: true, opacity: 0.85, depthWrite: false }));
+    drops.frustumCulled = false;
     scene.add(drops);
     anims.push((dt, t) => {
       for (let i = 0; i < N; i++) {
         const [ph, a] = seeds[i];
-        const u = (t * 0.7 + ph) % 1;
-        const rr = 0.3 + u * 1.25;
-        dp[i * 3] = Math.cos(a) * rr; dp[i * 3 + 1] = fy + 3.1 + u * 1.6 - u * u * 2.9; dp[i * 3 + 2] = Math.sin(a) * rr;
+        const u = (t * 0.75 + ph) % 1;
+        let rr2, y;
+        if (i < N1) { rr2 = 0.25 + u * 1.3; y = fy + 4.05 + u * 1.5 - u * u * 3.1; }
+        else { rr2 = 1.85 + u * 1.15; y = fy + 2.45 + u * 0.35 - u * u * 2.0; }
+        dp[i * 3] = Math.cos(a) * rr2; dp[i * 3 + 1] = y; dp[i * 3 + 2] = Math.sin(a) * rr2;
       }
       dg.attributes.position.needsUpdate = true;
     });
@@ -1003,40 +1057,106 @@ const World3D = (() => {
     place(st, 0, -10);
     box(0, -10, 3.4, 3.4);
     anims.push((dt, t) => { disc.rotation.y = Math.sin(t * 0.35) * 0.5; });
-    // 케황궁
+    // 케황궁: 성가퀴 · 탑 총안 · 아치 성문 · 펄럭이는 깃발 · 횃불
     const cz = -34;
     const castle = new THREE.Group();
     const cb = B();
+    const wallC = grad('#cfc6b6', '#ebe4d8', 0, 10, 0.04);
     cb.add(G.box, '#9c9384', 0, -0.4, 0, 0, 0, 0, 26, 1.4, 14);
-    cb.add(G.box, '#e4ddd0', 0, 5, 0, 0, 0, 0, 18, 10, 10);
-    for (let k = -4; k <= 4; k++) cb.add(G.box, '#d6cfc2', k * 2, 10.4, 5, 0, 0, 0, 1.1, 0.9, 0.6);
+    cb.add(G.box, wallC, 0, 5, 0, 0, 0, 0, 18, 10, 10);
+    cb.add(G.box, '#b3aa9a', 0, 0.75, 0, 0, 0, 0, 18.3, 1.5, 10.3);
+    cb.add(G.box, '#d6cfc2', 0, 9.75, 0, 0, 0, 0, 18.5, 0.5, 10.5);
+    cb.add(G.box, '#c9c1b2', 0, 4.4, 0, 0, 0, 0, 18.15, 0.25, 10.15);
+    // 성가퀴 (네 변)
+    for (let k = -4; k <= 4; k++) for (const sz of [5.05, -5.05]) cb.add(G.box, '#d6cfc2', k * 2, 10.45, sz, 0, 0, 0, 1.1, 0.9, 0.55);
+    for (let k = -2; k <= 2; k++) for (const sx of [9.05, -9.05]) cb.add(G.box, '#d6cfc2', sx, 10.45, k * 2, 0, 0, 0, 0.55, 0.9, 1.1);
     cb.addM(prism(18.6, 10.6, 5.5), '#5b6ea8', mat4(0, 10, 0, 0, 0, 0, 1, 1, 1));
-    for (const [tx, tz] of [[-10.5, 5], [10.5, 5], [-10.5, -5], [10.5, -5]]) {
-      cb.add(G.cyl12, '#d6cfc2', tx, 6.8, tz, 0, 0, 0, 2.3, 13.6, 2.3);
-      cb.add(G.cyl12, '#c8c0b2', tx, 13.7, tz, 0, 0, 0, 2.6, 0.5, 2.6);
-      cb.add(G.cone12, '#4b5e9a', tx, 16.1, tz, 0, 0, 0, 2.8, 4.4, 2.8);
-      cb.add(G.box, '#3c3f48', tx, 9, tz + (tz > 0 ? 2.2 : -2.2), 0, 0, 0, 0.7, 1.4, 0.1);
+    // 지붕 기와 줄무늬
+    const rsa = Math.atan2(5.5, 5.3);
+    for (let r = 0; r < 5; r++) for (const sd of [1, -1]) {
+      const u = (r + 0.5) / 5, yy = 10 + 5.5 * u, zz = sd * 5.3 * (1 - u);
+      cb.add(G.box, r % 2 ? '#4f6299' : '#6578b4', 0, yy + 0.05, zz, sd * rsa, 0, 0, 18.7, 0.12, 0.5);
     }
+    cb.add(G.cyl8, '#c9a64a', 0, 15.55, 0, 0, 0, Math.PI / 2, 0.16, 18.8, 0.16);
+    for (const [tx, tz] of [[-10.5, 5], [10.5, 5], [-10.5, -5], [10.5, -5]]) {
+      cb.add(G.cyl12, '#b9b0a0', tx, 0.6, tz, 0, 0, 0, 2.55, 1.6, 2.55);
+      cb.add(G.cyl12, grad('#cfc6b6', '#e6dfd2', 0, 13, 0.035), tx, 6.8, tz, 0, 0, 0, 2.3, 13.6, 2.3);
+      cb.add(G.cyl12, '#c8c0b2', tx, 13.75, tz, 0, 0, 0, 2.75, 0.7, 2.75);
+      for (let m = 0; m < 10; m++) { const a = m / 10 * Math.PI * 2; cb.add(G.box, '#d6cfc2', tx + Math.cos(a) * 2.45, 14.45, tz + Math.sin(a) * 2.45, 0, -a, 0, 0.5, 0.8, 0.75); }
+      cb.add(G.cone12, '#4b5e9a', tx, 16.6, tz, 0, 0, 0, 2.5, 4.2, 2.5);
+      cb.add(G.sph, '#c9a64a', tx, 18.75, tz, 0, 0, 0, 0.2, 0.2, 0.2);
+      cb.add(G.cyl6, '#8a8f98', tx, 19.6, tz, 0, 0, 0, 0.05, 1.7, 0.05);
+      // 총안
+      const out = tz > 0 ? 1 : -1;
+      for (const sy of [4.2, 8.2, 11.6]) cb.add(G.box, '#2e3138', tx + (tx > 0 ? 1 : -1) * 0.8, sy, tz + out * 2.05, 0, (tx > 0 ? -1 : 1) * out * 0.4, 0, 0.22, 0.95, 0.12);
+    }
+    // 성문: 아치 + 금테 + 쇠창살
     cb.add(G.box, '#5a3b22', 0, 2.3, 5.05, 0, 0, 0, 3.4, 4.6, 0.2);
     cb.add(G.cyl20, '#5a3b22', 0, 4.6, 5.05, Math.PI / 2, 0, 0, 1.7, 0.2, 1.7);
-    for (let k = 0; k < 4; k++) cb.add(G.box, '#bdb4a5', 0, 0.15 + k * 0.0, 6.2 + k * 0.7, 0, 0, 0, 6 - k * 0.4, 0.3 + (3 - k) * 0.25, 0.7);
+    for (const sx of [-2.1, 2.1]) cb.add(G.box, '#bdb4a5', sx, 2.6, 5.25, 0, 0, 0, 0.7, 5.2, 0.5);
+    cb.add(new THREE.TorusGeometry(2.1, 0.32, 6, 20, Math.PI), '#bdb4a5', 0, 4.9, 5.25);
+    cb.add(new THREE.TorusGeometry(1.75, 0.08, 6, 20, Math.PI), '#c9a64a', 0, 4.65, 5.2);
+    for (let k = -3; k <= 3; k++) cb.add(G.box, '#2f2f33', k * 0.45, 5.4, 5.18, 0, 0, 0, 0.07, 1.6, 0.06);
+    cb.add(G.box, '#2f2f33', 0, 4.9, 5.18, 0, 0, 0, 2.9, 0.07, 0.06);
+    for (const dx of [-0.75, 0.75]) cb.add(G.sph, '#c9a64a', dx, 2.2, 5.18, 0, 0, 0, 0.12, 0.12, 0.08);
+    for (let k = 0; k < 4; k++) cb.add(G.box, '#bdb4a5', 0, 0.15, 6.2 + k * 0.7, 0, 0, 0, 6 - k * 0.4, 0.3 + (3 - k) * 0.25, 0.7);
+    // 창틀 (아치)
+    for (const wx of [-6.5, -3.5, 3.5, 6.5]) {
+      cb.add(G.box, '#bfb6a6', wx, 5.45, 5.09, 0, 0, 0, 1.55, 0.18, 0.16);
+      for (const sx of [-0.7, 0.7]) cb.add(G.box, '#bfb6a6', wx + sx, 6.6, 5.09, 0, 0, 0, 0.16, 2.3, 0.14);
+      cb.add(new THREE.TorusGeometry(0.62, 0.09, 4, 12, Math.PI), '#bfb6a6', wx, 7.55, 5.09);
+    }
+    for (const sx of [-9.05, 9.05]) for (const wz of [-2.5, 2.5]) cb.add(G.box, '#bfb6a6', sx, 6.3, wz, 0, 0, 0, 0.14, 2.4, 1.5);
     castle.add(cb.mesh());
-    const cw = B();
-    for (const wx of [-6.5, -3.5, 3.5, 6.5]) cw.add(G.box, '#fff', wx, 6.5, 5.04, 0, 0, 0, 1.2, 2.0, 0.08);
+    const cw = B({ ao: false, jitter: false });
+    for (const wx of [-6.5, -3.5, 3.5, 6.5]) { cw.add(G.box, '#fff', wx, 6.5, 5.04, 0, 0, 0, 1.2, 2.0, 0.08); cw.add(G.cyl12, '#fff', wx, 7.5, 5.04, Math.PI / 2, 0, 0, 0.6, 0.08, 0.6); }
+    for (const sx of [-9.02, 9.02]) for (const wz of [-2.5, 2.5]) cw.add(G.box, '#fff', sx, 6.3, wz, 0, 0, 0, 0.1, 2.1, 1.2);
+    for (const [tx, tz] of [[-10.5, 5], [10.5, 5]]) cw.add(G.box, '#fff', tx, 11.6, tz + 2.28, 0, 0, 0, 0.5, 0.9, 0.06);
     castle.add(new THREE.Mesh(cw.geo(), winMat));
+    // 성문 횃불 (밤에 켜짐)
+    for (const sd of [-1, 1]) {
+      castle.add(B().add(G.box, '#3a3a40', sd * 2.75, 3.3, 5.45, 0, 0, 0, 0.12, 0.5, 0.35).add(G.cone8, '#3a3a40', sd * 2.75, 3.75, 5.62, Math.PI, 0, 0, 0.2, 0.3, 0.2).mesh());
+      const fl = new THREE.Mesh(G.sph, lampMat); fl.scale.set(0.16, 0.24, 0.16); fl.position.set(sd * 2.75, 3.95, 5.62); castle.add(fl);
+      const gl = new THREE.Sprite(glowMat); gl.scale.set(2.4, 2.4, 1); gl.position.set(sd * 2.75, 4.0, 5.8); castle.add(gl);
+      lamps.push({ x: sd * 2.75, z: cz + 5.8, glow: gl });
+    }
     const crown = new THREE.Mesh(crownGeo(2.1), new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.55, roughness: 0.3, emissive: '#7a5200', emissiveIntensity: 0.25 }));
-    crown.position.set(0, 15.2, 0); crown.castShadow = true;
+    crown.position.set(0, 17.2, 0); crown.castShadow = true;
     castle.add(crown);
-    anims.push((dt, t) => { crown.rotation.y = t * 0.3; crown.position.y = 15.4 + Math.sin(t * 1.3) * 0.25; });
+    anims.push((dt, t) => { crown.rotation.y = t * 0.3; crown.position.y = 17.6 + Math.sin(t * 1.3) * 0.25; });
+    // 깃발 (탑 꼭대기, 펄럭임)
+    const flagTex = (() => {
+      const c = canvas(128, 80), g = c.getContext('2d');
+      g.fillStyle = '#4b2a8c'; g.fillRect(0, 0, 128, 80);
+      g.fillStyle = '#ffd43b'; g.fillRect(0, 0, 128, 7); g.fillRect(0, 73, 128, 7);
+      g.font = `900 46px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('케황', 64, 42);
+      return texOf(c);
+    })();
+    const flagMat = new THREE.MeshStandardMaterial({ map: flagTex, side: THREE.DoubleSide, roughness: 0.8 });
+    const flags = [];
+    for (const [tx, tz] of [[-10.5, 5], [10.5, 5], [-10.5, -5], [10.5, -5]]) {
+      const fg = new THREE.PlaneGeometry(1.8, 1.1, 10, 1); fg.translate(0.9, 0, 0);
+      const f = new THREE.Mesh(fg, flagMat); f.position.set(tx, 20.0, tz); f.rotation.y = tx > 0 ? Math.PI : 0;
+      castle.add(f); flags.push({ f, base: Float32Array.from(fg.attributes.position.array), ph: tx * 0.3 + tz });
+    }
+    anims.push((dt, t) => {
+      for (const fl of flags) {
+        const pa = fl.f.geometry.attributes.position;
+        for (let i = 0; i < pa.count; i++) { const x = fl.base[i * 3]; pa.array[i * 3 + 2] = Math.sin(x * 3.2 - t * 5.5 + fl.ph) * 0.16 * (x / 1.8); pa.array[i * 3 + 1] = fl.base[i * 3 + 1] - x * x * 0.03; }
+        pa.needsUpdate = true;
+      }
+    });
     for (const bx of [-6.3, 6.3]) {
       const ban = zzalPlane('kehwang', 2.2, 3.4, { glow: 0.3 });
-      ban.position.set(bx, 6.6, 5.12);
+      ban.position.set(bx * 1.0, 6.6, 5.12);
       castle.add(ban);
       const rod = B().add(G.cyl6, '#c89b2b', bx, 8.4, 5.2, 0, 0, Math.PI / 2, 0.06, 2.6, 0.06).mesh();
       castle.add(rod);
     }
     const ct = textPlane('케황궁', 4.2, { bg: 'rgba(40,30,80,.92)', fg: '#ffe066', size: 90, glow: 0.45, border: '#ffd43b' });
-    ct.position.set(0, 8.4, 5.12); castle.add(ct);
+    ct.position.set(0, 8.75, 5.12); castle.add(ct);
+    const cm = textPlane('케황 만세 · 짐이 케황이니라', 5.4, { bg: 'rgba(90,20,30,.9)', fg: '#ffe8a3', size: 54, glow: 0.3 });
+    cm.position.set(0, 9.75, 5.32); cm.scale.setScalar(0.75); castle.add(cm);
     place(castle, 0, cz, 0, Math.min(heightAt(-9, cz + 5), heightAt(9, cz + 5), heightAt(0, cz - 5)));
     box(0, cz, 19, 11); circle(-10.5, cz + 5, 2.4); circle(10.5, cz + 5, 2.4); circle(-10.5, cz - 5, 2.4); circle(10.5, cz - 5, 2.4);
     reserve(0, cz, 16);
@@ -1145,7 +1265,18 @@ const World3D = (() => {
       .add(G.box, '#7f8b96', -7, 8.4, -2, 0, 0, 0, 1.2, 2.6, 1.2).add(G.cyl8, '#9aa6b1', 6, 9.5, -2, 0, 0, 0, 0.08, 4.8, 0.08)
       .add(G.sph, '#ff6b6b', 6, 12, -2, 0, 0, 0, 0.18, 0.18, 0.18);
     for (let k = -2; k <= 2; k++) b.add(G.box, '#2b8a3e', k * 3.8, 6.4, 5.52, 0, 0, 0, 2.6, 0.25, 0.05);
+    // 경고 줄무늬 · 배관 · 환풍기 · 접시 안테나
+    for (let k = 0; k < 26; k++) b.add(G.box, k % 2 ? '#1b1c22' : '#ffd43b', -9.75 + k * 0.78, 0.35, 5.56, 0, 0, 0.6, 0.42, 0.9, 0.04);
+    b.add(G.cyl12, '#9aa6b1', 0, 5.75, 5.75, 0, 0, PI2 / 4, 0.18, 19.4, 0.18).add(G.cyl12, '#2b8a3e', 0, 5.3, 5.72, 0, 0, PI2 / 4, 0.1, 19.4, 0.1);
+    for (const px of [-9.5, 9.5]) b.add(G.cyl12, '#9aa6b1', px, 3.0, 5.75, 0, 0, 0, 0.18, 5.6, 0.18).add(G.cyl12, '#7f8b96', px, 0.4, 5.75, 0, 0, 0, 0.26, 0.3, 0.26);
+    for (const px of [-8.4, -4.8, 4.6, 8.2]) b.add(G.cyl12, '#7f8b96', px, 5.75, 5.75, 0, 0, PI2 / 4, 0.24, 0.3, 0.24);
+    for (const [vx, vz] of [[-4, -3], [-1.5, -3.5], [7.5, 3]]) b.add(G.box, '#8a959f', vx, 7.6, vz, 0, 0, 0, 1.2, 0.7, 1.2).add(G.cyl12, '#5c6670', vx, 8.05, vz, 0, 0, 0, 0.45, 0.2, 0.45);
+    b.add(G.cyl6, '#7f8b96', -7, 10.2, 2.8, 0, 0, 0, 0.1, 1.2, 0.1).addM(new THREE.SphereGeometry(1, 14, 6, 0, PI2, 0, 0.9), '#e9ecef', mat4(-7, 10.9, 3.2, -1.0, 0.4, 0, 1.0, 0.45, 1.0))
+      .add(G.cyl6, '#7f8b96', -7, 11.0, 3.8, -1.0, 0.4, 0, 0.03, 0.9, 0.03);
+    b.add(G.box, '#2b3138', 0, 3.4, 5.56, 0, 0, 0, 3.4, 0.2, 0.08).add(G.box, '#2b3138', -1.6, 1.7, 5.56, 0, 0, 0, 0.2, 3.4, 0.08).add(G.box, '#2b3138', 1.6, 1.7, 5.56, 0, 0, 0, 0.2, 3.4, 0.08);
     g.add(b.mesh());
+    const doorLight = new THREE.Mesh(G.box, new THREE.MeshBasicMaterial({ color: '#40c057' })); doorLight.scale.set(1.2, 0.12, 0.1); doorLight.position.set(0, 3.65, 5.6); g.add(doorLight);
+    anims.push((dt, tm) => { doorLight.material.color.setHSL(0.36, 0.8, 0.35 + 0.25 * (Math.sin(tm * 3) > 0 ? 1 : 0)); });
     const dome = new THREE.Mesh(G.hemi, new THREE.MeshStandardMaterial({ color: '#a9d8f5', roughness: 0.15, metalness: 0.3, transparent: true, opacity: 0.6 }));
     dome.scale.set(4.2, 3.2, 4.2); dome.position.set(1, 7.25, 0); g.add(dome);
     const wb = B();
@@ -1299,6 +1430,19 @@ const World3D = (() => {
     tr.add(G.box, '#9aa0a6', 0, ty + 0.15, -0.75, 0, 0, 0, 122, 0.14, 0.12).add(G.box, '#9aa0a6', 0, ty + 0.15, 0.75, 0, 0, 0, 122, 0.14, 0.12);
     const trm = tr.mesh(); trm.castShadow = false;
     place(trm, sx, sz + 9, 0, heightAt(sx, sz + 9));
+    // 승강장 · 지붕 · 의자 · 1호선 표지
+    const pl = B();
+    pl.add(G.box, '#b5ada0', 0, 0.35, 0, 0, 0, 0, 28, 0.7, 2.6).add(G.box, '#ffd43b', 0, 0.71, 1.15, 0, 0, 0, 28, 0.02, 0.22);
+    for (let k = -3; k <= 3; k++) pl.add(G.cyl8, '#5c6670', k * 4, 2.1, -0.6, 0, 0, 0, 0.1, 2.8, 0.1);
+    pl.add(G.box, '#1e5bc6', 0, 3.55, 0.1, -0.08, 0, 0, 28.6, 0.12, 2.6).add(G.box, '#173f8a', 0, 3.45, 1.35, 0, 0, 0, 28.6, 0.25, 0.08);
+    for (const bx of [-10, -2, 6]) pl.add(G.box, '#6b4a2b', bx, 1.15, -0.5, 0, 0, 0, 2.0, 0.08, 0.5).add(G.box, '#6b4a2b', bx, 1.45, -0.74, 0.2, 0, 0, 2.0, 0.45, 0.06)
+      .add(G.box, '#3a3a40', bx - 0.85, 0.92, -0.5, 0, 0, 0, 0.08, 0.42, 0.45).add(G.box, '#3a3a40', bx + 0.85, 0.92, -0.5, 0, 0, 0, 0.08, 0.42, 0.45);
+    const plm = pl.mesh();
+    place(plm, sx, sz + 6.2, 0, heightAt(sx, sz + 6.2));
+    box(sx, sz + 6.2, 28, 2.4);
+    const ln = textPlane('1  동인천 ↔ 뭉탱이월드  (마하 9 급행)', 7, { bg: '#1e5bc6', fg: '#fff', size: 56, glow: 0.4 });
+    ln.position.set(sx, heightAt(sx, sz + 6.2) + 3.0, sz + 7.5);
+    scene.add(ln);
     // 버스 정류장
     const bs = new THREE.Group();
     bs.add(B().add(G.box, '#2f3542', 0, 2.8, 0, 0, 0, 0, 5.2, 0.2, 2.2).add(G.box, '#2f3542', -2.4, 1.4, -0.8, 0, 0, 0, 0.14, 2.8, 0.14)
@@ -1356,7 +1500,12 @@ const World3D = (() => {
     g.add(B().add(G.box, '#7d7466', 0, -0.4, 0, 0, 0, 0, 8, 1.2, 11).add(G.box, '#d8d2c4', 0, 2.5, 0, 0, 0, 0, 7, 5, 10)
       .addM(prism(7.6, 10.6, 3.2), '#5d4a3a', mat4(0, 5, 0, 0, Math.PI / 2, 0, 1, 1, 1)).add(G.box, '#d8d2c4', 0, 6.5, 4.2, 0, 0, 0, 2.2, 3.5, 2.2)
       .add(G.cone4, '#5d4a3a', 0, 9.3, 4.2, 0, Math.PI / 4, 0, 1.8, 2.2, 1.8).add(G.box, '#f1f3f5', 0, 11.3, 4.2, 0, 0, 0, 0.18, 1.6, 0.18)
-      .add(G.box, '#f1f3f5', 0, 11.6, 4.2, 0, 0, 0, 0.9, 0.18, 0.18).add(G.box, '#4a3523', 0, 1.3, 5.03, 0, 0, 0, 1.6, 2.6, 0.1).mesh());
+      .add(G.box, '#f1f3f5', 0, 11.6, 4.2, 0, 0, 0, 0.9, 0.18, 0.18).add(G.box, '#4a3523', 0, 1.3, 5.03, 0, 0, 0, 1.6, 2.6, 0.1)
+      .add(G.cyl12, '#c9a64a', 0, 7.4, 4.2, 0, 0, 0, 0.45, 0.6, 0.45).add(G.cone12, '#c9a64a', 0, 7.85, 4.2, 0, 0, 0, 0.35, 0.3, 0.35)
+      .add(G.box, '#7d7466', 0, 0.2, 5.6, 0, 0, 0, 2.4, 0.3, 1.0).mesh());
+    const swb = B({ ao: false, jitter: false });
+    for (const sxw of [-3.52, 3.52]) for (const wz of [-3, 0, 3]) swb.add(G.box, '#fff', sxw, 2.8, wz, 0, 0, 0, 0.08, 1.8, 0.9);
+    g.add(new THREE.Mesh(swb.geo(), winMat));
     const cs = zzalPlane('pool:cross', 2.0, 2.4, { glow: 0.35 }); cs.position.set(0, 6.6, 5.32); g.add(cs);
     const tp = textPlane('장염 퇴치 기도원', 4.4, { bg: 'rgba(40,52,20,.92)', fg: '#d8f5a2', size: 64, glow: 0.4 }); tp.position.set(0, 4.4, 5.1); g.add(tp);
     place(g, x, z, Math.atan2(W.x - x, W.z - z), Math.max(0.6, heightAt(x, z)));
@@ -1382,7 +1531,13 @@ const World3D = (() => {
     const x = Sn.x + 16, z = Sn.z + 12;
     const g = new THREE.Group();
     g.add(B().add(G.hemi, '#f5f9ff', 0, 0, 0, 0, 0, 0, 3.6, 3.0, 3.6).add(G.cyl12, '#f5f9ff', 0, 0.9, 3.2, Math.PI / 2, 0, 0, 1.1, 1.8, 1.1)
-      .add(G.cyl12, '#2b2f38', 0, 0.85, 4.12, Math.PI / 2, 0, 0, 0.78, 0.05, 0.78).mesh());
+      .add(G.cyl12, '#2b2f38', 0, 0.85, 4.12, Math.PI / 2, 0, 0, 0.78, 0.05, 0.78)
+      .add(G.torus, '#d6e4f5', 0, 0.9, 0, Math.PI / 2, 0, 0, 3.52, 3.52, 0.5).add(G.torus, '#d6e4f5', 0, 1.8, 0, Math.PI / 2, 0, 0, 3.08, 3.08, 0.5)
+      .add(G.torus, '#d6e4f5', 0, 2.5, 0, Math.PI / 2, 0, 0, 2.1, 2.1, 0.5).add(G.torus, '#d6e4f5', 0, 0.9, 3.2, 0, 0, 0, 1.12, 1.12, 0.6)
+      .addM(blob(17, 1, 0.12), '#eef5ff', mat4(-3.6, 0.1, 2.4, 0, 0, 0, 1.4, 0.6, 1.2)).addM(blob(18, 1, 0.12), '#eef5ff', mat4(3.4, 0.1, 2.0, 0, 0, 0, 1.1, 0.5, 1.0))
+      .add(G.cyl6, '#5a3a1a', 1.6, 1.0, 4.2, 0, 0, 0, 0.05, 2.0, 0.05).mesh());
+    const igl = new THREE.Mesh(G.box, lampMat); igl.scale.set(0.2, 0.28, 0.2); igl.position.set(1.6, 2.1, 4.2); g.add(igl);
+    const igg = new THREE.Sprite(glowMat); igg.scale.set(2, 2, 1); igg.position.set(1.6, 2.1, 4.35); g.add(igg); lamps.push({ x, z, glow: igg });
     const tp = textPlane('할아방탱이 집', 3.2, { bg: 'rgba(30,60,110,.92)', fg: '#e7f5ff', size: 60, glow: 0.35 }); tp.position.set(0, 3.6, 2.2); g.add(tp);
     place(g, x, z, Math.atan2(Sn.x - x, Sn.z - z), heightAt(x, z) - 0.2);
     circle(x, z, 3.6); reserve(x, z, 6);
@@ -1675,7 +1830,7 @@ const World3D = (() => {
       THREE, scene, B, G, MAT, hex, mat4, prism, blob, grad, heightAt, regionAt, roadAt, nearRes, blocked, reserve, circle, box, place, lamp, house,
       billboard, signpost, frame, textPlane, textCanvas, zzalPlane, faceTex, statueDisc, noseGeo, crownGeo, poolKey, anims, lamps, glowMat, lampMat,
       winMat, glassMat, neonMats, footprints, REGIONS, BY_ID, roads, rng, hash, smooth, clamp, lerp, spots, quality, plant, canvas, texOf, FONT,
-      seeThrough, waterU, smokeTex, glowTexture, cull, day,
+      seeThrough, waterU, smokeTex, glowTexture, cull, day, talkSpots,
     };
   }
   let built = false;
@@ -1684,7 +1839,7 @@ const World3D = (() => {
     initShared();
     winMat = new THREE.MeshStandardMaterial({ color: '#9fd0f0', roughness: 0.25, metalness: 0.1, emissive: '#ffc766', emissiveIntensity: 0 });
     glassMat = new THREE.MeshStandardMaterial({ color: '#cdeeff', transparent: true, opacity: 0.3, roughness: 0.05, metalness: 0.2, depthWrite: false });
-    lampMat = new THREE.MeshStandardMaterial({ color: '#fff3c4', emissive: '#ffd36b', emissiveIntensity: 0.2 });
+    lampMat = seeThrough(new THREE.MeshStandardMaterial({ color: '#fff3c4', emissive: '#ffd36b', emissiveIntensity: 0.2 }));
     glowMat = new THREE.SpriteMaterial({ map: glowTexture(), color: '#ffcf70', blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 });
     genTerrain(opts.seed || 20240601);
     scene.add(buildTerrainMesh());
@@ -1772,7 +1927,7 @@ const World3D = (() => {
   }
 
   return {
-    HALF, REGIONS, BY_ID, WILD, build, update, setDay, heightAt, regionAt, roadAt, blocked, randomPoint, spots, addStandee,
+    HALF, REGIONS, BY_ID, WILD, build, update, setDay, heightAt, regionAt, roadAt, blocked, randomPoint, spots, addStandee, talkSpots,
     hash, rng, faceTex, textCanvas, glowTexture, crownGeo, noseGeo: (a, b, s) => noseGeo(a, b, s), B: () => B(), get G() { return G; }, get MAT() { return MAT; }, get AMAT() { return AMAT; }, setSeeThrough,
     get minimap() { return minimap; }, get day() { return day; }, get env() { return env; }, footprints,
   };
