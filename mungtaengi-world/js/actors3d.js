@@ -57,22 +57,22 @@ const Actors = (() => {
     for (const sg of [-1, 1]) { g.beginPath(); g.ellipse(cx + sg * r * 0.97, cy + r * 0.12, r * 0.13, r * 0.2, 0, 0, 7); g.fill(); }
     g.restore();
     g.lineWidth = S * 0.035; g.strokeStyle = '#ffffff'; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke();
-    const t = new THREE.CanvasTexture(c); t.anisotropy = 4;
+    const t = new THREE.CanvasTexture(c); t.anisotropy = 4; t.encoding = THREE.sRGBEncoding;
     return t;
   }
   let GE = null, shadowOnly = null, glowTex = null;
   function initGeo() {
     const t = (g, x, y, z) => { g.translate(x, y, z); return g; };
     GE = {
-      leg: t(new THREE.CylinderGeometry(0.105, 0.09, 0.5, 8), 0, -0.25, 0),
+      leg: t(new THREE.CylinderGeometry(0.105, 0.09, 0.5, 14), 0, -0.25, 0),
       shoe: t(new THREE.BoxGeometry(0.18, 0.1, 0.3), 0, -0.52, 0.04),
-      torso: t(new THREE.CylinderGeometry(0.25, 0.31, 0.6, 12), 0, 0.3, 0),
-      belly: t(new THREE.SphereGeometry(0.3, 12, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), 0, 0.02, 0),
-      arm: t(new THREE.CylinderGeometry(0.078, 0.066, 0.42, 8), 0, -0.21, 0),
-      hand: t(new THREE.SphereGeometry(0.088, 8, 6), 0, -0.46, 0),
-      neck: t(new THREE.CylinderGeometry(0.09, 0.1, 0.14, 8), 0, 0.64, 0),
-      headSh: new THREE.SphereGeometry(0.45, 10, 8),
-      sph: new THREE.SphereGeometry(1, 12, 8), cone: new THREE.ConeGeometry(1, 1, 8), cyl: new THREE.CylinderGeometry(1, 1, 1, 10), box: new THREE.BoxGeometry(1, 1, 1),
+      torso: t(new THREE.CylinderGeometry(0.25, 0.31, 0.6, 22), 0, 0.3, 0),
+      belly: t(new THREE.SphereGeometry(0.3, 22, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), 0, 0.02, 0),
+      arm: t(new THREE.CylinderGeometry(0.078, 0.066, 0.42, 12), 0, -0.21, 0),
+      hand: t(new THREE.SphereGeometry(0.088, 12, 9), 0, -0.46, 0),
+      neck: t(new THREE.CylinderGeometry(0.09, 0.1, 0.14, 12), 0, 0.64, 0),
+      headSh: new THREE.SphereGeometry(0.45, 20, 14),
+      sph: new THREE.SphereGeometry(1, 18, 12), cone: new THREE.ConeGeometry(1, 1, 14), cyl: new THREE.CylinderGeometry(1, 1, 1, 16), box: new THREE.BoxGeometry(1, 1, 1),
     };
     shadowOnly = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
     glowTex = World3D.glowTexture();
@@ -82,7 +82,7 @@ const Actors = (() => {
     const g = c.getContext('2d');
     g.fillStyle = base; g.fillRect(0, 0, 16, 64);
     g.fillStyle = stripe; for (let k = 0; k < 4; k++) g.fillRect(0, k * 16 + 4, 16, 6);
-    const t = tmp(new THREE.CanvasTexture(c)); t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    const t = tmp(new THREE.CanvasTexture(c)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding;
     return tmp(new THREE.MeshStandardMaterial({ map: t, roughness: 0.8 }));
   }
   function mesh(geo, m, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) {
@@ -177,8 +177,8 @@ const Actors = (() => {
       case 'beard': U.add(mesh(GE.cone, mat('#f8f9fa'), 0, hy - hr * 0.95, 0.16, 0.3, 0.6, 0.2, Math.PI, 0, 0)); break;
       case 'hat': U.add(mesh(GE.cone, mat(o.hatColor || '#c92a2a'), 0, hy + hr * 1.05, 0, hr * 0.6, 0.6, hr * 0.6, 0, 0, 0.15)); U.add(mesh(GE.sph, mat('#fff'), 0.06, hy + hr * 1.38, 0, 0.08, 0.08, 0.08)); break;
       case 'beret': U.add(mesh(GE.cyl, mat('#7b2d3b'), 0.05, hy + hr * 0.92, 0, hr * 0.75, 0.08, hr * 0.75, 0, 0, 0.2)); break;
-      case 'robe': U.add(mesh(gcache('robe', () => new THREE.CylinderGeometry(0.3, 0.55, 1.0, 12, 1, true)), mat(o.robe || '#e9ecef', { side: THREE.DoubleSide }), 0, -0.2, 0)); break;
-      case 'coat': U.add(mesh(gcache('coat', () => new THREE.CylinderGeometry(0.32, 0.42, 0.9, 12, 1, true)), mat('#f8f9fa', { side: THREE.DoubleSide }), 0, 0.05, 0)); break;
+      case 'robe': U.add(mesh(gcache('robe', () => new THREE.CylinderGeometry(0.3, 0.55, 1.0, 22, 1, true)), mat(o.robe || '#e9ecef', { side: THREE.DoubleSide }), 0, -0.2, 0)); break;
+      case 'coat': U.add(mesh(gcache('coat', () => new THREE.CylinderGeometry(0.32, 0.42, 0.9, 22, 1, true)), mat('#f8f9fa', { side: THREE.DoubleSide }), 0, 0.05, 0)); break;
       case 'tie': U.add(mesh(GE.box, mat('#c92a2a'), 0, 0.32, 0.27, 0.08, 0.35, 0.03, 0.08, 0, 0)); break;
       case 'apron': U.add(mesh(GE.box, mat('#ff8fab'), 0, 0.12, 0.29, 0.42, 0.55, 0.03, 0.1, 0, 0)); break;
       case 'leaves': {
@@ -379,13 +379,13 @@ const Actors = (() => {
     const c = document.createElement('canvas'); c.width = c.height = 64;
     const g = c.getContext('2d'); g.font = '700 52px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.lineWidth = 6; g.strokeStyle = '#1c3d6b'; g.strokeText('♪', 32, 34); g.fillStyle = '#a5d8ff'; g.fillText('♪', 32, 34);
-    return new THREE.CanvasTexture(c);
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t;
   }
   function wonTex() {
     const c = document.createElement('canvas'); c.width = 64; c.height = 32;
     const g = c.getContext('2d'); g.fillStyle = '#69db7c'; g.fillRect(0, 0, 64, 32); g.strokeStyle = '#2b8a3e'; g.lineWidth = 3; g.strokeRect(2, 2, 60, 28);
     g.fillStyle = '#2b8a3e'; g.font = '900 22px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('₩', 32, 17);
-    return new THREE.CanvasTexture(c);
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t;
   }
   function shot(kind) {
     if (!SH.ready) {
@@ -475,7 +475,7 @@ const Actors = (() => {
   // 줍는 것
   function coin() {
     const g = new THREE.Group();
-    const m = mesh(gcache('coin', () => new THREE.CylinderGeometry(0.24, 0.24, 0.07, 16)), mat('#ffd23f', { metalness: 0.18, roughness: 0.35, emissive: '#c98a00', emissiveIntensity: 0.55 }), 0, 0, 0, 1, 1, 1, Math.PI / 2, 0, 0);
+    const m = mesh(gcache('coin', () => new THREE.CylinderGeometry(0.24, 0.24, 0.07, 22)), mat('#ffd23f', { metalness: 0.18, roughness: 0.35, emissive: '#c98a00', emissiveIntensity: 0.55 }), 0, 0, 0, 1, 1, 1, Math.PI / 2, 0, 0);
     g.add(m); g.userData.spin = m;
     g.add(glow('#ffd43b', 0.9, 0.45));
     scene.add(g); return g;

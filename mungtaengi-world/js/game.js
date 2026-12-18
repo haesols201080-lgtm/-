@@ -31,6 +31,13 @@
     if (!renderer || !renderer.getContext()) return false;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    // sRGB 출력 + 영화 같은 톤 (밝은 곳이 하얗게 날아가지 않음)
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    // ACES 는 색이 살짝 바래서 채도를 조금 되살림
+    THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }',
+      'vec3 CustomToneMapping( vec3 color ) { vec3 c = ACESFilmicToneMapping( color ); float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ); return clamp( mix( vec3( l ), c, 1.2 ), 0.0, 1.0 ); }');
+    renderer.toneMapping = THREE.CustomToneMapping;
+    renderer.toneMappingExposure = 1.0;
     maxPR = Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 2);
     pr = maxPR;
     scene = new THREE.Scene();
