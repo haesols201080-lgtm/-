@@ -1300,6 +1300,71 @@ const Decor3D = (() => {
     talkAt('temp', '수온 측정판', x, z, 0.5, 2.6);
   }
 
+  // ---------- 은평구: 뭉탱이 월드 레슬링 링 (타지리리님 내한 경기 · 매니저 케인) ----------
+  function wrestlingRing(x, z, ry) {
+    const g = new THREE.Group(), SZ = 4.6, H = 0.9, hs = SZ / 2;
+    const b = B();
+    b.add(G.box, '#1d1f27', 0, H / 2, 0, 0, 0, 0, SZ + 0.3, H, SZ + 0.3).add(G.box, '#343a40', 0, H - 0.02, 0, 0, 0, 0, SZ + 0.36, 0.06, SZ + 0.36);
+    // 코너 기둥 + 턴버클 (청코너 파랑 · 홍코너 빨강)
+    const pads = ['#1c7ed6', '#f1f3f5', '#e03131', '#f1f3f5'];
+    [[-1, 1], [1, 1], [1, -1], [-1, -1]].forEach(([sx, sz], k) => {
+      b.add(G.cyl8, '#adb5bd', sx * hs, H + 0.75, sz * hs, 0, 0, 0, 0.08, 1.5, 0.08).add(G.sph, '#ced4da', sx * hs, H + 1.52, sz * hs, 0, 0, 0, 0.09, 0.06, 0.09)
+        .add(G.box, pads[k], sx * (hs - 0.1), H + 0.8, sz * (hs - 0.1), 0, Math.atan2(sx, sz), 0, 0.22, 0.9, 0.16);
+    });
+    // 로프 3줄 (빨 · 흰 · 파)
+    const RC = ['#e03131', '#f8f9fa', '#1c7ed6'];
+    [0.45, 0.8, 1.15].forEach((hy, k) => {
+      for (const s of [-1, 1]) {
+        b.add(G.cyl6, RC[k], 0, H + hy, s * hs, 0, 0, PI / 2, 0.028, SZ, 0.028);
+        b.add(G.cyl6, RC[k], s * hs, H + hy, 0, PI / 2, 0, 0, 0.028, SZ, 0.028);
+      }
+    });
+    // 철제 계단 (오른쪽 앞 모서리)
+    for (let k = 0; k < 3; k++) b.add(G.box, '#868e96', hs + 0.55, 0.15 + k * 0.28, hs + 0.55 - k * 0.0, 0, PI / 4, 0, 0.9 - k * 0.22, 0.3, 0.55);
+    // 타이탄트론: 트러스 기둥 + 화면 틀
+    const TZ = -hs - 1.5;
+    for (const sx of [-2.25, 2.25]) b.add(G.cyl8, '#495057', sx, 2.25, TZ, 0, 0, 0, 0.09, 4.5, 0.09).add(G.cyl12, '#343a40', sx, 0.06, TZ, 0, 0, 0, 0.3, 0.12, 0.3);
+    b.add(G.box, '#212529', 0, 3.25, TZ, 0, 0, 0, 4.3, 2.4, 0.18).add(G.box, '#495057', 0, 4.55, TZ, 0, 0, 0, 4.7, 0.14, 0.24);
+    // 조명 2개
+    for (const sx of [-1, 1]) b.add(G.cyl6, '#343a40', sx * (hs + 1.3), 1.7, -0.6, 0, 0, 0, 0.06, 3.4, 0.06).add(G.cyl12, '#212529', sx * (hs + 1.15), 3.35, -0.6, 0, 0, sx * 0.9, 0.17, 0.32, 0.17);
+    g.add(b.mesh());
+    // 매트
+    const mat = canvasTex(512, 512, (c, w, h) => {
+      c.fillStyle = '#e8ebee'; c.fillRect(0, 0, w, h);
+      for (let k = 0; k < 900; k++) { c.fillStyle = `rgba(120,130,140,${0.04 + (k % 5) * 0.01})`; c.fillRect((k * 61) % w, (k * 37) % h, 3, 3); }
+      c.strokeStyle = '#adb5bd'; c.lineWidth = 6; c.strokeRect(14, 14, w - 28, h - 28);
+      c.beginPath(); c.arc(w / 2, h / 2, 150, 0, PI * 2); c.fillStyle = '#5c940d'; c.fill();
+      c.beginPath(); c.arc(w / 2, h / 2, 136, 0, PI * 2); c.fillStyle = '#82c91e'; c.fill();
+      c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff';
+      c.font = `900 64px ${K.FONT}`; c.fillText('뭉탱이', w / 2, h / 2 - 30); c.font = `900 48px ${K.FONT}`; c.fillText('월드', w / 2, h / 2 + 34);
+    });
+    const mp = new THREE.Mesh(new THREE.PlaneGeometry(SZ + 0.3, SZ + 0.3), new THREE.MeshStandardMaterial({ map: mat, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }));
+    mp.rotation.x = -PI / 2; mp.position.y = H; mp.receiveShadow = true; g.add(mp);
+    // 에이프런 글씨
+    const ap = label('뭉탱이!  뭉탱이!  뭉탱이!', 3.6, { bg: 'rgba(29,31,39,1)', fg: '#ffe066', size: 60, glow: 0.45 }); ap.position.set(0, H * 0.5, hs + 0.155); ap.scale.setScalar(0.9); g.add(ap);
+    const ap2 = label('타지리리님 한판 해요!', 3.0, { bg: 'rgba(29,31,39,1)', fg: '#f8f9fa', size: 56, glow: 0.4 }); ap2.position.set(hs + 0.155, H * 0.5, 0); ap2.rotation.y = PI / 2; ap2.scale.setScalar(0.9); g.add(ap2);
+    // 타이탄트론 화면: 입장곡 이퀄라이저
+    const scr = canvasTex(512, 288, () => {}), sx2 = scr.image.getContext('2d');
+    let acc = 0, ph = 0;
+    const draw = t => {
+      const w = 512, h = 288; sx2.fillStyle = '#0b0d14'; sx2.fillRect(0, 0, w, h);
+      const gr = sx2.createLinearGradient(0, 0, w, h); gr.addColorStop(0, 'rgba(130,201,30,.35)'); gr.addColorStop(1, 'rgba(28,126,214,.35)'); sx2.fillStyle = gr; sx2.fillRect(0, 0, w, h);
+      sx2.textAlign = 'center'; sx2.textBaseline = 'middle'; sx2.fillStyle = '#ffe066'; sx2.font = `900 46px ${K.FONT}`; sx2.fillText('뭉탱이 월드 케인', w / 2, 62);
+      sx2.fillStyle = '#e9ecef'; sx2.font = `800 24px ${K.FONT}`; sx2.fillText('♪ 뭉탱이월드 (뭉탱이와 타지리 Remix)', w / 2, 112);
+      for (let k = 0; k < 24; k++) { const v = 0.25 + 0.75 * Math.abs(Math.sin(t * (2.1 + (k % 5) * 0.7) + k * 1.7)); const bh = v * 110; sx2.fillStyle = k % 2 ? '#82c91e' : '#ffd43b'; sx2.fillRect(30 + k * 19.2, 262 - bh, 14, bh); }
+      scr.needsUpdate = true;
+    };
+    draw(0);
+    const sp = basicPlane(scr, 4.0, 2.25); sp.position.set(0, 3.25, TZ + 0.1); g.add(sp);
+    K.anims.push(dt => { acc += dt; ph += dt; if (acc > 0.12) { acc = 0; draw(ph); } });
+    for (const sx of [-1, 1]) { const [wx, wz] = local(x, z, ry, sx * (hs + 1.0), -0.6); glowAt(g, sx * (hs + 1.0), 3.25, -0.6, 2.2, wx, wz); }
+    put(g, x, z, ry, 4.4);
+    K.obox(x, z, SZ + 0.4, SZ + 0.4, ry);
+    for (const [lx, lz, r] of [[-2.25, TZ, 0.2], [2.25, TZ, 0.2], [hs + 0.55, hs + 0.55, 0.5], [-(hs + 1.3), -0.6, 0.15], [hs + 1.3, -0.6, 0.15]]) { const [cx, cz] = local(x, z, ry, lx, lz); K.circle(cx, cz, r); }
+    const [tx, tz] = local(x, z, ry, 0, hs + 0.2);
+    K.talkSpots.push({ id: 'ring', name: '레슬링 링', x: tx, z: tz, rr: 0.4, h: 2.4 });
+  }
+
   // ---------- 늪: 선발대 캠프 (선발대에게 영광을!) ----------
   function campfireFx(g, fx, fz, wx, wz) {
     // 불꽃: 더하기 섞기 원뿔 3겹 + 빛 + 연기
@@ -1558,6 +1623,7 @@ const Decor3D = (() => {
       if (o.alt && chestOk[o.region]) continue;
       if (at(chest, px, pz, 1.1, Object.assign({ slope: 0.5 }, o), 0, 0) && o.region) chestOk[o.region] = true;
     }
+    at(wrestlingRing, C.x - 24, C.z - 14, 4.6, { region: 'city', road: true, slope: 0.6 }, C.x, C.z);
     // 늪 · 설원 보강: 선발대 캠프 · 스트레스 측정기 · 겨울배 과수원 · 얼음 결정
     at(camp, W.x - 4, W.z - 35, 4.2, { region: 'swamp', slope: 0.7 }, W.x, W.z);
     at(stressMeter, W.x + 6, W.z + 26, 1.9, { region: 'swamp', slope: 0.8 }, W.x, W.z);

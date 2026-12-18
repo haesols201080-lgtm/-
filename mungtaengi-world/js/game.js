@@ -80,7 +80,7 @@
       kaneT: 30 + rnd() * 30, blessT: 0, machCd: 0, barkT: 2, noinLoss: 0, skibiya: false,
       chests: [], stickBroke: false, tennisOk: false, hukGift: false, tempCd: 0, ugCd: 0, ruleCd: 0, whiffCd: 0, idleT: 0, wadeCd: 0,
       subT: 60 + rnd() * 40, seatT: 75 + rnd() * 45, title: '',
-      deathAt: [], muteT: 0, muteBreak: 0, campLoot: false, campCd: 0, stressCd: 0, gaeheon: 0,
+      deathAt: [], muteT: 0, muteBreak: 0, campLoot: false, campCd: 0, stressCd: 0, gaeheon: 0, ringCd: 0,
     };
   }
   function newPlayer() {
@@ -89,7 +89,7 @@
       hp: 100, maxHp: 100, mp: 60, maxMp: 60, lv: 1, exp: 0, gold: 10000, atk: 12,
       atkCd: 0, swing: -1, dashT: 0, dashCd: 0, dashDir: { x: 0, z: -1 }, inv: 0, hurtT: 0, combo: 0, comboT: 0,
       redT: 0, redTick: 0, bigT: 0, smallT: 0, omegaT: 0, beamDir: { x: 0, z: -1 }, beamTick: 0, bow: 0, bowT: 0,
-      moving: false, speed: 0, lowWarned: false, calmHint: false, critT: 0, quiet: 0, slam: false, kofT: 0, dakT: 0, jukT: 0 };
+      moving: false, speed: 0, lowWarned: false, calmHint: false, critT: 0, quiet: 0, slam: false, kofT: 0, dakT: 0, jukT: 0, ringT: 0 };
   }
 
   // ---------- 저장 ----------
@@ -113,6 +113,7 @@
     if (S.time - S.seenToastT > 1.2) { UI.toast('도감 등록: ' + ZZAL.picName(key)); S.seenToastT = S.time; }
   }
   const atkBonus = () => Math.floor(Object.keys(S.seen).length / 6);
+  const ringAtk = () => (p.ringT > 0 ? 5 : 0);
 
   // ---------- 입력 ----------
   const keys = {};
@@ -355,7 +356,7 @@
     fountain: () => talkFountain(), karaoke: () => talkKaraoke(), noin: () => talkNoin(), shrine: () => talkShrine(),
     pear: () => talkPear(), news: () => talkNews(), salon: () => talkSalon(), skibiya: () => talkSkibiya(),
     booth: n => talkBooth(n), huk: () => talkHuk(), tennis: () => talkTennis(), temp: () => talkTemp(), chest: n => talkChest(n),
-    camp: () => talkCamp(), stress: n => talkStress(n),
+    camp: () => talkCamp(), stress: n => talkStress(n), ring: n => talkRing(n),
   };
   function pay(n, label) {
     if (p.gold < n) { UI.toast('돈이 부족해!'); UI.burst(['돈 없음 ㅋㅋ', '파산 ㅋㅋ'], 2); return false; }
@@ -468,6 +469,7 @@
       '[교육] 케인능력고사 오답 속출... 흐음맨 "정답하고 관련이 없기만 해봐"',
       '[문화] 뭉탱교 신도 급증... "모두 뭉탱신에게 뭉-멘"',
       '[생활] 겨울배 노점 인기... 상인 "얘! 겨울배가 맛있단다"',
+      '[스포츠] 케저씨, 타지리리님 매니저로 링 입장... 관중 일제히 "뭉탱이!"',
     ];
     if (S.pieces) L.push(`[정치] 뭉탱이 조각 ${S.pieces}/5 모여... 케황 "근본이로다"`);
     if (st.kills) L.push(`[사건] 야생의 케인 ${st.kills}마리 쓰러져... 케협 "미션 도네 받습니다"`);
@@ -610,6 +612,33 @@
     pf(c === 0 ? '수온은 적당했다 (HP 회복)' : '발이 시원하다 (HP 회복)', '#74c0fc', 15);
     if (c === 0) UI.kane('수온은 적당한가~', 600);
   }
+  // 레슬링 링: 2023 타지리 내한 경기 때 케인이 매니저로 링에 섬 · 2024엔 링에 난입
+  async function talkRing(n) {
+    const c = await UI.dialog([{ name: '뭉탱이 월드 레슬링 링', text: '타이탄트론에 "뭉탱이월드 (뭉탱이와 타지리 Remix)"가 걸려 있다. 타지리리님 내한 경기 때 케인이 매니저로 링에 올랐던 날을 기념한 링이다.',
+      choices: ['매니저로 입장한다', '링에 난입한다', '"타지리리님 한판 해요!"', '그냥 간다'] }]);
+    if (c == null || c === 3) return;
+    if (c === 0) {
+      await UI.dialog([{ name: '링 아나운서', text: '청코너~ 오늘의 매니저... 뭉탱이 월드~ 케이이인!' }]);
+      UI.burst('ring', 8, 1800);
+      UI.sfx('boss');
+      if (S.ringCd > 0) { pf('관중: 뭉탱이! 뭉탱이!', '#ffd43b', 16); return; }
+      S.ringCd = 75; p.ringT = 45;
+      S.viewers += 2000 + Math.floor(rnd() * 2000);
+      UI.cutin('mungtaengi', '매니저 입장!', '관중: "뭉탱이!" · 45초 동안 공격력 +5', '#1c7ed6', 1900);
+    } else if (c === 1) {
+      const g = hAt(n.x, n.z);
+      S.shake = Math.max(S.shake, 12); UI.sfx('slam');
+      Actors.shock(n.x, g + 0.9, n.z, 5, 0.6, '#ffe066');
+      Actors.burst(n.x, g + 1.4, n.z, '#ffe066', 24, 7, 0.25);
+      pf('케인 난입!', '#ff922b', 20, 1.4);
+      UI.burst('ringIn', 6, 1500);
+    } else if (c === 2) {
+      UI.kane('타지리리님 한판 해요~', 300);
+      await sleep(700);
+      await UI.dialog([{ name: '뭉탱이 월드 레슬링 링', text: '링은 비어 있다... 대신 관중석에서 "타지리! 타지리!" 연호가 들린다.' }]);
+      UI.burst('ringTj', 6, 1600);
+    }
+  }
   async function talkCamp() {
     const c = await UI.dialog([{ name: '선발대 캠프', text: '늪 한가운데 선발대 캠프. 모닥불이 타닥타닥 타고, 깃발엔 "선발대에게 영광을!"이라고 써 있다.',
       choices: ['선발대에게 영광을!', '모닥불 앞에서 쉰다', S.campLoot ? '보급품 상자 (텅 빔)' : '선발대 보급품을 연다', '그냥 간다'] }]);
@@ -697,7 +726,8 @@
     if (p.kofT > 0) { p.kofT -= dt; if (p.kofT <= 0) UI.toast('킹오브 감이 떨어졌다'); }
     if (p.dakT > 0) { p.dakT -= dt; if (p.dakT <= 0) UI.toast('닭도리탕 힘이 끝났다'); }
     if (p.jukT > 0) p.jukT -= dt;
-    S.campCd -= dt; S.stressCd -= dt;
+    if (p.ringT > 0) { p.ringT -= dt; if (p.ringT <= 0) UI.toast('관중 함성이 잦아들었다'); }
+    S.campCd -= dt; S.stressCd -= dt; S.ringCd -= dt;
     // 숫말선언: "지금부터 말 안 하고 플레이합니다" → 금방 말함
     if (S.muteT > 0) {
       S.muteT -= dt; S.muteBreak -= dt;
@@ -1892,7 +1922,7 @@
       if (d > range + m.rad) continue;
       if (Math.abs(m.y - p.y) > 2.2 + (m.boss ? m.scale * 1.5 : 0)) continue;
       if (d > m.rad + 0.5 && (dx * dir.x + dz * dir.z) / d < Math.cos(1.2)) continue;
-      damageMon(m, p.atk + atkBonus(), dx / (d || 1), dz / (d || 1));
+      damageMon(m, p.atk + atkBonus() + ringAtk(), dx / (d || 1), dz / (d || 1));
       any = true;
     }
     const sorry = S.npcs.find(n => n.id === 'sorry');
@@ -1999,7 +2029,7 @@
     for (const m of S.mons.slice()) {
       const d = Math.hypot(m.x - p.x, m.z - p.z);
       if (d < R + m.rad && Math.abs(m.y - p.y) < 2.5) {
-        damageMon(m, (p.atk + atkBonus()) * 1.5, (m.x - p.x) / (d || 1), (m.z - p.z) / (d || 1));
+        damageMon(m, (p.atk + atkBonus() + ringAtk()) * 1.5, (m.x - p.x) / (d || 1), (m.z - p.z) / (d || 1));
         if (!m.boss) m.hvy = 6;
         any = true;
       }
