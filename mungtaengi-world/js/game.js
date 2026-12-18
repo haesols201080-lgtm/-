@@ -16,6 +16,7 @@
   const U = 1 / 22;              // 예전 2D 픽셀 값 → 미터
   const isTouch = () => window.matchMedia && matchMedia('(pointer: coarse)').matches;
   const hAt = (x, z) => World3D.heightAt(x, z);
+  const gAt = (x, z) => World3D.groundAt(x, z); // 낮은 단 위까지 포함한 발 높이
 
   // ---------- 렌더러 ----------
   const cv = $('#game'), ov = $('#ov'), og = ov.getContext('2d');
@@ -33,7 +34,7 @@
     maxPR = Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 2);
     pr = maxPR;
     scene = new THREE.Scene();
-    camera = new THREE.PerspectiveCamera(55, 1, 0.1, 700);
+    camera = new THREE.PerspectiveCamera(55, 1, 0.2, 700); // near 를 너무 작게 하면 먼 곳 깊이 정밀도가 떨어져 Z파이팅이 생김
     return true;
   }
   function resize() {
@@ -276,7 +277,7 @@
   function npcBase(id) {
     const [x, z] = World3D.spots[id];
     const ang0 = id === 'oldkane' ? Math.PI / 2 : id === 'bankrupt' ? Math.PI : Math.atan2(0 - x, 6 - z);
-    return { x, z, y: hAt(x, z), ang0 };
+    return { x, z, y: gAt(x, z), ang0 };
   }
   function placeNPCActors() {
     for (const [id, key, , look] of NPCS) {
@@ -1084,6 +1085,8 @@
   function moveEnt(e, dx, dz, ignoreProps) {
     const r = e.cr;
     let hit = false;
+    // 이미 무언가에 끼어 있으면 빠져나올 수 있게 이번엔 막지 않음
+    if (e === p && !ignoreProps && World3D.blocked(e.x, e.z, r) && !World3D.blocked(e.x, e.z, r, true)) ignoreProps = true;
     const n = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dz)) / 0.35));
     const sx = dx / n, sz = dz / n;
     for (let i = 0; i < n; i++) {
@@ -1175,7 +1178,7 @@
     if (m.aggro && d < 9 && m.fleeT <= 0) m.fa = Math.atan2(dx, dz);
     m.ang += angDiff(m.fa, m.ang) * Math.min(1, dt * 10);
     m.hvy -= 22 * dt; m.hy = Math.max(0, m.hy + m.hvy * dt); if (m.hy === 0 && m.hvy < 0) m.hvy = 0;
-    m.y = hAt(m.x, m.z) + m.hy;
+    m.y = gAt(m.x, m.z) + m.hy;
     // 몸통 박치기
     if (d < m.rad + p.r && p.y - m.y < 1.1 * m.scale && m.born > 0.4) {
       if (m.ai === 'thief' && m.fleeT <= 0) {
@@ -1275,7 +1278,7 @@
   }
   function dropHazards() { for (const h of S.hazards) Actors.remove(h.obj); S.hazards.length = 0; S.waves.length = 0; }
   const bossSay = (b, text, color, size = 20) => floater(b.x, headOf(b) + 0.8, b.z, text, color, size);
-  const pGrounded = (lim = 0.45) => p.y - hAt(p.x, p.z) < lim;
+  const pGrounded = (lim = 0.45) => p.y - gAt(p.x, p.z) < lim;
   function bossMove(b, mv) {
     const dx = p.x - b.x, dz = p.z - b.z, a = Math.atan2(dz, dx);
     const rage = b.rage;
@@ -1619,7 +1622,7 @@
     if (!S || S.mode !== 'play') return;
     if (p.atkCd > 0 || p.dashT > 0) return;
     // 공중이면 내려찍기
-    if (!p.grounded && p.y - hAt(p.x, p.z) > 0.6) {
+    if (!p.grounded && p.y - gAt(p.x, p.z) > 0.6) {
       if (!p.slam) { p.slam = true; p.vy = -22; p.swing = 0; p.atkCd = 0.35; UI.sfx('dash'); }
       return;
     }
@@ -1778,7 +1781,7 @@
   }
   function respawn() {
     const [x, z] = World3D.spots.spawn;
-    p.x = x; p.z = z; p.y = hAt(x, z); p.vy = 0; p.grounded = true; p.slam = false;
+    p.x = x; p.z = z; p.y = gAt(x, z); p.vy = 0; p.grounded = true; p.slam = false;
     p.hp = p.maxHp; p.mp = p.maxMp; p.inv = 1.5; p.lowWarned = false;
     p.redT = p.bigT = p.smallT = p.omegaT = 0;
     dropMons(m => Math.hypot(m.x - x, m.z - z) < 40);
@@ -2116,9 +2119,10 @@
     const want = Math.atan2(p.dir.x, p.dir.z);
     p.ang += angDiff(want, p.ang) * Math.min(1, dt * 14);
     // 점프 · 중력
-    const g = hAt(p.x, p.z);
+    const g = gAt(p.x, p.z);
     if (p.grounded) {
-      if (p.y - g > 0.6) { p.grounded = false; p.vy = 0; } else p.y = g;
+      // 단 오르내릴 땐 살짝 부드럽게
+      if (p.y - g > 0.6) { p.grounded = false; p.vy = 0; } else { const dy = g - p.y; p.y = Math.abs(dy) < 0.1 ? g : p.y + dy * Math.min(1, dt * 22); }
     }
     if (!p.grounded) {
       p.vy -= (p.slam ? 40 : 24) * dt;
@@ -2267,6 +2271,8 @@
     for (let i = 2; i <= 12; i++) {
       const d = dist * i / 12;
       const x = tx + ux * d, z = tz + uz * d, y = ty + uy * d;
+      // 언덕이 카메라와 캐릭터 사이를 가리면 카메라를 앞으로 당김
+      if (y < hAt(x, z) + 0.45) return Math.max(2.4, d - 0.9);
       for (const f of fp) {
         if (f.w < 1.2 || f.d < 1.2) continue;
         if (Math.abs(x - f.x) < f.w / 2 + 0.3 && Math.abs(z - f.z) < f.d / 2 + 0.3 && y - hAt(f.x, f.z) < (f.tower ? 40 : 7.5)) return Math.max(2.4, d - 0.8);
@@ -2540,7 +2546,7 @@
     if (sv) {
       const sp = sv.p || {};
       ['hp', 'maxHp', 'mp', 'maxMp', 'lv', 'exp', 'gold', 'atk'].forEach(k => { if (Number.isFinite(sp[k])) p[k] = sp[k]; });
-      if (sv.v === 3 && Number.isFinite(sp.x) && Number.isFinite(sp.z) && !World3D.blocked(sp.x, sp.z, 0.5)) { p.x = sp.x; p.z = sp.z; p.y = hAt(p.x, p.z); }
+      if (sv.v === 3 && Number.isFinite(sp.x) && Number.isFinite(sp.z) && !World3D.blocked(sp.x, sp.z, 0.5)) { p.x = sp.x; p.z = sp.z; p.y = gAt(p.x, p.z); }
       S.pieces = sv.pieces || 0; S.bossesDown = sv.bossesDown || {}; S.items = Object.assign(S.items, sv.items || {});
       S.hasPet = !!sv.hasPet; S.skills = Object.assign(S.skills, sv.skills || {}); S.seen = sv.seen || {};
       S.clock = sv.clock || S.clock; S.stats = Object.assign(S.stats, sv.stats || {}); S.won = !!sv.won; S.soulDay = sv.soulDay != null ? sv.soulDay : -1;
@@ -2620,9 +2626,9 @@
     $('#helpbtn').onclick = () => openHelp();
     ZZAL.onChange(() => { const t2 = $('#titleimg'); if (t2) { t2.innerHTML = ''; t2.appendChild(ZZAL.imgEl('title')); } lastFace = ''; });
     window.__MTW = {
-      get S() { return S; }, get p() { return p; }, get CAM() { return CAM; }, get camera() { return camera; }, get renderer() { return renderer; },
+      get S() { return S; }, get p() { return p; }, get CAM() { return CAM; }, get camera() { return camera; }, get renderer() { return renderer; }, get scene() { return scene; },
       get pr() { return pr; }, startGame, spawnBoss, makeDonation, openGallery, openShop, openQuiz, openGacha, openMap, World3D, Actors, skill, attack, jump, dash, interact,
-      kill: m => kill(m), tp: (x, z) => { p.x = x; p.z = z; p.y = hAt(x, z); p.vy = 0; p.grounded = true; CAM.init = false; },
+      kill: m => kill(m), tp: (x, z) => { p.x = x; p.z = z; p.y = gAt(x, z); p.vy = 0; p.grounded = true; CAM.init = false; },
       setClock: ph => { S.clock = Math.floor(S.clock / DAY) * DAY + ph * DAY; },
     };
   }

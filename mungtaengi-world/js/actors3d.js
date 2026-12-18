@@ -96,7 +96,7 @@ const Actors = (() => {
   function make(o = {}) {
     if (!GE) initGeo();
     const s = o.scale || 1;
-    const root = new THREE.Group();
+    const root = new THREE.Group(); root.userData.actor = true;
     const body = new THREE.Group(); body.scale.setScalar(s); root.add(body);
     const shirt = o.stripes ? stripeMat(o.shirt || '#f8f9fa', o.stripes) : (o.ownShirt ? tmp(new THREE.MeshStandardMaterial({ color: o.shirt || '#f8f9fa', roughness: 0.8 })) : mat(o.shirt || '#f8f9fa'));
     const pants = mat(o.pants || '#2b2f3a'), skin = mat(o.skin || '#f1c7a5'), shoes = mat(o.shoe || '#1f1f24');

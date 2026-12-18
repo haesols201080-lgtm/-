@@ -214,7 +214,7 @@ const Decor3D = (() => {
     draw();
     let acc = 0;
     K.anims.push(dt => { acc += dt; if (acc > 1.3) { acc = 0; push(); if (lines.length > 40) lines.splice(0, 20); draw(); } });
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 2.85), new THREE.MeshStandardMaterial({ map: t, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 0.7, roughness: 0.6 }));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 2.85), new THREE.MeshStandardMaterial({ map: t, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 0.7, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }));
     return m;
   }
 
@@ -290,7 +290,7 @@ const Decor3D = (() => {
       c.strokeStyle = '#d6336c'; c.lineWidth = 7; c.beginPath(); c.arc(0, 0, 62, 0, PI * 2); c.stroke();
       c.fillStyle = '#d6336c'; c.font = `400 34px ${K.FONT}`; c.textAlign = 'center'; c.fillText('깠다구!!', 0, 4); c.restore();
     });
-    const paper = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshStandardMaterial({ map: t, roughness: 0.9, side: THREE.DoubleSide, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 0.12 }));
+    const paper = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshStandardMaterial({ map: t, roughness: 0.9, side: THREE.DoubleSide, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 0.12, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }));
     paper.position.set(0, y0 + H / 2, 0.05); g.add(paper);
     const lb = label('계약서 깠다구!! (진짜 읽었음)', 3.0, { bg: 'rgba(120,20,50,.92)', fg: '#fff0f6', size: 52 }); lb.position.set(0, y0 + H + 0.62, 0.12); g.add(lb);
     put(g, x, z, ry, 2.2);
@@ -515,7 +515,7 @@ const Decor3D = (() => {
     bd.position.set(0, 0, -1.8); g.add(bd);
     g.scale.setScalar(1.5);
     put(g, x, z, ry, 4.0);
-    K.circle(x, z, 2.4);
+    K.circle(x, z, 1.8);
   }
   function teslaCoil(x, z) {
     const g = new THREE.Group();
@@ -657,6 +657,9 @@ const Decor3D = (() => {
     for (let k = 0; k < 80 && n < 9; k++) {
       const x = C.x + (R() - 0.5) * 86, z = C.z + (R() - 0.5) * 86;
       if (!fits(x, z, 2.4, { road: true, region: 'city' })) continue;
+      // 비탈에 세우면 차가 땅에 파묻힘: 네 바퀴 자리 높이가 거의 같은 곳만
+      const hs = [[-1, -2.1], [1, -2.1], [-1, 2.1], [1, 2.1], [0, 0]].map(([a, b]) => K.heightAt(x + a, z + b));
+      if (Math.max(...hs) - Math.min(...hs) > 0.12) continue;
       const ry = R() < 0.5 ? 0 : PI / 2, c = cols[n % cols.length], y = K.heightAt(x, z);
       const m = K.mat4(x, y, z, 0, ry, 0, 1, 1, 1), add = (geo, col, mm) => b.addM(geo, col, m.clone().multiply(mm));
       add(G.box, c, K.mat4(0, 0.6, 0, 0, 0, 0, 1.8, 0.6, 4.0));
@@ -753,7 +756,8 @@ const Decor3D = (() => {
         add(G.torus, '#8a6a2a', K.mat4(bx + 0.3, by, bz, 0, PI / 2, 0, 0.79, 0.79, 0.6));
         add(G.torus, '#8a6a2a', K.mat4(bx - 0.3, by, bz, 0, PI / 2, 0, 0.79, 0.79, 0.6));
       }
-      K.circle(x, z, 1.9); K.reserve(x, z, 3.4);
+      K.obox(x, z, 3.0, 1.5, ry, false); if (n % 2) K.circle(x + Math.sin(ry) * 1.8 + Math.cos(ry) * 0.2, z + Math.cos(ry) * 1.8 - Math.sin(ry) * 0.2, 0.75);
+      K.reserve(x, z, 3.4);
       const lb = label(n % 2 ? '뭉탱이로 있다가...' : '뭉탱이 (묶음)', 2.0, { size: 54 });
       const sg = new THREE.Group(); sg.add(lb); lb.position.y = 1.45;
       sg.add(B().add(G.box, '#7a5230', 0, 0.7, -0.05, 0, 0, 0, 0.12, 1.4, 0.1).mesh());
@@ -773,14 +777,14 @@ const Decor3D = (() => {
     const sp = new THREE.Sprite(K.glowMat); sp.scale.set(s, s, 1); sp.position.set(px, py, pz); g.add(sp);
     K.lamps.push({ x: wx, z: wz, glow: sp });
   }
-  function basicPlane(tex, w, h) { return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })); }
+  function basicPlane(tex, w, h) { return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 })); }
 
   // ---------- 은평구: 왕코노래방 (케경호 무대) ----------
   function karaoke(x, z, ry) {
     const g = new THREE.Group();
     const b = B();
     b.add(G.box, '#241a3d', 0, 0.12, 0, 0, 0, 0, 5.4, 0.24, 4.4)
-      .add(G.box, '#3d2a6b', 0, 1.95, -2.1, 0, 0, 0, 5.4, 3.7, 0.22)
+      .add(G.box, '#3d2a6b', 0, 1.95, -2.1, 0, 0, 0, 4.96, 3.7, 0.22)
       .add(G.box, '#3d2a6b', -2.6, 1.95, 0, 0, 0, 0, 0.22, 3.7, 4.4).add(G.box, '#3d2a6b', 2.6, 1.95, 0, 0, 0, 0, 0.22, 3.7, 4.4)
       .add(G.box, '#1e1533', 0, 3.92, 0, 0, 0, 0, 5.8, 0.26, 4.8).add(G.box, '#120c22', 0, 4.12, 0, 0, 0, 0, 5.4, 0.16, 4.4);
     // 체크 바닥 타일
@@ -809,11 +813,11 @@ const Decor3D = (() => {
       c.font = `900 40px ${K.FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
       c.lineWidth = 7; c.strokeStyle = '#000'; c.strokeText('♪ 니 니게~ 니 니게~ ♪', w / 2, h / 2); c.fillStyle = col; c.fillText('♪ 니 니게~ 니 니게~ ♪', w / 2, h / 2);
     });
-    const ly0 = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.33), new THREE.MeshBasicMaterial({ map: lyr('#ffffff'), transparent: true, toneMapped: false }));
+    const ly0 = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.33), new THREE.MeshBasicMaterial({ map: lyr('#ffffff'), transparent: true, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -8 }));
     ly0.position.set(0, 1.62, -1.88); g.add(ly0);
     const t1 = lyr('#4dd2ff');
     const lgeo = new THREE.PlaneGeometry(2.6, 0.33); lgeo.translate(1.3, 0, 0);
-    const ly1 = new THREE.Mesh(lgeo, new THREE.MeshBasicMaterial({ map: t1, transparent: true, toneMapped: false })); ly1.position.set(-1.3, 1.62, -1.87); g.add(ly1);
+    const ly1 = new THREE.Mesh(lgeo, new THREE.MeshBasicMaterial({ map: t1, transparent: true, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -12 })); ly1.position.set(-1.3, 1.62, -1.87); g.add(ly1);
     // 미러볼 · 조명
     const ball = new THREE.Mesh(G.sph16, new THREE.MeshStandardMaterial({ color: '#d0d4dc', metalness: 0.95, roughness: 0.2, flatShading: true }));
     ball.scale.setScalar(0.32); ball.position.set(0, 3.35, 0); g.add(ball);
@@ -1099,35 +1103,37 @@ const Decor3D = (() => {
   // ---------- 전부 놓기 ----------
   function build(kit) {
     K = kit; THREE = K.THREE; G = K.G;
-    const at = (fn, x, z, r, o, tx = 0, tz = 0) => { const p = findSpot(x, z, r, o); const ry = p ? face(p[0], p[1], tx, tz) : 0; placed.push([fn.name, p ? +p[0].toFixed(1) : null, p ? +p[1].toFixed(1) : null, +ry.toFixed(2)]); if (p) fn(p[0], p[1], ry); return p; };
+    const sc = K.scene;
+    const tag = (name, f) => { const n0 = sc.children.length; f(); for (let i = n0; i < sc.children.length; i++) { const u = sc.children[i].userData; if (!u.src) u.src = 'decor:' + name; } };
+    const at = (fn, x, z, r, o, tx = 0, tz = 0) => { const p = findSpot(x, z, r, o); const ry = p ? face(p[0], p[1], tx, tz) : 0; placed.push([fn.name, p ? +p[0].toFixed(1) : null, p ? +p[1].toFixed(1) : null, +ry.toFixed(2)]); if (p) tag(fn.name, () => fn(p[0], p[1], ry)); return p; };
     // 마을
-    bunting();
+    tag('bunting', bunting);
     at(protractor, -13, 24.5, 4.2, { inTown: true });
     at(mintCart, -12, -21, 2.4, { inTown: true });
     at(studio, 14, -22, 4.6, { inTown: true });
     at(hedgeLetters, 26.5, 22, 4.8, { inTown: true });
     at(contractScroll, 33.5, -4.5, 1.8, { inTown: true });
-    innZzz();
-    memeBillboards();
-    roadSigns();
+    tag('innZzz', innZzz);
+    tag('memeBillboards', memeBillboards);
+    tag('roadSigns', roadSigns);
     // 지역
     const F = K.BY_ID.forest, D = K.BY_ID.desert, Sn = K.BY_ID.snow, L = K.BY_ID.lab, Bc = K.BY_ID.beach, W = K.BY_ID.swamp, C = K.BY_ID.city, S = K.BY_ID.station;
-    pinecones();
+    tag('pinecones', pinecones);
     at(noseRobot, D.x - 25, D.z - 12, 3.6, { region: 'desert' }, D.x, D.z);
     at(iceSculpture, Sn.x - 18, Sn.z + 12, 2.6, { region: 'snow' }, Sn.x, Sn.z);
     at(sleigh, Sn.x - 24, Sn.z + 4, 1.8, { region: 'snow' }, Sn.x, Sn.z);
     at(compPile, L.x + 14, L.z + 20, 3.8, { region: 'lab' }, L.x, L.z);
-    const tc = findSpot(L.x - 15, L.z + 18, 1.4, { region: 'lab' }); if (tc) teslaCoil(tc[0], tc[1]);
+    const tc = findSpot(L.x - 15, L.z + 18, 1.4, { region: 'lab' }); if (tc) tag('teslaCoil', () => teslaCoil(tc[0], tc[1]));
     at(lifeguard, Bc.x - 2, Bc.z + 24, 2.2, { region: 'beach' }, Bc.x + 30, Bc.z);
     at(rveloRack, Bc.x - 24, Bc.z - 4, 2.0, { region: 'beach' }, Bc.x, Bc.z);
     at(portaPotty, W.x + 28, W.z - 6, 1.6, { region: 'swamp' }, W.x, W.z);
     at(jadeDragon, C.x - 24, C.z + 2, 3.0, { region: 'city', road: true }, C.x, C.z);
     at(drumstick, C.x - 26, C.z - 22, 1.8, { region: 'city', road: true }, C.x, C.z);
-    parkedCars();
-    train();
+    tag('parkedCars', parkedCars);
+    tag('train', train);
     at(parcelStack, S.x - 14, S.z - 16, 1.6, { road: true }, S.x, S.z);
-    hayBundles();
-    blimp();
+    tag('hayBundles', hayBundles);
+    tag('blimp', blimp);
     // 말 걸 수 있는 밈 소품
     at(newsStand, 9, 13.5, 1.6, { inTown: true });
     at(karaoke, C.x + 24, C.z + 20, 3.6, { region: 'city', road: true }, C.x, C.z);
@@ -1137,7 +1143,7 @@ const Decor3D = (() => {
     at(pearStand, Sn.x + 4, Sn.z + 24, 2.2, { region: 'snow' }, Sn.x, Sn.z);
     at(snowman, Sn.x + 9, Sn.z + 17, 1.4, { region: 'snow', slope: 0.8 }, Sn.x + 4, Sn.z + 30);
     at(skibiya, D.x + 4, D.z + 26, 3.4, { region: 'desert' }, D.x, D.z);
-    machCamOnRoad();
+    tag('machCamOnRoad', machCamOnRoad);
   }
   return { build, placed };
 })();
