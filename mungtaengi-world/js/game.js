@@ -97,7 +97,7 @@
   function see(key) {
     if (!key || S.seen[key] || !ZZAL.has(key)) return;
     S.seen[key] = 1;
-    if (S.time - S.seenToastT > 1.2) { UI.toast('도감 등록: ' + ZZAL.label(key)); S.seenToastT = S.time; }
+    if (S.time - S.seenToastT > 1.2) { UI.toast('도감 등록: ' + ZZAL.picName(key)); S.seenToastT = S.time; }
   }
   const atkBonus = () => Math.floor(Object.keys(S.seen).length / 6);
 
@@ -613,7 +613,7 @@
         const card = document.createElement('div'); card.className = 'gcard ' + rar[1];
         card.appendChild(ZZAL.imgEl(key));
         const cap = document.createElement('div'); cap.className = 'cap';
-        cap.textContent = `[${rar[0]}] ${ZZAL.label(key)}` + (isNew ? '  NEW!' : '  (중복 · 2,000원 환급)');
+        cap.textContent = `[${rar[0]}] ${ZZAL.picName(key)}` + (isNew ? '  NEW!' : '  (중복 · 2,000원 환급)');
         card.appendChild(cap);
         res.appendChild(card);
         if (!isNew) p.gold += 2000;
@@ -628,7 +628,8 @@
   // ---------- 퀴즈 (흐음맨) ----------
   function openQuiz() {
     see('heumman');
-    const keys2 = Object.keys(ZZAL.SLOTS).filter(k => ZZAL.has(k) && k !== 'title');
+    // 사진에 이름이 분명히 보이는 짤만 (배역용 대역 얼굴은 퀴즈로 안 냄)
+    const keys2 = ZZAL.quizKeys();
     if (keys2.length < 4) { UI.toast('짤이 부족해서 퀴즈를 못 내'); return; }
     let raf = 0;
     UI.modal((box, close) => {
@@ -659,12 +660,12 @@
       };
       tick();
       opts.forEach(k => {
-        const b = document.createElement('button'); b.className = 'btn'; b.textContent = ZZAL.label(k);
+        const b = document.createElement('button'); b.className = 'btn'; b.textContent = ZZAL.picName(k);
         b.onclick = () => {
           if (done) return;
           done = true; cancelAnimationFrame(raf);
           ZZAL.drawPixel(g, ans, 280, 280, 1);
-          row.querySelectorAll('button').forEach(x => { x.disabled = true; if (x.textContent === ZZAL.label(ans)) x.classList.add('good'); });
+          row.querySelectorAll('button').forEach(x => { x.disabled = true; if (x.textContent === ZZAL.picName(ans)) x.classList.add('good'); });
           see(ans);
           if (k === ans) {
             const r = reward();
@@ -674,7 +675,7 @@
             UI.burst('quizOk', 4); UI.sfx('ok');
           } else {
             b.classList.add('bad');
-            prize.textContent = '땡! 정답은 「' + ZZAL.label(ans) + '」';
+            prize.textContent = '땡! 정답은 「' + ZZAL.picName(ans) + '」';
             UI.react('whatisthis', '이게 뭐냐구 이게!'); see('whatisthis');
             UI.burst('quizNo', 4); UI.sfx('no');
           }
@@ -713,15 +714,16 @@
           const c = document.createElement('canvas'); c.width = 120; c.height = 90;
           ZZAL.drawRect(c.getContext('2d'), k, 0, 0, 120, 90);
           cell.appendChild(c);
-          const s = document.createElement('span'); s.textContent = ZZAL.label(k); cell.appendChild(s);
+          const s = document.createElement('span'); s.textContent = ZZAL.picName(k); cell.appendChild(s);
           cell.onclick = () => {
             view.innerHTML = '';
             view.appendChild(ZZAL.imgEl(k, 'gal-big'));
             const cap = document.createElement('div'); cap.className = 'gal-cap';
-            const where = ZZAL.SLOTS[k] ? ZZAL.SLOTS[k].where : '랜덤 풀 (몬스터 · 광고판 · 뽑기)';
+            const slot = ZZAL.SLOTS[k];
+            const role = slot && ZZAL.picName(k) !== slot.name ? `「${slot.name}」 역 · ${slot.where}` : slot ? slot.where : '랜덤 풀 (몬스터 · 광고판 · 뽑기)';
             cap.innerHTML = '<b></b><small></small><p class="kane-line"></p>';
-            cap.querySelector('b').textContent = ZZAL.label(k);
-            cap.querySelector('small').textContent = '게임 속 자리: ' + where;
+            cap.querySelector('b').textContent = ZZAL.picName(k);
+            cap.querySelector('small').textContent = '게임 속 자리: ' + role;
             const line = pick(DATA.galleryLines);
             cap.querySelector('.kane-line').textContent = '케인: ' + line;
             view.appendChild(cap);

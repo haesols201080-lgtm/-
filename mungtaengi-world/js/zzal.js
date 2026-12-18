@@ -52,19 +52,39 @@ const ZZAL = (() => {
 
   // 기본 짤 풀(도감·몬스터·광고판 등에 섞어 쓰는 짤) 이름
   const POOL_NAMES = [
-    '치킨 먹방 케인', '치킨 삼형제', '코코닭 치킨 은평구점', '마징가 코', '정장 케인', '따봉 케인',
-    '아무데서나 하지말라고', '지지직 케인', '뭉탱이로...', '줄무늬 절규', '회색티 절규', '눈 감은 케인',
-    '오열 케인', '한게임 박', '방송 중 케인', '케인TV 아이고난', '데칼코마니 케인', '트위치 시절 케인',
-    '케인코미어싱', '후원 점지', '고양이 머리', '초록 절규', '뭉탱이가... 유리게슝?!', '알벨로 산책',
-    '알벨로 댄스', '화난 한탕이', 'VIRTUAL BJ HANTANG', '한탕이 뮤직', '고양이 한탕이', '하트 알벨로',
+    '치킨 먹방 케인', '치킨 삼형제', '코코닭 치킨 은평구점', '마징가 코', '정장 케인', '따봉 이모지 케인',
+    '아무데서나 하지말라고', '입 벌린 케인 (움짤)', '뭉탱이로...', '줄무늬 절규', '회색티 절규', '눈 감은 케인',
+    '오열 케인', '한계임박', '방송 중 케인', '케인TV 아이고난', '데칼코마니 케인', '트위치 시절 케인',
+    '케인코미어싱', '후원 점지', '뭉냥이', '초록 절규', '뭉탱이가... 유리게슝?!', '알벨로 산책',
+    '무빙맨 (다른 컷)', '화난 한탕이', 'VIRTUAL BJ HANTANG', '한탕이 뮤직', '고양이 한탕이', '하트 알벨로',
     '십자가 케인', '흰자 케인', '정면 케인', '이질감 때문에!', '최고난이도 컴까기', '울버린 케인',
-    '알벨로 토크', '꿀잠 케인',
+    '알벨로 토크', '꿀잠 케인', '뭉탱몬스터', '케경호', '눈 가린 케인',
   ];
+  // 짤 맞추기 · 도감에 쓰는 '사진에 실제로 보이는 것' 이름.
+  // 슬롯 이름은 게임 속 배역이라, 기본 짤이 그 밈 원본이 아닐 수 있음 (대역 얼굴).
+  // [사진 이름, 퀴즈에 내도 되는지] — 캡션이 있거나 누가 봐도 그 밈인 짤만 퀴즈로 냄
+  const PIC = {
+    title: ['여기는 뭉탱이월드', 1], player: ['회색티 케인', 0], mungtaengi: ['정면 케인 클로즈업', 0],
+    smile: ['활짝 웃는 케인', 0], cry: ['눈 감고 우는 케인', 0], halla: ['줄무늬티 절규 (코리안지니)', 0],
+    movingman: ['무빙맨', 1], chunjat: ['흰자 뜨고 혀 내민 케인', 0], gatpa: ['이전 영도를 보셨군요!', 1],
+    omega: ['눈에서 초록 빛 나는 케인', 0], red: ['빨갛게 물든 케인', 0], yellow: ['노랗게 물든 케인', 0],
+    experiment: ['눈 까뒤집는 케인', 0], bloodmoon: ['줄무늬티 절규 (멀리서)', 0], raccoon: ['먹방하다 고개 돌린 케인', 0],
+    coker: ['코커 오프닝 무대', 1], kogoemul: ['은평구 코괴물 사건', 1], mukai: ['두 팔 벌려 외치는 케인', 0],
+    heumman: ['턱 만지는 케인', 0], kehwang: ['고개 젖힌 케인', 0], kesuk: ['케숙이', 1], kearga: ['울먹이는 케인', 0],
+    oldkane: ['과거의 케인', 1], kehyeop: ['케인 TV', 1], dragon: ['이 악문 케인', 0],
+    jangyeom: ['그 스트레스가', 1], vankane: ['피자 뭉탱이', 1], ad: ['즐겨봐 광고 케인', 1],
+    bankrupt: ['입 벌리고 절규하는 케인', 0], kodrip: ['돈 뱉는 왕코 케인', 1], ketki: ['케트키 스페셜', 1],
+    soul: ['젓가락 들고 웃는 케인', 0], answer: ['두 손 따봉 (RVELO)', 1], whatisthis: ['뭐야 이게 인마', 1],
+    sleep: ['피곤한 케인', 0], ending: ['케인 등신대', 1], sorry: ['케인 죄송합니다', 1], ansorry: ['안죄송하다', 1],
+    hantang: ['한탕이', 1], hantangdoll: ['한탕이 인형', 1], contract: ['계약서 깠다구!!', 1],
+  };
+  // 풀 짤 중 퀴즈로 내는 것 (비슷한 사진끼리 헷갈리는 건 뺌)
+  const POOL_QUIZ = [0, 1, 2, 3, 5, 6, 8, 9, 13, 16, 18, 19, 20, 22, 25, 26, 27, 28, 29, 30, 31, 33, 34, 35, 37, 38, 39];
   // 풀 짤을 어디에 쓸지 (인덱스는 zzal/list.js 의 pool 순서)
   const POOL_USE = {
-    monster: [0, 1, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 30, 31, 32, 33, 34, 35, 36],
+    monster: [0, 1, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 30, 31, 32, 33, 34, 35, 36, 39, 40],
     chicken: 2, robot: 3, alti: [25, 26, 27, 28], rvelo: [23, 24, 29, 36], arcade: [33, 34],
-    mungsign: 22, inn: 37, kanetv: 15, twitch: 17, cross: 30,
+    mungsign: 22, inn: 37, kanetv: 15, twitch: 17, cross: 30, mungmon: 38, kegyeongho: 39,
   };
 
   const LIST = window.ZZAL_LIST || {};
@@ -162,6 +182,25 @@ const ZZAL = (() => {
     if (key.startsWith('pool:')) return POOL_NAMES[+key.slice(5)] || ('케인 짤 #' + (+key.slice(5) + 1));
     if (key.startsWith('upool:')) return (entries[key] && entries[key].name) || '내가 넣은 짤';
     return key;
+  }
+  // 사진에 실제로 보이는 것 (사용자가 직접 넣은 짤은 그 자리 이름 그대로)
+  function picName(key) {
+    const e = entries[key];
+    if (e && e.user) return label(key);
+    if (PIC[key]) return PIC[key][0];
+    return label(key);
+  }
+  function quizKeys() {
+    const out = [];
+    for (const k of Object.keys(SLOTS)) {
+      if (!has(k)) continue;
+      if ((entries[k] && entries[k].user) || (PIC[k] && PIC[k][1])) out.push(k);
+    }
+    for (const i of POOL_QUIZ) if (has('pool:' + i)) out.push('pool:' + i);
+    for (const k of userPoolKeys) if (has(k)) out.push(k);
+    // 이름이 겹치면 하나만
+    const seen = new Set();
+    return out.filter(k => { const n = picName(k); if (seen.has(n)) return false; seen.add(n); return true; });
   }
   const poolKeys = () => [...BASE_POOL.map((_, i) => 'pool:' + i), ...userPoolKeys].filter(has);
   function poolUse(kind) {
@@ -418,7 +457,7 @@ const ZZAL = (() => {
   }
 
   return {
-    SLOTS, POOL_NAMES, init, has, url, isGif, label, poolKeys, poolUse, allKeys,
+    SLOTS, POOL_NAMES, init, has, url, isGif, label, picName, quizKeys, poolKeys, poolUse, allKeys,
     drawHead, drawRect, drawPixel, drawPlaceholder, drawCrown, imgEl,
     guessSlot, setUser, resetUser, bulkUpload, buildManager,
     onChange: f => listeners.push(f),
