@@ -1365,6 +1365,281 @@ const Decor3D = (() => {
     K.talkSpots.push({ id: 'ring', name: '레슬링 링', x: tx, z: tz, rr: 0.4, h: 2.4 });
   }
 
+  // ---------- 은평구: 비밀경제 전광판 (새벽 주식 얘기 방송 제목) ----------
+  function stockBoard(x, z, ry) {
+    const g = new THREE.Group();
+    const b = B();
+    for (const sx of [-1.95, 1.95]) b.add(G.cyl8, '#495057', sx, 2.1, 0, 0, 0, 0, 0.1, 4.2, 0.1).add(G.box, '#868e96', sx, 0.25, 0, 0, 0, 0, 0.7, 0.5, 0.7).add(G.box, '#5c940d', sx, 0.52, 0, 0, 0, 0, 0.6, 0.06, 0.6);
+    b.add(G.box, '#212529', 0, 3.0, -0.02, 0, 0, 0, 4.3, 2.65, 0.26).add(G.box, '#343a40', 0, 4.38, -0.02, 0, 0, 0, 4.4, 0.12, 0.32);
+    g.add(b.mesh());
+    // 꽃 화분 (받침 위)
+    const fb = B({ ao: false });
+    for (const sx of [-1.95, 1.95]) for (let k = 0; k < 5; k++) { const a = k * 1.26; fb.add(G.ico, ['#ff6b6b', '#ffd43b', '#f783ac', '#ffffff', '#ff922b'][k], sx + Math.cos(a) * 0.17, 0.66, Math.sin(a) * 0.17, 0, 0, 0, 0.08, 0.06, 0.08); }
+    g.add(fb.mesh());
+    const W = 512, Hh = 320, tex = canvasTex(W, Hh, () => {}), c = tex.image.getContext('2d');
+    const st = { vals: [], kick: 0, acc: 0, tick: 0 };
+    let v = 100; for (let k = 0; k < 18; k++) { v += (Math.sin(k * 1.7) + Math.sin(k * 0.6)) * 2; st.vals.push([v, v + 2]); }
+    const items = ['뭉탱지수 ▲', '코코닭 ▲', '겨울배 ▲', '가을게 ▼ 품절', '광고뿅 ▲', '前 스틱틱님 ▼', '왕코노래방 ▲', '한탕이 인형 ▲'];
+    const draw = () => {
+      c.fillStyle = '#0b0e16'; c.fillRect(0, 0, W, Hh);
+      c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillStyle = '#ffe066'; c.font = `900 30px ${K.FONT}`; c.fillText('비밀경제 · 뭉탱지수', 16, 28);
+      const last = st.vals[st.vals.length - 1][1], first = st.vals[0][0], up = last >= first;
+      c.textAlign = 'right'; c.fillStyle = up ? '#ff6b6b' : '#4dabf7'; c.font = `900 28px ${K.FONT}`; c.fillText(`${last.toFixed(1)} ${up ? '▲' : '▼'}`, W - 16, 28);
+      let lo = 1e9, hi = -1e9; for (const [o, cl] of st.vals) { lo = Math.min(lo, o, cl); hi = Math.max(hi, o, cl); }
+      const pad = (hi - lo) * 0.15 + 2, y = vv => 256 - (vv - lo + pad) / (hi - lo + pad * 2) * 196;
+      c.strokeStyle = 'rgba(255,255,255,.08)'; c.lineWidth = 1; for (let k = 0; k < 5; k++) { c.beginPath(); c.moveTo(16, 64 + k * 48); c.lineTo(W - 16, 64 + k * 48); c.stroke(); }
+      st.vals.forEach(([o, cl], k) => {
+        const cx = 30 + k * 26.5, rise = cl >= o; c.fillStyle = c.strokeStyle = rise ? '#ff6b6b' : '#4dabf7'; // 한국식: 오르면 빨강, 내리면 파랑
+        c.lineWidth = 2; c.beginPath(); c.moveTo(cx, y(Math.max(o, cl)) - 6); c.lineTo(cx, y(Math.min(o, cl)) + 6); c.stroke();
+        const y0 = y(Math.max(o, cl)), y1 = y(Math.min(o, cl)); c.fillRect(cx - 7, y0, 14, Math.max(2, y1 - y0));
+      });
+      c.fillStyle = '#1b2030'; c.fillRect(0, 276, W, 44);
+      c.textAlign = 'left'; c.font = `800 22px ${K.FONT}`;
+      const s = items.join('     '), wdt = c.measureText(s + '     ').width, off = -((st.tick * 6) % wdt);
+      for (let k = 0; k < 3; k++) { let px = off + k * wdt; for (const it of items) { c.fillStyle = it.includes('▲') ? '#ff8787' : '#74c0fc'; c.fillText(it, px, 298); px += c.measureText(it + '     ').width; } }
+      tex.needsUpdate = true;
+    };
+    draw();
+    let rd = 0;
+    K.anims.push(dt => {
+      st.acc += dt; st.tick += dt * 8; rd += dt;
+      if (st.acc >= 0.6) {
+        st.acc = 0;
+        const lastC = st.vals[st.vals.length - 1][1], bias = st.kick > 0 ? 6 : st.kick < 0 ? -6 : (Math.random() - 0.5) * 0.6;
+        st.kick -= Math.sign(st.kick); st.vals.shift(); st.vals.push([lastC, lastC + (Math.random() - 0.5) * 5 + bias]);
+      }
+      if (rd >= 0.12) { rd = 0; draw(); }
+    });
+    const sp = basicPlane(tex, 4.0, 2.5); sp.position.set(0, 3.0, 0.115); g.add(sp);
+    const sub = label('[케인] 비밀경제 · 새벽에만 열림', 1.9, { bg: 'rgba(33,37,41,.95)', fg: '#ffe066', size: 44 }); sub.position.set(0, 1.45, 0.06); g.add(sub);
+    g.add(B().add(G.box, '#495057', 0, 1.45, 0, 0, 0, 0, 2.0, 0.34, 0.08).mesh());
+    put(g, x, z, ry, 2.4);
+    wall(x, z, ry, 4.3, 0.4);
+    K.talkSpots.push({ id: 'stock', name: '비밀경제 전광판', x, z, rr: 0.5, h: 4.6, board: st });
+  }
+
+  // ---------- 마을: 승부예측 게시판 (예측 성공!) ----------
+  function predictBoard(x, z, ry) {
+    const g = new THREE.Group();
+    const b = B();
+    for (const sx of [-1.15, 1.15]) b.add(G.box, '#6b4a2b', sx, 1.2, 0, 0, 0, 0, 0.14, 2.4, 0.14);
+    b.add(G.box, '#8a5a34', 0, 1.55, -0.02, 0, 0, 0, 2.2, 1.55, 0.1).add(G.box, '#5a3a1a', 0, 2.36, -0.02, 0, 0, 0, 2.3, 0.08, 0.16).add(G.box, '#5a3a1a', 0, 0.74, -0.02, 0, 0, 0, 2.3, 0.08, 0.16)
+      .addM(K.prism(2.6, 0.7, 0.4), '#7a2e1d', K.mat4(0, 2.42, -0.02, 0, 0, 0, 1, 1, 1));
+    g.add(b.mesh());
+    const W = 448, Hh = 320, tex = canvasTex(W, Hh, () => {}), c = tex.image.getContext('2d');
+    const st = { win: 0.6, bet: null, msg: '', dirty: true };
+    const draw = () => {
+      c.fillStyle = '#c99a63'; c.fillRect(0, 0, W, Hh);
+      for (let k = 0; k < 700; k++) { c.fillStyle = `rgba(90,55,20,${0.08 + (k % 4) * 0.03})`; c.fillRect((k * 71) % W, (k * 43) % Hh, 2, 2); }
+      c.fillStyle = '#fffdf6'; c.fillRect(20, 16, W - 40, Hh - 32);
+      c.fillStyle = '#e03131'; c.beginPath(); c.arc(W / 2, 22, 7, 0, PI * 2); c.fill();
+      c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#212529'; c.font = `900 32px ${K.FONT}`; c.fillText('승부예측 · 다음 보스전', W / 2, 54);
+      const wp = Math.round(st.win * 100), bar = (y, col, txt, p) => { c.fillStyle = '#e9ecef'; c.fillRect(44, y, W - 88, 46); c.fillStyle = col; c.fillRect(44, y, (W - 88) * p / 100, 46); c.fillStyle = '#212529'; c.font = `800 24px ${K.FONT}`; c.textAlign = 'left'; c.fillText(txt, 56, y + 24); c.textAlign = 'right'; c.fillText(p + '%', W - 56, y + 24); };
+      bar(92, '#74c0fc', '케저씨 승리', wp); bar(152, '#faa2c1', '케저씨 패배', 100 - wp);
+      c.textAlign = 'center'; c.font = `800 22px ${K.FONT}`; c.fillStyle = '#495057';
+      c.fillText(st.msg || (st.bet ? `내 예측: ${st.bet} (진행 중)` : '예측 참여 5,000원 · 맞히면 12,000원'), W / 2, 230);
+      c.fillStyle = st.msg.includes('성공') ? '#2f9e44' : '#868e96'; c.font = `900 30px ${K.FONT}`; c.fillText(st.msg.includes('성공') ? '예측 성공!' : st.msg.includes('실패') ? '예측 실패...' : '', W / 2, 272);
+      tex.needsUpdate = true; st.dirty = false;
+    };
+    K.anims.push(() => { if (st.dirty) draw(); });
+    draw();
+    const sp = basicPlane(tex, 2.0, 1.43); sp.position.set(0, 1.55, 0.04); g.add(sp);
+    put(g, x, z, ry, 1.5);
+    wall(x, z, ry, 2.3, 0.2);
+    K.talkSpots.push({ id: 'predict', name: '승부예측 게시판', x, z, rr: 0.4, h: 3.0, board: st });
+  }
+
+  // ---------- 동인천 가는 길: 뭉탱 편의점 1+1 매대 (당누) ----------
+  function martStand(x, z, ry) {
+    const g = new THREE.Group();
+    const b = B(), R = K.rng(51);
+    // 매대 + 냉장고
+    b.add(G.box, '#f1f3f5', -0.7, 0.5, 0, 0, 0, 0, 1.8, 1.0, 0.8).add(G.box, '#ced4da', -0.7, 1.02, 0, 0, 0, 0, 1.86, 0.05, 0.86)
+      .add(G.box, '#2f9e44', -0.7, 0.5, 0.405, 0, 0, 0, 1.8, 0.16, 0.02);
+    for (let k = 0; k < 3; k++) b.add(G.box, '#dee2e6', -0.7, 1.4 + k * 0.42, -0.25, 0, 0, 0, 1.8, 0.04, 0.42);
+    b.add(G.box, '#adb5bd', -1.62, 1.85, -0.25, 0, 0, 0, 0.05, 1.7, 0.45).add(G.box, '#adb5bd', 0.22, 1.85, -0.25, 0, 0, 0, 0.05, 1.7, 0.45).add(G.box, '#ced4da', -0.7, 1.85, -0.46, 0, 0, 0, 1.86, 1.7, 0.04);
+    for (let k = 0; k < 3; k++) for (let i = 0; i < 7; i++) {
+      const cols = ['#ff6b6b', '#ffd43b', '#4dabf7', '#69db7c', '#f783ac', '#ff922b', '#b197fc'];
+      if (R() < 0.5) b.add(G.box, cols[(i + k * 3) % 7], -1.45 + i * 0.25, 1.53 + k * 0.42, -0.25, 0, 0, 0, 0.18, 0.22, 0.24);
+      else b.add(G.cyl12, cols[(i + k * 2) % 7], -1.45 + i * 0.25, 1.54 + k * 0.42, -0.25, 0, 0, 0, 0.065, 0.24, 0.065).add(G.cyl12, '#f1f3f5', -1.45 + i * 0.25, 1.68 + k * 0.42, -0.25, 0, 0, 0, 0.03, 0.05, 0.03);
+    }
+    // 아이스크림 냉장고 (유리 뚜껑)
+    b.add(G.box, '#e7f5ff', 1.05, 0.42, 0.05, 0, 0, 0, 1.2, 0.84, 0.75).add(G.box, '#1c7ed6', 1.05, 0.42, 0.43, 0, 0, 0, 1.2, 0.22, 0.02);
+    for (let i = 0; i < 8; i++) b.add(G.box, ['#69db7c', '#ffd8a8', '#f783ac', '#fff3bf'][i % 4], 0.6 + (i % 4) * 0.3, 0.86, -0.15 + (i >> 2) * 0.35, 0, R(), 0, 0.22, 0.05, 0.1);
+    // 줄무늬 차양 + 기둥
+    for (let k = 0; k < 8; k++) b.add(G.box, k % 2 ? '#ffffff' : '#2f9e44', -1.35 + k * 0.42, 2.95, 0.25, -0.22, 0, 0, 0.42, 0.05, 1.3);
+    for (const sx of [-1.6, 1.55]) b.add(G.cyl6, '#868e96', sx, 1.45, 0.82, 0, 0, 0, 0.04, 2.9, 0.04);
+    g.add(b.mesh());
+    const glass = new THREE.Mesh(G.box, K.glassMat); glass.scale.set(1.12, 0.02, 0.66); glass.position.set(1.05, 0.85, 0.05); g.add(glass);
+    const sign = label('뭉탱 편의점 · 1+1은 당연히 누려야 할 권리', 3.0, { bg: 'rgba(47,158,68,.96)', fg: '#ffffff', size: 48, glow: 0.4 }); sign.position.set(0, 3.25, 0.92); sign.rotation.x = -0.2; sign.scale.setScalar(0.85); g.add(sign);
+    for (const [px, py] of [[-1.2, 1.36], [-0.3, 1.78], [-1.0, 2.2]]) { const t = label('1+1', 0.28, { bg: 'rgba(255,212,59,1)', fg: '#c92a2a', size: 44 }); t.position.set(px, py, -0.03); g.add(t); }
+    const t2 = label('당누!', 0.6, { bg: 'rgba(255,212,59,1)', fg: '#c92a2a', size: 50 }); t2.position.set(-0.7, 0.5, 0.42); g.add(t2);
+    put(g, x, z, ry, 2.0);
+    wall(x, z, ry, 3.3, 0.45);
+    const [tx, tz] = local(x, z, ry, -0.7, 0.4);
+    K.talkSpots.push({ id: 'mart', name: '뭉탱 편의점', x: tx, z: tz, rr: 0.4, h: 2.3 });
+  }
+
+  // ---------- 들판: 고장 난 라디오 (같은 말을 또 함) ----------
+  function brokenRadio(x, z, ry) {
+    const g = new THREE.Group();
+    const b = B();
+    // 벤치
+    for (let k = 0; k < 3; k++) b.add(G.box, '#a8794a', 0, 0.48, -0.18 + k * 0.17, 0, 0, 0, 1.8, 0.05, 0.14);
+    for (let k = 0; k < 2; k++) b.add(G.box, '#a8794a', 0, 0.75 + k * 0.17, -0.31, -0.18, 0, 0, 1.8, 0.12, 0.04);
+    for (const sx of [-0.78, 0.78]) b.add(G.box, '#3d3f46', sx, 0.24, 0, 0, 0, 0, 0.06, 0.48, 0.5).add(G.box, '#3d3f46', sx, 0.7, -0.33, -0.18, 0, 0, 0.06, 0.55, 0.05);
+    // 라디오: 나무 몸통 · 손잡이 · 다이얼 · 안테나
+    b.add(G.box, '#8a5a34', 0.35, 0.69, 0.02, 0, -0.15, 0, 0.62, 0.38, 0.24).add(G.cyl6, '#3d3f46', 0.35, 0.94, 0.02, 0, -0.15, PI / 2, 0.02, 0.42, 0.02)
+      .add(G.cyl12, '#e9ecef', 0.53, 0.66, 0.155, PI / 2, 0, 0, 0.06, 0.03, 0.06).add(G.cyl12, '#e9ecef', 0.53, 0.78, 0.155, PI / 2, 0, 0, 0.04, 0.03, 0.04)
+      .add(G.cyl5, '#ced4da', 0.15, 1.08, 0.0, 0, 0, 0.5, 0.008, 0.6, 0.008);
+    g.add(b.mesh());
+    const grill = canvasTex(128, 96, (c, w, h) => { c.fillStyle = '#d8c3a5'; c.fillRect(0, 0, w, h); c.fillStyle = '#6b4a2b'; for (let yy = 6; yy < h; yy += 8) for (let xx = 6; xx < w; xx += 8) { c.beginPath(); c.arc(xx, yy, 2.2, 0, PI * 2); c.fill(); } });
+    const gp = basicPlane(grill, 0.3, 0.26); gp.position.set(0.25, 0.69, 0.137); gp.rotation.y = -0.15; g.add(gp);
+    const led = new THREE.Mesh(G.sph, new THREE.MeshStandardMaterial({ color: '#ff6b6b', emissive: '#ff2d2d', emissiveIntensity: 1 })); led.scale.setScalar(0.018); led.position.set(0.53, 0.86, 0.155); g.add(led);
+    const st = { talk: 0 };
+    const notes = [0, 1, 2].map(k => { const sp = label('♪', 0.25, { bg: 'rgba(0,0,0,0)', fg: '#495057', size: 60, glow: 0.2 }); g.add(sp); return sp; });
+    K.anims.push((dt, t) => { led.material.emissiveIntensity = Math.sin(t * 9) > 0.2 ? 1.6 : 0.1; notes.forEach((n, k) => { const u = (t * 0.45 + k / 3) % 1; n.position.set(0.35 + Math.sin(u * 6 + k) * 0.15, 1.0 + u * 0.8, 0.05); n.material.opacity = Math.sin(u * PI) * (st.talk > 0 ? 1 : 0.6); }); st.talk = Math.max(0, st.talk - dt); });
+    const sg = label('고장 난 라디오 · 같은 말 또 함', 1.5, { bg: 'rgba(60,40,15,.95)', fg: '#ffe8a3', size: 44 }); sg.position.set(-0.4, 0.34, 0.27); sg.scale.setScalar(0.7); g.add(sg);
+    put(g, x, z, ry, 1.3);
+    wall(x, z, ry, 1.8, 0.3);
+    const [tx, tz] = local(x, z, ry, 0.35, 0.05);
+    K.talkSpots.push({ id: 'radio', name: '고장 난 라디오', x: tx, z: tz, rr: 0.35, h: 1.5, radio: st });
+  }
+
+  // ---------- 동인천 가는 길: 쏘울 드링크 자판기 ----------
+  function vending(x, z, ry) {
+    const g = new THREE.Group();
+    const b = B();
+    const one = (ox, col, top) => {
+      b.add(G.box, col, ox, 0.98, 0, 0, 0, 0, 0.95, 1.96, 0.78).add(G.box, '#212529', ox, 0.05, 0, 0, 0, 0, 0.97, 0.1, 0.8)
+        .add(G.box, '#f1f3f5', ox - 0.1, 1.2, 0.405, 0, 0, 0, 0.62, 1.05, 0.02).add(G.box, '#212529', ox - 0.1, 0.28, 0.4, 0, 0, 0, 0.55, 0.18, 0.04)
+        .add(G.box, '#ced4da', ox + 0.33, 1.05, 0.4, 0, 0, 0, 0.16, 0.55, 0.03).add(G.box, '#212529', ox - 0.1, 0.655, 0.47, 0, 0, 0, 0.72, 0.04, 0.16).add(G.box, '#212529', ox - 0.1, 1.745, 0.47, 0, 0, 0, 0.72, 0.04, 0.16)
+        .add(G.box, '#212529', ox - 0.44, 1.2, 0.47, 0, 0, 0, 0.04, 1.13, 0.16).add(G.box, '#212529', ox + 0.24, 1.2, 0.47, 0, 0, 0, 0.04, 1.13, 0.16);
+      for (let r = 0; r < 3; r++) for (let i = 0; i < 4; i++) {
+        b.add(G.cyl12, top[(i + r) % top.length], ox - 0.33 + i * 0.15, 0.82 + r * 0.33, 0.47, 0, 0, 0, 0.05, 0.17, 0.05).add(G.box, '#dee2e6', ox - 0.1, 0.725 + r * 0.33, 0.47, 0, 0, 0, 0.64, 0.02, 0.12);
+        b.add(G.box, '#ff6b6b', ox + 0.33, 0.85 + r * 0.14 + i * 0.03, 0.42, 0, 0, 0, 0.05, 0.03, 0.02);
+      }
+    };
+    one(-0.5, '#c92a2a', ['#ffd43b', '#ff922b', '#f8f9fa']);
+    one(0.5, '#1c7ed6', ['#69db7c', '#d8b468', '#f8f9fa']);
+    g.add(b.mesh());
+    for (const ox of [-0.6, 0.4]) { const gl = new THREE.Mesh(G.box, K.glassMat); gl.scale.set(0.66, 1.07, 0.02); gl.position.set(ox, 1.2, 0.55); g.add(gl); }
+    const s1 = label('쏘울 드링크', 0.9, { bg: 'rgba(255,255,255,1)', fg: '#c92a2a', size: 52, glow: 0.7 }); s1.position.set(-0.5, 1.83, 0.395); g.add(s1);
+    const s2 = label('겨울배 주스', 0.9, { bg: 'rgba(255,255,255,1)', fg: '#1c7ed6', size: 52, glow: 0.7 }); s2.position.set(0.5, 1.83, 0.395); g.add(s2);
+    const [wx, wz] = local(x, z, ry, 0, 0.6); glowAt(g, 0, 1.4, 0.6, 2.0, wx, wz);
+    put(g, x, z, ry, 1.3);
+    wall(x, z, ry, 2.0, 0.42);
+    const [tx, tz] = local(x, z, ry, -0.5, 0.4);
+    K.talkSpots.push({ id: 'vend', name: '자판기', x: tx, z: tz, rr: 0.4, h: 2.3 });
+  }
+
+  // ---------- 동인천 가는 길: 인천 기타 오케스트라 (TTS가 읽어 준 그 이름) ----------
+  function guitar(b, m) {
+    b.addM(G.sph, '#c47a32', m.clone().multiply(K.mat4(0, 0.2, 0, 0, 0, 0, 0.17, 0.2, 0.06)))
+      .addM(G.sph, '#c47a32', m.clone().multiply(K.mat4(0, 0.42, 0, 0, 0, 0, 0.13, 0.13, 0.055)))
+      .addM(G.cyl12, '#2b2622', m.clone().multiply(K.mat4(0, 0.3, 0.05, PI / 2, 0, 0, 0.045, 0.02, 0.045)))
+      .addM(G.box, '#5a3a1a', m.clone().multiply(K.mat4(0, 0.78, 0.02, 0, 0, 0, 0.05, 0.6, 0.03)))
+      .addM(G.box, '#3d2c1e', m.clone().multiply(K.mat4(0, 1.12, 0.02, 0, 0, 0, 0.08, 0.13, 0.03)));
+  }
+  function orchestra(x, z, ry) {
+    const g = new THREE.Group(), R0 = 2.7;
+    const b = B();
+    b.add(G.cyl20, '#e9ecef', 0, 0.2, 0, 0, 0, 0, R0, 0.4, R0).add(G.cyl20, '#ced4da', 0, 0.42, 0, 0, 0, 0, R0 + 0.05, 0.04, R0 + 0.05);
+    for (let k = 0; k < 3; k++) b.add(G.box, '#dee2e6', 0, 0.065 + k * 0.13, R0 + 0.22 - k * 0.15, 0, 0, 0, 1.4, 0.13, 0.3);
+    const roof = new THREE.ConeGeometry(1, 1, 8, 1);
+    for (let k = 0; k < 8; k++) { const a = k / 8 * PI * 2 + PI / 8; b.add(G.cyl8, '#f8f9fa', Math.sin(a) * (R0 - 0.2), 1.85, Math.cos(a) * (R0 - 0.2), 0, 0, 0, 0.08, 2.9, 0.08); }
+    b.addM(roof, '#c92a2a', K.mat4(0, 3.75, 0, 0, PI / 8, 0, R0 + 0.35, 1.3, R0 + 0.35)).add(G.cyl12, '#f8f9fa', 0, 3.27, 0, 0, 0, 0, R0 + 0.1, 0.12, R0 + 0.1).add(G.sph, '#f5c542', 0, 4.45, 0, 0, 0, 0, 0.14, 0.14, 0.14);
+    // 의자 5개 + 기대 놓은 기타 + 보면대
+    for (let k = 0; k < 5; k++) {
+      const a = -0.9 + k * 0.45, cx = Math.sin(a) * 1.6, cz = -Math.cos(a) * 1.6 + 0.5, fa = -a * 0.6;
+      const m = new THREE.Matrix4().makeTranslation(cx, 0.44, cz).multiply(new THREE.Matrix4().makeRotationY(fa));
+      b.addM(G.box, '#343a40', m.clone().multiply(K.mat4(0, 0.45, 0, 0, 0, 0, 0.42, 0.05, 0.42))).addM(G.box, '#343a40', m.clone().multiply(K.mat4(0, 0.75, -0.2, 0, 0, 0, 0.42, 0.5, 0.04)));
+      for (const [lx, lz] of [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]]) b.addM(G.cyl5, '#868e96', m.clone().multiply(K.mat4(lx, 0.22, lz, 0, 0, 0, 0.02, 0.44, 0.02)));
+      guitar(b, m.clone().multiply(new THREE.Matrix4().makeTranslation(0.05, 0.47, 0.05)).multiply(new THREE.Matrix4().makeRotationX(-0.28)));
+      const sm = new THREE.Matrix4().makeTranslation(cx + Math.sin(fa) * 0.7, 0.44, cz + Math.cos(fa) * 0.7).multiply(new THREE.Matrix4().makeRotationY(fa + PI));
+      b.addM(G.cyl5, '#495057', sm.clone().multiply(K.mat4(0, 0.5, 0, 0, 0, 0, 0.015, 1.0, 0.015))).addM(G.box, '#212529', sm.clone().multiply(K.mat4(0, 1.05, 0, -0.5, 0, 0, 0.36, 0.26, 0.015)));
+    }
+    g.add(b.mesh());
+    const sg = label('인천 기타 오케스트라', 2.2, { bg: 'rgba(201,42,42,.95)', fg: '#fff5f5', size: 60, glow: 0.4 }); sg.position.set(0, 2.98, R0 + 0.12); sg.scale.setScalar(0.8); g.add(sg);
+    const sg2 = label('(TTS가 읽어 준 이름 그대로) 오늘의 단원: 0명', 2.0, { bg: 'rgba(255,250,235,.95)', fg: '#5c3b1e', size: 40 }); sg2.position.set(0, 0.2, R0 + 0.01); sg2.scale.setScalar(0.65); g.add(sg2);
+    const notes = [0, 1, 2, 3].map(k => { const sp = label(k % 2 ? '♪' : '♫', 0.35, { bg: 'rgba(0,0,0,0)', fg: '#c92a2a', size: 60, glow: 0.5 }); g.add(sp); return sp; });
+    const st = { play: 0 };
+    K.anims.push((dt, t) => { st.play = Math.max(0, st.play - dt); notes.forEach((n, k) => { const u = (t * 0.35 + k / 4) % 1; n.visible = st.play > 0; n.position.set(Math.sin(k * 1.7 + u * 3) * 1.4, 1.2 + u * 1.8, Math.cos(k * 1.7) * 0.8 - 0.4); n.material.opacity = Math.sin(u * PI); }); });
+    put(g, x, z, ry, 3.2);
+    K.circle(x, z, R0 + 0.1);
+    const [tx, tz] = local(x, z, ry, 0, R0 + 0.3);
+    K.talkSpots.push({ id: 'orch', name: '인천 기타 오케스트라', x: tx, z: tz, rr: 0.5, h: 3.4, orch: st });
+  }
+
+  // ---------- 풍경 생물: 나비 · 갈매기 · 뭉탱이호 ----------
+  function life() {
+    const R = K.rng(808);
+    // 나비: 왼쪽 · 오른쪽 날개를 각각 인스턴스로 (날갯짓 따로)
+    const wingTex = canvasTex(64, 64, (c, w, h) => { c.fillStyle = '#ffffff'; c.beginPath(); c.ellipse(28, 22, 26, 18, 0.3, 0, PI * 2); c.fill(); c.beginPath(); c.ellipse(24, 46, 18, 14, -0.3, 0, PI * 2); c.fill(); c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.arc(36, 20, 5, 0, PI * 2); c.fill(); });
+    const wg = new THREE.PlaneGeometry(0.16, 0.16); wg.translate(0.08, 0, 0); wg.rotateX(-PI / 2);
+    const wm = new THREE.MeshStandardMaterial({ map: wingTex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.8 });
+    const N = 36, WL = new THREE.InstancedMesh(wg, wm, N), WR = new THREE.InstancedMesh(wg, wm, N);
+    const bf = [], spots = [];
+    for (const [ax, az] of [[-28, 28], [24, 36], [-42, -8], [46, -18], [4, 44], [-18, -42], [62, 30], [-60, 22], [30, -50], [-50, -46], [12, 28], [-30, 2]]) {
+      const h = K.heightAt(ax, az); if (h < 0.8 || K.regionAt(ax, az).id === 'snow') continue; spots.push([ax, az]);
+    }
+    const cols = ['#ffffff', '#ffe066', '#ffa94d', '#a5d8ff', '#fcc2d7'];
+    for (let i = 0; i < N; i++) { const s = spots[i % spots.length]; bf.push({ ax: s[0] + (R() - 0.5) * 6, az: s[1] + (R() - 0.5) * 6, p: R() * 10, sp: 0.6 + R() * 0.5, r: 1.5 + R() * 2.5 }); const c = new THREE.Color(cols[i % cols.length]); WL.setColorAt(i, c); WR.setColorAt(i, c); }
+    for (const m of [WL, WR]) { m.frustumCulled = false; m.castShadow = false; K.scene.add(m); }
+    const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S1 = new THREE.Vector3(1, 1, 1);
+    K.anims.push((dt, t) => {
+      const show = !K.day || K.day.n < 0.55; WL.visible = WR.visible = show; if (!show) return;
+      for (let i = 0; i < N; i++) {
+        const o = bf[i], u = t * o.sp + o.p;
+        const x = o.ax + Math.sin(u) * o.r + Math.sin(u * 2.3) * 0.6, z = o.az + Math.cos(u * 0.8) * o.r;
+        const dx = Math.cos(u) * o.r, dz = -Math.sin(u * 0.8) * o.r * 0.8, yaw = Math.atan2(dx, dz);
+        P.set(x, K.heightAt(x, z) + 0.9 + Math.sin(u * 3.1) * 0.35, z);
+        const flap = Math.sin(t * 22 + o.p * 7) * 0.9 + 0.2;
+        E.set(0, yaw, flap); Q.setFromEuler(E); M.compose(P, Q, S1); WL.setMatrixAt(i, M);
+        E.set(0, yaw + PI, flap); Q.setFromEuler(E); M.compose(P, Q, S1); WR.setMatrixAt(i, M);
+      }
+      WL.instanceMatrix.needsUpdate = WR.instanceMatrix.needsUpdate = true;
+    });
+    // 갈매기: 해변 위를 빙빙 돎
+    const Bc = K.BY_ID.beach;
+    const gullG = B({ ao: false }).add(G.sph, '#f8f9fa', 0, 0, 0, 0, 0, 0, 0.12, 0.11, 0.32).add(G.sph, '#f8f9fa', 0, 0.05, 0.28, 0, 0, 0, 0.08, 0.08, 0.09)
+      .add(G.cone8, '#f59f00', 0, 0.04, 0.4, PI / 2, 0, 0, 0.025, 0.09, 0.025).add(G.box, '#dee2e6', 0, 0, -0.32, 0, 0, 0, 0.18, 0.02, 0.12).geo();
+    const wingG = B({ ao: false }).add(G.box, '#e9ecef', 0.32, 0, 0, 0, 0, 0, 0.64, 0.02, 0.2).add(G.box, '#343a40', 0.7, 0, -0.02, 0, 0, 0, 0.14, 0.021, 0.17).geo();
+    const gulls = [];
+    for (let i = 0; i < 7; i++) {
+      const gg = new THREE.Group(), body = new THREE.Mesh(gullG, K.MAT), wl = new THREE.Mesh(wingG, K.MAT), wr = new THREE.Mesh(wingG, K.MAT);
+      wr.scale.x = -1; wl.position.y = wr.position.y = 0.03; gg.add(body, wl, wr); gg.scale.setScalar(1.3); K.scene.add(gg);
+      gulls.push({ gg, wl, wr, r: 9 + R() * 14, h: 12 + R() * 7, sp: (0.18 + R() * 0.12) * (i % 2 ? 1 : -1), p: R() * 6.28, cx: Bc.x + (R() - 0.5) * 16, cz: Bc.z + (R() - 0.5) * 16 });
+    }
+    K.anims.push((dt, t) => {
+      for (const o of gulls) {
+        const a = t * o.sp + o.p; o.gg.position.set(o.cx + Math.cos(a) * o.r, o.h + Math.sin(t * 0.7 + o.p) * 1.2, o.cz + Math.sin(a) * o.r);
+        o.gg.rotation.set(0, -a + (o.sp > 0 ? 0 : PI), (o.sp > 0 ? -0.35 : 0.35));
+        const f = (Math.sin(t * 0.9 + o.p) > 0.4) ? Math.sin(t * 9 + o.p) * 0.6 : 0.08;
+        o.wl.rotation.z = f; o.wr.rotation.z = -f;
+      }
+    });
+    // 뭉탱이호: 해변 앞바다에 떠 있는 작은 배
+    let bx = null, bz = null;
+    for (let k = 0; k < 160 && bx == null; k++) { const a = k * 0.39, d = 22 + (k % 8) * 3, px = Bc.x + Math.cos(a) * d, pz = Bc.z + Math.sin(a) * d; if (Math.abs(px) < 186 && Math.abs(pz) < 186 && K.heightAt(px, pz) < -2.2 && K.heightAt(px + 2.6, pz) < -1.5 && K.heightAt(px - 2.6, pz) < -1.5 && K.heightAt(px, pz + 2.6) < -1.5 && K.heightAt(px, pz - 2.6) < -1.5) { bx = px; bz = pz; } }
+    if (bx != null) {
+      const boat = new THREE.Group(), hb = B();
+      hb.add(G.box, '#1c7ed6', 0, 0.35, 0, 0, 0, 0, 1.6, 0.7, 3.6).addM(K.prism(0.7, 1.6, 1.0), '#1c7ed6', new THREE.Matrix4().makeTranslation(0, 0.35, 1.8).multiply(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0))))
+        .add(G.box, '#f8f9fa', 0, 0.62, 0, 0, 0, 0, 1.64, 0.12, 3.62).add(G.box, '#8a5a34', 0, 0.71, 0.2, 0, 0, 0, 1.4, 0.04, 3.2)
+        .add(G.box, '#f8f9fa', 0, 1.15, -0.8, 0, 0, 0, 1.1, 0.85, 1.1).add(G.box, '#c92a2a', 0, 1.62, -0.8, 0, 0, 0, 1.25, 0.1, 1.25)
+        .add(G.cyl6, '#dee2e6', 0, 2.3, -0.8, 0, 0, 0, 0.03, 1.4, 0.03);
+      for (const sx of [-1, 1]) hb.add(G.box, '#74c0fc', sx * 0.56, 1.25, -0.8, 0, 0, 0, 0.01, 0.3, 0.5);
+      boat.add(hb.mesh());
+      const nm = label('뭉탱이호', 1.0, { bg: 'rgba(255,255,255,1)', fg: '#1864ab', size: 54, glow: 0.2 }); nm.position.set(0.81, 0.42, 0.4); nm.rotation.y = PI / 2; boat.add(nm);
+      const nm2 = label('뭉탱이호', 1.0, { bg: 'rgba(255,255,255,1)', fg: '#1864ab', size: 54, glow: 0.2 }); nm2.position.set(-0.81, 0.42, 0.4); nm2.rotation.y = -PI / 2; boat.add(nm2);
+      const flag = label('ㅁㅌㅇ', 0.5, { bg: 'rgba(130,201,30,1)', fg: '#fff', size: 50, double: true }); flag.position.set(0.26, 2.85, -0.8); boat.add(flag);
+      boat.position.set(bx, -0.2, bz); boat.rotation.y = 0.15; K.scene.add(boat); K.cull(boat, 260);
+      const by = boat.rotation.y;
+      K.anims.push((dt, t) => { boat.position.y = -0.25 + Math.sin(t * 0.9) * 0.12; boat.rotation.set(Math.sin(t * 0.7) * 0.05, by + Math.sin(t * 0.13) * 0.2, Math.sin(t * 0.8 + 1) * 0.06); });
+      placed.push(['boat', +bx.toFixed(1), +bz.toFixed(1), 0]);
+    }
+  }
+
   // ---------- 늪: 선발대 캠프 (선발대에게 영광을!) ----------
   function campfireFx(g, fx, fz, wx, wz) {
     // 불꽃: 더하기 섞기 원뿔 3겹 + 빛 + 연기
@@ -1624,6 +1899,14 @@ const Decor3D = (() => {
       if (at(chest, px, pz, 1.1, Object.assign({ slope: 0.5 }, o), 0, 0) && o.region) chestOk[o.region] = true;
     }
     at(wrestlingRing, C.x - 24, C.z - 14, 4.6, { region: 'city', road: true, slope: 0.6 }, C.x, C.z);
+    // 비밀경제 · 승부예측 · 편의점 · 라디오 · 자판기 · 오케스트라 · 풍경 생물
+    at(stockBoard, C.x + 2, C.z - 28, 2.6, { region: 'city', road: true }, C.x, C.z);
+    at(predictBoard, -24, -16, 1.6, { inTown: true }, 0, 0);
+    at(martStand, 14, 110, 2.2, {}, 0, 110);
+    at(vending, -12, 118, 1.4, {}, 0, 118);
+    at(orchestra, 26, 132, 3.4, {}, 0, 140);
+    at(brokenRadio, -46, 40, 1.4, {}, 0, 0);
+    tag('life', life);
     // 늪 · 설원 보강: 선발대 캠프 · 스트레스 측정기 · 겨울배 과수원 · 얼음 결정
     at(camp, W.x - 4, W.z - 35, 4.2, { region: 'swamp', slope: 0.7 }, W.x, W.z);
     at(stressMeter, W.x + 6, W.z + 26, 1.9, { region: 'swamp', slope: 0.8 }, W.x, W.z);

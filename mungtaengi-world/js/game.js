@@ -81,6 +81,7 @@
       chests: [], stickBroke: false, tennisOk: false, hukGift: false, tempCd: 0, ugCd: 0, ruleCd: 0, whiffCd: 0, idleT: 0, wadeCd: 0,
       subT: 60 + rnd() * 40, seatT: 75 + rnd() * 45, title: '',
       deathAt: [], muteT: 0, muteBreak: 0, campLoot: false, campCd: 0, stressCd: 0, gaeheon: 0, ringCd: 0,
+      stockCd: 0, martCd: 0, orchCd: 0, pred: null,
     };
   }
   function newPlayer() {
@@ -99,7 +100,7 @@
     const d = { v: 3, p: { x: p.x, z: p.z, hp: p.hp, maxHp: p.maxHp, mp: p.mp, maxMp: p.maxMp, lv: p.lv, exp: p.exp, gold: p.gold, atk: p.atk },
       pieces: S.pieces, bossesDown: S.bossesDown, items: S.items, hasPet: S.hasPet, skills: S.skills, seen: S.seen, clock: S.clock,
       stats: S.stats, won: S.won, soulDay: S.soulDay, noinLoss: S.noinLoss, skibiya: S.skibiya,
-      chests: S.chests, stickBroke: S.stickBroke, tennisOk: S.tennisOk, hukGift: S.hukGift, campLoot: S.campLoot, gaeheon: S.gaeheon };
+      chests: S.chests, stickBroke: S.stickBroke, tennisOk: S.tennisOk, hukGift: S.hukGift, campLoot: S.campLoot, gaeheon: S.gaeheon, pred: S.pred };
     try { localStorage.setItem(SAVE, JSON.stringify(d)); } catch (_) { }
   }
   function loadSave() {
@@ -315,6 +316,7 @@
       if (!PROP_TALK[t.id]) continue;
       if (t.chest) t.chest.want = t.chest.open = S.chests.includes(t.n) ? 1 : 0;
       if (t.chris) t.chris.want = 0.55;
+      if (t.id === 'predict' && t.board) { t.board.bet = S.pred ? (S.pred.win ? '케저씨 승리' : '케저씨 패배') : null; t.board.msg = ''; t.board.dirty = true; }
       S.npcs.push({ id: t.id, key: null, name: t.name, x: t.x, z: t.z, y: hAt(t.x, t.z), rr: t.rr || 1, talk: PROP_TALK[t.id], invisible: true, prop: true, h: t.h || 2.4, ref: t });
     }
     if (standeeObj) standeeObj.visible = !!S.won;
@@ -357,6 +359,7 @@
     pear: () => talkPear(), news: () => talkNews(), salon: () => talkSalon(), skibiya: () => talkSkibiya(),
     booth: n => talkBooth(n), huk: () => talkHuk(), tennis: () => talkTennis(), temp: () => talkTemp(), chest: n => talkChest(n),
     camp: () => talkCamp(), stress: n => talkStress(n), ring: n => talkRing(n),
+    stock: n => talkStock(n), predict: n => talkPredict(n), mart: () => talkMart(), radio: n => talkRadio(n), vend: () => talkVend(), orch: n => talkOrch(n),
   };
   function pay(n, label) {
     if (p.gold < n) { UI.toast('돈이 부족해!'); UI.burst(['돈 없음 ㅋㅋ', '파산 ㅋㅋ'], 2); return false; }
@@ -470,6 +473,9 @@
       '[문화] 뭉탱교 신도 급증... "모두 뭉탱신에게 뭉-멘"',
       '[생활] 겨울배 노점 인기... 상인 "얘! 겨울배가 맛있단다"',
       '[스포츠] 케저씨, 타지리리님 매니저로 링 입장... 관중 일제히 "뭉탱이!"',
+      '[경제] 새벽 비밀경제 방송... 뭉탱지수 빨간불 · 파란불 반복',
+      '[생활] 편의점 1+1 행사... 시민들 "당연히 누려야 할 권리"',
+      '[문화] 인천 기타 오케스트라 공연... 단원은 0명, 관객은 만석',
     ];
     if (S.pieces) L.push(`[정치] 뭉탱이 조각 ${S.pieces}/5 모여... 케황 "근본이로다"`);
     if (st.kills) L.push(`[사건] 야생의 케인 ${st.kills}마리 쓰러져... 케협 "미션 도네 받습니다"`);
@@ -612,6 +618,105 @@
     pf(c === 0 ? '수온은 적당했다 (HP 회복)' : '발이 시원하다 (HP 회복)', '#74c0fc', 15);
     if (c === 0) UI.kane('수온은 적당한가~', 600);
   }
+  // 비밀경제 전광판: 새벽 주식 얘기 방송 제목 [케인] 비밀경제
+  async function talkStock(n) {
+    const bd = n.ref && n.ref.board;
+    const c = await UI.dialog([{ name: '비밀경제 전광판', text: '새벽에만 켜진다는 [케인] 비밀경제 전광판. 뭉탱지수가 깜빡인다. (빨강은 오름, 파랑은 내림)',
+      choices: ['뭉탱지수에 넣는다 (10,000원)', '차트만 본다', '그냥 간다'] }]);
+    const clear = () => setTimeout(() => { if (S.title === '[케인] 비밀경제' && !UI.modalOpen) setTitle(''); }, 30000);
+    if (c === 1) { setTitle('[케인] 비밀경제'); UI.burst(['비밀경제 ㄷㄷ', '새벽 방송 각', '차트 보는 케저씨'], 3); clear(); return; }
+    if (c !== 0) return;
+    if (S.stockCd > 0) { pf(`장 마감... (${Math.ceil(S.stockCd)}초 뒤 개장)`, '#adb5bd', 14); return; }
+    if (!pay(10000, '비밀경제')) return;
+    S.stockCd = 45;
+    setTitle('[케인] 비밀경제');
+    pf('매수 완료... 두근두근', '#ffe066', 15);
+    await sleep(1800);
+    const r = rnd();
+    if (r < 0.3) { if (bd) bd.kick = 3; addGold(25000, '떡상'); UI.cutin('smile', '떡상!', '10,000원 → 25,000원', '#e03131', 1700); UI.burst('stockUp', 5); UI.kane('봤냐맨이야!', 600); }
+    else if (r < 0.75) { if (bd) bd.kick = -2; addGold(5000, '반토막'); UI.burst('stockDown', 4); UI.kane('아이고난!', 500); }
+    else { if (bd) bd.kick = -4; UI.cutin('sorry', '상장폐지...', '10,000원 → 0원', '#1c7ed6', 1700); UI.burst('stockZero', 5); }
+    clear();
+  }
+  // 승부예측: 다음 보스전 결과를 맞히면 "예측 성공"
+  async function talkPredict(n) {
+    const bd = n.ref && n.ref.board;
+    if (S.pred) { await UI.dialog([{ name: '승부예측 게시판', text: `이미 예측했다: "${S.pred.win ? '케저씨 승리' : '케저씨 패배'}". 다음 보스전 결과를 기다리는 중...` }]); return; }
+    const c = await UI.dialog([{ name: '승부예측 게시판', text: '다음 보스전, 케저씨는 이길까? 5,000원 걸고 맞히면 12,000원.', choices: ['케저씨 승리에 건다', '케저씨 패배에 건다', '그냥 간다'] }]);
+    if (c !== 0 && c !== 1) return;
+    if (!pay(5000, '승부예측')) return;
+    S.pred = { win: c === 0 };
+    if (bd) { bd.bet = c === 0 ? '케저씨 승리' : '케저씨 패배'; bd.msg = ''; bd.win = Math.max(0.2, Math.min(0.85, bd.win + (c === 0 ? 0.05 : -0.05))); bd.dirty = true; }
+    UI.burst(c === 0 ? ['승리 ㄱㄱ', '믿습니다', '케저씨 이긴다'] : ['패배에 걸었대 ㅋㅋ', '배신자 ㅋㅋ', '현실적이네'], 3);
+    if (c === 1) UI.kane('뒤넘스럽다!', 500);
+    save();
+  }
+  function resolvePred(won) {
+    if (!S.pred) return;
+    const ok = S.pred.win === won; S.pred = null;
+    const t = (World3D.talkSpots || []).find(s => s.id === 'predict'), bd = t && t.board;
+    if (bd) { bd.bet = null; bd.msg = ok ? '예측 성공' : '예측 실패'; bd.win = Math.max(0.2, Math.min(0.85, bd.win + (won ? 0.04 : -0.04))); bd.dirty = true; }
+    setTimeout(() => {
+      if (ok) { addGold(12000, '예측 성공'); UI.burst('predOk', 5, 1600); UI.toast('승부예측 성공! +12,000원'); }
+      else { UI.burst('predNo', 3); UI.toast('승부예측 실패... 5,000원 증발'); }
+    }, 1500);
+  }
+  // 편의점 1+1: 당누 (1+1은 당연히 누려야 할 권리)
+  async function talkMart() {
+    const c = await UI.dialog([{ name: '뭉탱 편의점', text: '오늘의 행사: 전 품목 1+1. 매대에 "1+1은 당연히 누려야 할 권리"라고 써 있다.' + (S.martCd > 0 ? ` (재고 입고까지 ${Math.ceil(S.martCd)}초)` : ''),
+      choices: ['코코닭 치킨 1+1 (3,000원)', '쏘울 드링크 1+1 (4,000원)', '그냥 간다'] }]);
+    const it = ['chicken', 'soul'][c];
+    if (!it) return;
+    if (S.martCd > 0) { pf('1+1 재고 소진... 곧 입고', '#adb5bd', 14); UI.burst(['재고 없음 ㅋㅋ', '당누 실패'], 2); return; }
+    if (!pay([3000, 4000][c], '1+1')) return;
+    S.martCd = 60;
+    S.items[it] += 2;
+    pf(`${c ? '쏘울 드링크' : '코코닭 치킨'} ×2 (1+1)`, '#69db7c', 16, 1.3);
+    UI.burst('mart', 4);
+    UI.sfx('coin');
+  }
+  // 고장 난 라디오: 같은 말을 또 함
+  async function talkRadio(n) {
+    const r = n.ref && n.ref.radio, y0 = hAt(n.x, n.z);
+    const c = await UI.dialog([{ name: '고장 난 라디오', text: '벤치 위 낡은 라디오. 지지직... 같은 말을 자꾸 또 한다.', choices: ['듣는다', '탁 친다', '그냥 간다'] }]);
+    if (c === 0) {
+      const l = pick(DATA.kaneIdle).replace('뭉탱이들아', '****들아');
+      if (r) r.talk = 6;
+      for (let k = 0; k < 3; k++) setTimeout(() => floater(n.x, y0 + 1.4 + k * 0.5, n.z, `"${l}"`, '#ffe8a3', 14, 1.6), k * 900);
+      await sleep(2800);
+      UI.burst('radio', 4);
+    } else if (c === 1) {
+      S.shake = Math.max(S.shake, 3); UI.sfx('hit');
+      if (rnd() < 0.35) { floater(n.x, y0 + 1.5, n.z, '♪ You Spin Me Round', '#f783ac', 16, 2); UI.burst(['유스핀미 ㄷㄷ', '유스핀미 나왔다', '라디오 고쳐짐?'], 3); }
+      else { floater(n.x, y0 + 1.5, n.z, '지지직... (조용)', '#adb5bd', 14, 1.4); UI.burst(['때리니까 고쳐짐 ㅋㅋ', '아날로그 수리'], 2); }
+    }
+  }
+  // 자판기: 쏘울 드링크 · 겨울배 주스 (가끔 덤 · 가끔 돈만 먹음)
+  async function talkVend() {
+    const c = await UI.dialog([{ name: '자판기', text: '쏘울 드링크 · 겨울배 주스 자판기. 버튼 옆에 "돈 먹으면 발로 차지 마세요"라고 써 있다.', choices: ['쏘울 드링크 (3,000원)', '겨울배 주스 (1,000원)', '그냥 간다'] }]);
+    if (c !== 0 && c !== 1) return;
+    if (!pay([3000, 1000][c], '자판기')) return;
+    UI.sfx('blip');
+    await sleep(600);
+    const r = rnd();
+    if (r < 0.12) { pf('덜컹... 아무것도 안 나왔다', '#adb5bd', 15); UI.burst('vendFail', 3); return; }
+    const two = r > 0.9;
+    if (c === 0) { S.items.soul += two ? 2 : 1; pf(two ? '쏘울 드링크 ×2 (덤!)' : '쏘울 드링크 +1', '#ffd43b', 15); }
+    else { p.hp = Math.min(p.maxHp, p.hp + p.maxHp * (two ? 0.5 : 0.25)); pf(two ? '겨울배 주스 ×2 (HP +50%)' : '겨울배 주스 (HP +25%)', '#d8f5a2', 15); }
+    UI.burst(two ? ['덤 ㄷㄷ', '자판기 혜자', '당누'] : 'vend', 2);
+    UI.sfx('coin');
+  }
+  // 인천 기타 오케스트라: TTS가 잘못 읽은 이름 그대로
+  async function talkOrch(n) {
+    const o = n.ref && n.ref.orch;
+    const c = await UI.dialog([{ name: '인천 기타 오케스트라', text: 'TTS가 읽어 준 이름 그대로 생겨 버린 오케스트라. 기타만 의자에 앉아 있고 단원은 0명이다.', choices: ['연주를 청한다 (1,000원)', '그냥 간다'] }]);
+    if (c !== 0 || !pay(1000, '오케스트라')) return;
+    if (o) o.play = 8;
+    UI.sfx('soul');
+    UI.burst('orch', 5, 1800);
+    if (S.orchCd <= 0) { S.orchCd = 90; p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.3); p.mp = Math.min(p.maxMp, p.mp + p.maxMp * 0.3); pf('기타 선율에 힐링 (HP · MP +30%)', '#ffc9c9', 15, 1.5); }
+    else pf('♪ 앵콜!', '#ffc9c9', 15);
+  }
   // 레슬링 링: 2023 타지리 내한 경기 때 케인이 매니저로 링에 섬 · 2024엔 링에 난입
   async function talkRing(n) {
     const c = await UI.dialog([{ name: '뭉탱이 월드 레슬링 링', text: '타이탄트론에 "뭉탱이월드 (뭉탱이와 타지리 Remix)"가 걸려 있다. 타지리리님 내한 경기 때 케인이 매니저로 링에 올랐던 날을 기념한 링이다.',
@@ -727,7 +832,7 @@
     if (p.dakT > 0) { p.dakT -= dt; if (p.dakT <= 0) UI.toast('닭도리탕 힘이 끝났다'); }
     if (p.jukT > 0) p.jukT -= dt;
     if (p.ringT > 0) { p.ringT -= dt; if (p.ringT <= 0) UI.toast('관중 함성이 잦아들었다'); }
-    S.campCd -= dt; S.stressCd -= dt; S.ringCd -= dt;
+    S.campCd -= dt; S.stressCd -= dt; S.ringCd -= dt; S.stockCd -= dt; S.martCd -= dt; S.orchCd -= dt;
     // 숫말선언: "지금부터 말 안 하고 플레이합니다" → 금방 말함
     if (S.muteT > 0) {
       S.muteT -= dt; S.muteBreak -= dt;
@@ -1800,6 +1905,7 @@
   }
   function bossDown(b) {
     S.bossesDown[b.id] = true;
+    resolvePred(true);
     endBossUI();
     dropMons(m => m.minion);
     dropShots(s => s.from === 'mon');
@@ -2064,6 +2170,7 @@
       const b = S.boss;
       if (b.hp < b.maxHp * 0.2) setTimeout(() => UI.burst(['아쉬우시다 으미엠', '아쉬우시다 으미엠', '거의 다 잡았는데', '아쉽다 ㅠ'], 4, 1500), 900);
       if (b.phenom) setTimeout(() => UI.chat(UI.randNick(), '무슨 현상 발생 ㅋㅋ'), 1600);
+      resolvePred(false);
       dropMons(m => m === b || m.minion);
       endBossUI();
       giveThanks();
@@ -2893,7 +3000,7 @@
       S.clock = sv.clock || S.clock; S.stats = Object.assign(S.stats, sv.stats || {}); S.won = !!sv.won; S.soulDay = sv.soulDay != null ? sv.soulDay : -1;
       S.noinLoss = sv.noinLoss || 0; S.skibiya = !!sv.skibiya;
       S.chests = Array.isArray(sv.chests) ? sv.chests : []; S.stickBroke = !!sv.stickBroke; S.tennisOk = !!sv.tennisOk; S.hukGift = !!sv.hukGift;
-      S.campLoot = !!sv.campLoot; S.gaeheon = sv.gaeheon || 0;
+      S.campLoot = !!sv.campLoot; S.gaeheon = sv.gaeheon || 0; S.pred = sv.pred && typeof sv.pred.win === 'boolean' ? { win: sv.pred.win } : null;
     } else {
       try { localStorage.removeItem(SAVE); } catch (_) { }
     }
