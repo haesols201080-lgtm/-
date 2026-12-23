@@ -61,11 +61,11 @@ const Actors = (() => {
     const bone = n => B[HM.BI[n]];
     const head = new THREE.Group(); head.scale.setScalar(HS); bone('head').add(head);
     const hm = HM.headMat(HM.faceTex(key)), fm = new THREE.Mesh(HM.headGeo(key), hm); fm.castShadow = true; fm.receiveShadow = true; head.add(fm);
-    const hair = new THREE.Mesh(HM.hairGeo(HM.hairStyle(key), true), HM.hairMat(HM.hairColor(key))), cap = new THREE.Mesh(HM.capGeo(HM.hairStyle(key)), hair.material); cap.castShadow = true; hair.receiveShadow = true; head.add(hair, cap);
-    const a = { root, body, mb, bone, B, sk, head, fm, hm, hair, cap, shirt: mat0, key: o.key || 'player', fkey: key, s, phase: Math.random() * 6, mv: 0, jp: 0, sp: 0, seed: Math.random() * 10, lite: true, ry: 0, look: 0, lookX: 0,
+    const hair = new THREE.Mesh(HM.hairGeo(HM.hairStyle(key), true), HM.hairMat(HM.hairColor(key))), cap = new THREE.Mesh(HM.capGeo(HM.hairStyle(key)), hair.material); cap.castShadow = true; hair.receiveShadow = true; const spec = new THREE.Mesh(HM.glassGeo ? (typeof FACES !== 'undefined' ? HM.glassGeo(true) : new THREE.BufferGeometry()) : undefined, HM.glassMat()); spec.visible = HM.isMung(key); head.add(hair, cap, spec);
+    const a = { root, body, mb, bone, B, sk, head, fm, hm, hair, cap, spec, shirt: mat0, key: o.key || 'player', fkey: key, s, phase: Math.random() * 6, mv: 0, jp: 0, sp: 0, seed: Math.random() * 10, lite: true, ry: 0, look: 0, lookX: 0,
       tint: new THREE.Color(1, 1, 1), acc: {}, headY: (HM.D.neck + 8.4 * HM.HK * HS) * s, headR: 0.2 * HS * s };
     if (HM.kindOf(key) === 'doll') addDoll(a);
-    if (nose) { fm.visible = hair.visible = cap.visible = false; }
+    if (nose) { fm.visible = hair.visible = cap.visible = spec.visible = false; }
     if (acc.includes('hat') || acc.includes('nightcap') || acc.includes('beret')) hair.visible = false; // 모자 속 머리는 두피만
     for (const k of acc) addAcc(a, k, look);
     scene.add(root);
@@ -91,7 +91,7 @@ const Actors = (() => {
     if (a.key === key) return;
     a.key = key; key = HM.faceKey(key); if (a.fkey === key) return; a.fkey = key;
     a.fm.geometry = HM.headGeo(key); a.hm.map = a.hm.emissiveMap = HM.faceTex(key);
-    const st = HM.hairStyle(key); a.hair.geometry = HM.hairGeo(st, a.lite); a.cap.geometry = HM.capGeo(st); a.hair.material = a.cap.material = HM.hairMat(HM.hairColor(key));
+    if (a.spec) a.spec.visible = HM.isMung(key); const st = HM.hairStyle(key); a.hair.geometry = HM.hairGeo(st, a.lite); a.cap.geometry = HM.capGeo(st); a.hair.material = a.cap.material = HM.hairMat(HM.hairColor(key));
   }
   function setLight(l) { light = l; }
   const ease = k => 1 - Math.pow(1 - k, 3), damp = (v, t, r, dt) => v + (t - v) * (1 - Math.exp(-r * dt)), wrap = v => { v = (v + Math.PI) % (Math.PI * 2); return (v < 0 ? v + Math.PI * 2 : v) - Math.PI; };
@@ -397,8 +397,7 @@ const Actors = (() => {
   }
   function piece() {
     const g = new THREE.Group();
-    const s = new THREE.Sprite(gcache('pieceM', () => new THREE.SpriteMaterial({ map: face('mungtaengi'), transparent: true })));
-    s.scale.set(1.3, 1.3, 1); s.position.y = 1.3; g.add(s);
+    const s = Park3D.chunk(1); s.scale.setScalar(0.62); s.position.y = 1.3; g.add(s);
     g.add(glow('#ffd43b', 3.2, 0.8)).position.y = 1.3;
     const beam = new THREE.Mesh(gcache('pieceB', () => new THREE.CylinderGeometry(0.5, 0.7, 16, 16, 1, true)), gcache('pieceBM', () => new THREE.MeshBasicMaterial({ color: '#ffd43b', transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })));
     beam.position.y = 8; g.add(beam);

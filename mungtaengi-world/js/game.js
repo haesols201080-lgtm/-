@@ -84,7 +84,7 @@
       subT: 60 + rnd() * 40, seatT: 75 + rnd() * 45, title: '',
       deathAt: [], muteT: 0, muteBreak: 0, campLoot: false, campCd: 0, stressCd: 0, gaeheon: 0, ringCd: 0,
       stockCd: 0, martCd: 0, orchCd: 0, pred: null,
-      met: {}, perks: {}, hints: {}, hq: 0, ended: false, lastBoss: null, busIn: false, busWave: false, hidePlayer: false, pose: null, q: null,
+      met: {}, perks: {}, hints: {}, hq: 0, ended: false, lastBoss: null, stamps: {}, skyN: 0, pads: { town: 1 }, curveRow: 0, danceT: 0, danceCd: 150 + rnd() * 80, locked: false, busIn: false, busWave: false, hidePlayer: false, pose: null, q: null,
     };
   }
   function newPlayer() {
@@ -104,7 +104,8 @@
       pieces: S.pieces, bossesDown: S.bossesDown, items: S.items, hasPet: S.hasPet, skills: S.skills, seen: S.seen, clock: S.clock,
       stats: S.stats, won: S.won, soulDay: S.soulDay, noinLoss: S.noinLoss, skibiya: S.skibiya,
       chests: S.chests, stickBroke: S.stickBroke, tennisOk: S.tennisOk, hukGift: S.hukGift, campLoot: S.campLoot, gaeheon: S.gaeheon, pred: S.pred,
-      met: S.met, perks: S.perks, hints: S.hints, hq: S.hq, ended: S.ended };
+      met: S.met, perks: S.perks, hints: S.hints, hq: S.hq, ended: S.ended, stamps: S.stamps, pads: S.pads, curveRow: S.curveRow };
+    if (ride) { d.p.x = ride.r.exit[0]; d.p.z = ride.r.exit[1]; } else if (fly) { d.p.x = fly.x1; d.p.z = fly.z1; } else if (dance) { d.p.x = dance.st.x; d.p.z = dance.st.z + 4.4; }
     try { localStorage.setItem(SAVE, JSON.stringify(d)); } catch (_) { }
   }
   function loadSave() {
@@ -138,7 +139,11 @@
       return;
     }
     if (UI.modalOpen) { if (k === 'escape' || (quickModal && quickModal.h === UI.st.modal && ((k === 'm' && quickModal.kind === 'map') || (k === 'g' && quickModal.kind === 'gallery')))) UI.closeModal(); return; }
-    if (!S || S.mode !== 'play') return;
+    if (!S || S.mode !== 'play' || S.locked) return;
+    if (k === 'x' && !e.repeat && UI.curveKey()) return;
+    if (dance) { const i = [['a', 'arrowleft'], ['s', 'arrowdown'], ['w', 'arrowup'], ['d', 'arrowright']].findIndex(q => q.includes(k)); if (i >= 0 && !e.repeat) danceHit(i); if (k === 'escape') danceEnd(true); return; }
+    if (ride) { if (!e.repeat && ride.t > 0.6 && ['e', ' ', 'escape', 'enter', 'f'].includes(k)) endRide(true); return; }
+    if (fly) return;
     if (e.repeat && !MOVE_KEYS.includes(k)) return;
     keys[k] = true;
     switch (k) {
@@ -186,6 +191,7 @@
     if (!drag || e.pointerId !== drag.id) return;
     const d = drag; drag = null;
     if (UI.st.scene && d.moved <= 8) { UI.advance(); return; }
+    if (ride) { if (d.moved <= 8 && ride.t > 0.6 && d.type !== 'mouse') endRide(true); return; } if (fly || dance) return;
     if (d.type === 'mouse' && d.moved <= 5 && d.btn === 0 && S && S.mode === 'play' && !blocking()) attack(aimAt(e.clientX, e.clientY));
   };
   cv.addEventListener('pointerup', endDrag);
@@ -232,7 +238,7 @@
         e.preventDefault(); UI.audio();
         if (UI.adOpen) { UI.adSkip(); return; }
         if (UI.dialogOpen) { UI.advance(); return; }
-        if (!S || S.mode !== 'play' || blocking()) return;
+        if (!S || S.mode !== 'play' || blocking() || S.locked) return; if (ride) { if (ride.t > 0.6) endRide(true); return; } if (fly || dance) return;
         const k = b.dataset.k;
         if (k === 'atk') attack(); else if (k === 'dash') dash(); else if (k === 'jump') jump(); else if (k === 'e') interact();
         else if (k === 'item') useItem(S.items.chicken > 0 ? 'chicken' : S.items.soul > 0 ? 'soul' : 'calm');
@@ -240,6 +246,8 @@
       });
     });
   }
+
+  $('#dance .db').addEventListener('pointerdown', e => { const b = e.target.closest('[data-d]'); if (b) { e.preventDefault(); e.stopPropagation(); UI.audio(); danceHit(+b.dataset.d); } });
 
   // ---------- 떠다니는 글자 ----------
   function floater(x, y, z, text, color = '#fff', size = 15, max = 1.1) { S.texts.push({ x, y, z, text, color, size, t: 0, max }); }
@@ -325,11 +333,11 @@
     S.npcs.push({ id: 'busstop', key: null, name: '동인천역 버스정류장', x: bs[0], z: bs[1], y: hAt(bs[0], bs[1]), rr: 1.6, talk: talkBusstop, invisible: true });
     // 밈 소품 (분수 · 노래방 · 오락기 ...)
     for (const t of World3D.talkSpots || []) {
-      if (!PROP_TALK[t.id]) continue;
+      if (!propTalk(t.id)) continue;
       if (t.chest) t.chest.want = t.chest.open = S.chests.includes(t.n) ? 1 : 0;
       if (t.chris) t.chris.want = 0.55;
       if (t.id === 'predict' && t.board) { t.board.bet = S.pred ? (S.pred.win ? '케저씨 승리' : '케저씨 패배') : null; t.board.msg = ''; t.board.dirty = true; }
-      S.npcs.push({ id: t.id, key: null, name: t.name, x: t.x, z: t.z, y: hAt(t.x, t.z), rr: t.rr || 1, talk: PROP_TALK[t.id], invisible: true, prop: true, h: t.h || 2.4, ref: t });
+      S.npcs.push({ id: t.id, key: null, name: t.name, x: t.x, z: t.z, y: hAt(t.x, t.z), rr: t.rr || 1, talk: propTalk(t.id), invisible: true, prop: true, h: t.h || 2.4, ref: t });
     }
     queueActors.forEach((q, i) => S.npcs.push({ id: 'queue', key: null, name: '정류장 사람', x: q.x, z: q.z, y: gAt(q.x, q.z), actor2: q, hide: () => !q.on, invisible: true, quiet: true, h: 2.0, talk: () => UI.dialog([{ name: '정류장 사람', text: pick(DATA.story.queue) }]) }));
     if (standeeObj) standeeObj.visible = !!S.won;
@@ -345,6 +353,7 @@
   }
   function nearestNPC(range = 3.2) {
     let best = null, bd = range;
+    if (busy()) return null;
     for (const n of S.npcs) {
       if (n.hide && n.hide()) continue;
       const d = Math.hypot(n.x - p.x, n.z - p.z) - (n.rr || 0) + (n.quiet ? 0.6 : 0);
@@ -375,6 +384,7 @@
     camp: () => talkCamp(), stress: n => talkStress(n), ring: n => talkRing(n),
     stock: n => talkStock(n), predict: n => talkPredict(n), mart: () => talkMart(), radio: n => talkRadio(n), vend: () => talkVend(), orch: n => talkOrch(n),
   };
+  const propTalk = id => PROP_TALK[id] || PARK_TALK[id];
   function pay(n, label) {
     if (p.gold < n) { UI.toast('돈이 부족해!'); UI.burst(['돈 없음 ㅋㅋ', '파산 ㅋㅋ'], 2); return false; }
     addGold(-n, label);
@@ -846,6 +856,9 @@
     if (p.dakT > 0) { p.dakT -= dt; if (p.dakT <= 0) UI.toast('닭도리탕 힘이 끝났다'); }
     if (p.jukT > 0) p.jukT -= dt;
     if (p.ringT > 0) { p.ringT -= dt; if (p.ringT <= 0) UI.toast('관중 함성이 잦아들었다'); }
+    for (const q of Park3D.pads) if (!S.pads[q.id] && !fly && Math.hypot(q.x - p.x, q.z - p.z) < 4.5) padFound(q.id);
+    if (S.danceT > 0) { S.danceT -= dt; if (rnd() < dt * 9) { const m = S.mons.length ? pick(S.mons) : p; floater(m.x + (rnd() - 0.5), (m === p ? headOf(p) : headOf(m)) + 0.3, m.z, pick(['♪', '♫', '♬']), pick(['#ffe066', '#ff9bd0', '#8ce9ff']), 24, 0.9); } }
+    else if (!S.boss && !busy()) { S.danceCd -= dt; if (S.danceCd <= 0) { if (S.mons.filter(m => Math.hypot(m.x - p.x, m.z - p.z) < 26).length >= 2) { S.danceCd = 190 + rnd() * 120; danceEvent(); } else S.danceCd = 6; } }
     S.campCd -= dt; S.stressCd -= dt; S.ringCd -= dt; S.stockCd -= dt; S.martCd -= dt; S.orchCd -= dt;
     // 숫말선언: "지금부터 말 안 하고 플레이합니다" → 금방 말함
     if (S.muteT > 0) {
@@ -1327,43 +1340,79 @@
   }
 
   // ---------- 지도 ----------
-  function openMap() {
+  // ---------- 관광 안내도 ----------
+  // 섬(뭉탱이 얼굴)을 놀이공원 안내도처럼 그림. 한 번 그려 두고 다시 씀
+  let mapBase = null;
+  function paintMap() {
+    if (mapBase) return mapBase;
+    const N = 1400, M = 90, H2 = World3D.HALF, sc = (N - M * 2) / (H2 * 2), X = v => M + (v + H2) * sc, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), F = '"Black Han Sans","Noto Sans KR",sans-serif';
+    let sd = 7; const R = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }; const cv2 = (w, h) => { const q = document.createElement('canvas'); q.width = w; q.height = h; return q; };
+    // 종이 · 바다
+    g.fillStyle = '#f3e3bd'; g.fillRect(0, 0, N, N); g.save(); g.beginPath(); g.roundRect(34, 34, N - 68, N - 68, 40); g.clip(); const sea = g.createRadialGradient(N / 2, N / 2, 300, N / 2, N / 2, 900); sea.addColorStop(0, '#8ed7dc'); sea.addColorStop(0.6, '#5fbccb'); sea.addColorStop(1, '#3f97b4'); g.fillStyle = sea; g.fillRect(0, 0, N, N);
+    g.strokeStyle = 'rgba(255,255,255,.34)'; g.lineWidth = 4; g.lineCap = 'round'; for (let i = 0; i < 210; i++) { const x = R() * N, y = R() * N, w = 9 + R() * 12; g.beginPath(); g.arc(x, y, w, Math.PI * 1.15, Math.PI * 1.85); g.arc(x + w * 1.7, y, w, Math.PI * 1.15, Math.PI * 1.85); g.stroke(); }
+    // 섬: 땅 모양을 떠서 테두리(먹선 · 물거품)를 두름
+    const mk = cv2(N, N), mg = mk.getContext('2d'), m0 = cv2(H2 * 2, H2 * 2), q0 = m0.getContext('2d'), im = q0.createImageData(H2 * 2, H2 * 2); for (let j = 0; j < H2 * 2; j++) for (let i = 0; i < H2 * 2; i++) { const h = World3D.heightAt(i - H2 + 0.5, j - H2 + 0.5); im.data[(j * H2 * 2 + i) * 4 + 3] = clamp((h + 0.15) * 2.2, 0, 1) * 255; } q0.putImageData(im, 0, 0); mg.imageSmoothingQuality = 'high'; mg.drawImage(m0, M, M, N - M * 2, N - M * 2);
+    const tint = col => { const q = cv2(N, N), a = q.getContext('2d'); a.drawImage(mk, 0, 0); a.globalCompositeOperation = 'source-in'; a.fillStyle = col; a.fillRect(0, 0, N, N); return q; }, ring = (col, r, al) => { const q = tint(col); g.globalAlpha = al; for (let k = 0; k < 28; k++) g.drawImage(q, Math.cos(k / 28 * 6.2832) * r, Math.sin(k / 28 * 6.2832) * r); g.globalAlpha = 1; };
+    ring('#c9f1ef', 34, 0.05); ring('#ffffff', 20, 0.08); g.save(); g.translate(10, 16); g.globalAlpha = 0.35; g.drawImage(tint('#14384a'), 0, 0); g.restore(); ring('#33211a', 7, 1); ring('#fff6dc', 2.2, 1);
+    const land = cv2(N, N), lg = land.getContext('2d'); lg.imageSmoothingQuality = 'high'; lg.drawImage(World3D.minimap, M, M, N - M * 2, N - M * 2); lg.globalCompositeOperation = 'destination-in'; lg.drawImage(mk, 0, 0); lg.globalCompositeOperation = 'source-atop'; lg.fillStyle = 'rgba(255,224,150,.13)'; lg.fillRect(0, 0, N, N); g.drawImage(land, 0, 0);
+    // 눈은 크게 덧그림: 만화처럼
+    for (const [ex, ez2] of World3D.FACE.eyes) { const x = X(ex), y = X(ez2); g.lineWidth = 11; g.strokeStyle = '#2b2530'; g.beginPath(); g.arc(x, y, 23.5 * sc, 0, 7); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.ellipse(x, y, 20 * sc, 14.4 * sc, 0, 0, 7); g.fill(); const ir = g.createRadialGradient(x, y, 4, x, y, 12.6 * sc); ir.addColorStop(0, '#8fd0ff'); ir.addColorStop(0.7, '#2f7fd6'); ir.addColorStop(1, '#174a94'); g.fillStyle = ir; g.beginPath(); g.arc(x, y, 12.6 * sc, 0, 7); g.fill(); g.fillStyle = '#17131a'; g.beginPath(); g.arc(x, y, 5.4 * sc, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x - 4 * sc, y - 4.6 * sc, 2.8 * sc, 0, 7); g.fill(); g.beginPath(); g.arc(x + 3.4 * sc, y + 4.2 * sc, 1.4 * sc, 0, 7); g.fill(); }
+    // 종이 결
+    g.globalCompositeOperation = 'multiply'; for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(150,110,60,${R() * 0.07})`; g.fillRect(R() * N, R() * N, 2 + R() * 26, 1 + R() * 2); } g.globalCompositeOperation = 'source-over';
+    const tx = (s, x, y, size, col = '#33211a', st = '#fff6dc', rot = 0, w = 0.2) => { g.save(); g.translate(x, y); g.rotate(rot); g.font = `400 ${size}px ${F}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; if (st) { g.lineWidth = size * w; g.strokeStyle = st; g.strokeText(s, 0, 0); } g.fillStyle = col; g.fillText(s, 0, 0); g.restore(); };
+    const face = (k, x, y, r, rot = 0, rim = '#fff') => { const t = World3D.faceTex(k, 256, true).image; g.save(); g.translate(x, y); g.rotate(rot); g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 12; g.shadowOffsetY = 5; g.fillStyle = rim; g.beginPath(); g.arc(0, 0, r + 6, 0, 7); g.fill(); g.shadowColor = 'transparent'; g.beginPath(); g.arc(0, 0, r, 0, 7); g.clip(); g.drawImage(t, -r, -r, r * 2, r * 2); g.restore(); };
+    // 바다 낙서
+    tx('뭉탱이호', 214, 1160, 42, '#0f4e63', 'rgba(255,255,255,.75)', -0.1); tx('44번 버스는 하늘로 다님', 226, 1202, 22, '#0f4e63', 'rgba(255,255,255,.7)', -0.1);
+    const boat = (x, y, k) => { g.save(); g.translate(x, y); g.fillStyle = '#7a3b22'; g.strokeStyle = '#33211a'; g.lineWidth = 6; g.beginPath(); g.moveTo(-62, 0); g.quadraticCurveTo(0, 46, 62, 0); g.closePath(); g.fill(); g.stroke(); g.restore(); face(k, x, y - 34, 36, -0.08); }; boat(196, 1078, 'smile');
+    face('gatpa', 1236, 300, 40, 0.2, '#ffd0d0'); g.strokeStyle = '#fff'; g.lineWidth = 6; g.beginPath(); g.ellipse(1236, 340, 62, 13, 0, 0, 7); g.stroke(); tx('ㄹㄹㄹㄹ', 1236, 236, 34, '#b02a37', '#fff', 0.08); tx('소래포구 방향 ↗', 1240, 384, 24, '#0f4e63', 'rgba(255,255,255,.7)');
+    tx('수온: 적당함', 1268, 860, 26, '#0f4e63', 'rgba(255,255,255,.7)', 0.12); tx('여기서 떨어지면', 1210, 1128, 25, '#0f4e63', 'rgba(255,255,255,.7)', 0.06); tx('뭉탱이월드', 1210, 1162, 34, '#0f4e63', 'rgba(255,255,255,.75)', 0.06); tx('← 이미 떨어졌음', 1212, 1196, 20, '#0f4e63', 'rgba(255,255,255,.65)', 0.06);
+    tx('헉', 154, 330, 74, 'rgba(255,255,255,.85)', 'rgba(15,78,99,.35)', -0.15); tx('ㅁㅌㅇ', 1250, 640, 46, 'rgba(255,255,255,.8)', 'rgba(15,78,99,.3)', 0.12);
+    g.restore();
+    // 나침반: 케인 얼굴
+    { const x = 182, y = 570; g.save(); g.translate(x, y); g.fillStyle = '#fff6dc'; g.strokeStyle = '#33211a'; g.lineWidth = 5; for (let k = 0; k < 8; k++) { g.save(); g.rotate(k * Math.PI / 4); g.beginPath(); g.moveTo(0, k % 2 ? -72 : -96); g.lineTo(17, -34); g.lineTo(-17, -34); g.closePath(); g.fillStyle = k === 0 ? '#d8434f' : k % 2 ? '#e8b93a' : '#fff6dc'; g.fill(); g.stroke(); g.restore(); } g.restore(); face('mungtaengi', x, y, 42, 0, '#33211a'); tx('북', x, y - 118, 32, '#d8434f'); tx('남', x, y + 118, 28); tx('서', x - 116, y, 28); tx('동', x + 116, y, 28); }
+    // 테두리 · 제목 띠
+    g.lineWidth = 12; g.strokeStyle = '#7a2130'; g.beginPath(); g.roundRect(28, 28, N - 56, N - 56, 44); g.stroke(); g.lineWidth = 4; g.strokeStyle = '#e8b93a'; g.beginPath(); g.roundRect(42, 42, N - 84, N - 84, 34); g.stroke();
+    for (const [x, y] of [[62, 62], [N - 62, 62], [62, N - 62], [N - 62, N - 62]]) face('title', x, y, 34, 0, '#e8b93a');
+    g.save(); g.translate(N / 2, 74); g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 14; g.shadowOffsetY = 6; g.fillStyle = '#8f2432'; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * 300, -22); g.lineTo(s * 470, -14); g.lineTo(s * 430, 22); g.lineTo(s * 470, 58); g.lineTo(s * 300, 50); g.closePath(); g.fill(); } g.fillStyle = '#c8384a'; g.beginPath(); g.moveTo(-390, -46); g.quadraticCurveTo(0, -70, 390, -46); g.lineTo(390, 42); g.quadraticCurveTo(0, 18, -390, 42); g.closePath(); g.fill(); g.shadowColor = 'transparent'; g.lineWidth = 4; g.strokeStyle = '#e8b93a'; g.stroke(); g.restore(); tx('뭉탱이월드 관광 안내도', N / 2, 60, 66, '#ffe9ae', '#5a0f1c'); tx('섬이 왜 이렇게 생겼지? 헉', N / 2, 128, 26, '#33211a', '#fff6dc');
+    return mapBase = { c, N, X, face: null, F };
+  }
+  const PART_AT = { snow: [0, -186], forest: [-120, -118], desert: [120, -118], lab: [-158, 44], beach: [158, 44], swamp: [-98, 150], city: [98, 150], station: [0, 181] };
+  function openMap(padFrom) {
+    const base = paintMap(), { N, X, F } = base, from = padFrom && padFrom.g ? padFrom : null; let sel = from ? null : (World3D.BY_ID[S.region] ? S.region : null), hov = null, alive = true;
+    const bossOf = id => id === 'station' ? 'movingman' : Object.keys(DATA.bosses).find(b => DATA.bosses[b].region === id), isDown = id => id === 'station' ? S.won : !!S.bossesDown[bossOf(id)];
     const mh = UI.modal((box, close) => {
-      box.innerHTML = '<h2>뭉탱이 월드 지도</h2>';
-      const size = Math.max(200, Math.min(560, window.innerWidth - 60, window.innerHeight - 170));
-      const c = document.createElement('canvas'); c.width = c.height = size * 2; c.style.width = c.style.height = size + 'px';
-      c.className = 'map-cv';
-      const g = c.getContext('2d');
-      const s = size * 2 / (World3D.HALF * 2);
-      const mx = x => (x + World3D.HALF) * s;
-      g.drawImage(World3D.minimap, 0, 0, size * 2, size * 2);
-      g.textAlign = 'center';
-      for (const R of World3D.REGIONS) {
-        const x = mx(R.x), y = mx(R.z);
-        const bossId = R.id === 'station' ? 'movingman' : Object.keys(DATA.bosses).find(b => DATA.bosses[b].region === R.id);
-        g.font = `800 ${Math.round(size / 24)}px "Noto Sans KR",sans-serif`;
-        g.lineWidth = 5; g.strokeStyle = 'rgba(0,0,0,.7)'; g.fillStyle = '#fff'; g.lineJoin = 'round';
-        g.strokeText(R.name, x, y - 6); g.fillText(R.name, x, y - 6);
-        if (bossId) {
-          const down = R.id === 'station' ? S.won : S.bossesDown[bossId];
-          g.font = `700 ${Math.round(size / 32)}px "Noto Sans KR",sans-serif`;
-          const t = (down ? '격파 ✓ ' : '보스: ') + DATA.bosses[bossId].name;
-          g.strokeText(t, x, y + size / 26); g.fillStyle = down ? '#8ce99a' : '#ff8787'; g.fillText(t, x, y + size / 26);
+      box.innerHTML = '<div class="map-wrap"><canvas class="map-cv"></canvas></div><div class="map-side"><h2></h2><div class="map-info"></div><div class="map-quest"></div><div class="map-leg"></div></div>';
+      box.querySelector('h2').textContent = from ? '어디로 뿌웅 날아갈까?' : '뭉탱이월드'; const wrap = box.querySelector('.map-wrap'), c = box.querySelector('canvas'), g = c.getContext('2d'), info = box.querySelector('.map-info');
+      c.width = c.height = Math.min(1400, Math.round(Math.min(760, window.innerWidth - 40, window.innerHeight - 90) * Math.min(2, window.devicePixelRatio || 1) * 1.1)); const K0 = c.width / N;
+      const qq = quest(); { const e = box.querySelector('.map-quest'); e.innerHTML = '<b></b><span></span>'; e.firstChild.textContent = qq.title; e.lastChild.textContent = qq.obj; } box.querySelector('.map-leg').innerHTML = from ? '<span>밝은 방석을 고르면 날아가</span>' : '<span><i class="l1"></i>목적지</span><span><i class="l2"></i>뿌웅 점프대</span><span><i class="l3"></i>나</span>';
+      const cl = document.createElement('button'); cl.className = 'btn close'; cl.textContent = from ? '그만두기' : '닫기 (M)'; cl.onclick = close; box.querySelector('.map-side').appendChild(cl);
+      const pads = Park3D.pads, known = id => !!S.pads[id];
+      const showInfo = () => {
+        info.innerHTML = ''; const R = sel && World3D.BY_ID[sel], d = R && DATA.mapInfo[sel]; const add = (t, cls, txt) => { const e = document.createElement(t); if (cls) e.className = cls; e.textContent = txt; info.appendChild(e); return e; };
+        if (!R) { add('p', 'mi-sub', from ? '아직 안 밟아 본 점프대는 물음표로 나와. 걸어서 한 번 찾아가면 열려.' : '지도에서 장소를 눌러 봐.'); return; }
+        const pic = document.createElement('div'); pic.className = 'mi-pic'; pic.appendChild(ZZAL.imgEl(d.face)); info.appendChild(pic); add('b', 'mi-name', R.name); if (d.part) add('em', 'mi-part', '얼굴 부위: ' + d.part); add('p', 'mi-sub', R.sub); const b = bossOf(sel); if (b) add('p', 'mi-boss' + (isDown(sel) ? ' down' : ''), (isDown(sel) ? '격파 완료: ' : '보스: ') + DATA.bosses[b].name);
+        const ul = document.createElement('ul'); for (const s of d.sights) { const li = document.createElement('li'); li.textContent = s; ul.appendChild(li); } info.appendChild(ul);
+        if (from) { const ok = known(sel) && sel !== from.id, bt = document.createElement('button'); bt.className = 'btn big fly'; bt.disabled = !ok; bt.textContent = sel === from.id ? '지금 여기야' : ok ? '뿌웅! 날아가기' : '아직 안 가 본 점프대'; bt.onclick = () => { const to = padOf(sel); close(); launch(from, to); }; info.appendChild(bt); }
+      };
+      const tx = (s, x, y, size, col, st, w = 0.2) => { g.font = `400 ${size}px ${F}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = size * w; g.strokeStyle = st; g.strokeText(s, x, y); g.fillStyle = col; g.fillText(s, x, y); };
+      const STK = { town: [0, 4, 40], park: [0, 80, 40], forest: [-100, -90, 40], desert: [100, -92, 40], snow: [0, -140, 40], lab: [-158, 4, 38], beach: [158, 4, 38], swamp: [-98, 104, 40], city: [98, 104, 40], station: [0, 146, 38] };
+      const draw = t => {
+        if (!alive || !c.isConnected) return; g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingQuality = 'high'; g.drawImage(base.c, 0, 0, c.width, c.height); g.setTransform(K0, 0, 0, K0, 0, 0);
+        for (const id in STK) {
+          const [rx, rz, r0] = STK[id], x = X(rx), y = X(rz), d = DATA.mapInfo[id], on = sel === id || hov === id, r = r0 + (on ? 5 : 0), dn = bossOf(id) && isDown(id), wob = Math.sin(t / 600 + rx) * 0.05; g.save(); g.translate(x, y); g.rotate(wob); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = on ? 26 : 12; g.shadowOffsetY = 5; g.fillStyle = on ? '#ffe066' : '#fff'; g.beginPath(); g.arc(0, 0, r + 7, 0, 7); g.fill(); g.shadowColor = 'transparent'; g.save(); g.beginPath(); g.arc(0, 0, r, 0, 7); g.clip(); g.drawImage(World3D.faceTex(d.face, 256, true).image, -r, -r, r * 2, r * 2); if (dn) { g.fillStyle = 'rgba(30,30,40,.42)'; g.fillRect(-r, -r, r * 2, r * 2); } g.restore();
+          if (dn) { g.rotate(-0.28); g.strokeStyle = '#d8434f'; g.lineWidth = 5; g.beginPath(); g.roundRect(-44, -19, 88, 38, 7); g.stroke(); g.font = `400 30px ${F}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 6; g.strokeStyle = '#fff'; g.strokeText('격파', 0, 2); g.fillStyle = '#d8434f'; g.fillText('격파', 0, 2); } g.restore();
+          const R = World3D.BY_ID[id]; tx(R.name, x, y + r + 28, 31, '#fff8e4', '#33211a', 0.26);
         }
-      }
-      const qq = quest(); if (qq.t) { const x = mx(qq.t[0]), y = mx(qq.t[1]); flagPath(g, x, y - 20, 18); g.fillStyle = '#ffcf33'; g.strokeStyle = '#2b2000'; g.lineWidth = 4; g.fill(); g.stroke(); }
-      // 케저씨 (화살표)
-      g.save(); g.translate(mx(p.x), mx(p.z)); g.rotate(Math.atan2(p.dir.z, p.dir.x));
-      g.fillStyle = '#ff2d55'; g.strokeStyle = '#fff'; g.lineWidth = 3;
-      g.beginPath(); g.moveTo(16, 0); g.lineTo(-10, -10); g.lineTo(-5, 0); g.lineTo(-10, 10); g.closePath(); g.fill(); g.stroke();
-      g.restore();
-      box.appendChild(c);
-      const info = document.createElement('p');
-      info.textContent = `${quest().title} · ${quest().obj}`;
-      box.appendChild(info);
-      const cl = document.createElement('button'); cl.className = 'btn close'; cl.textContent = '닫기 (M)'; cl.onclick = close;
-      box.appendChild(cl);
-    }, { cls: 'map' });
+        for (const id in PART_AT) { const [a, b] = PART_AT[id], q = DATA.mapInfo[id].part; tx('〈' + q + '〉', X(a), X(b), 23, '#7a2130', '#fff6dc'); }
+        for (const q of pads) { const kn = known(q.id), x = X(q.x), y = X(q.z), pu = from && kn && q !== from ? 1 + 0.14 * Math.sin(t / 170) : 1; g.save(); g.translate(x, y); g.scale(pu, pu); g.fillStyle = '#33211a'; g.beginPath(); g.ellipse(0, 0, 21, 15, 0, 0, 7); g.fill(); g.fillStyle = kn ? '#ff6f86' : '#8d8a86'; g.beginPath(); g.ellipse(0, -3, 17, 11, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.ellipse(-5, -7, 6, 3, -0.3, 0, 7); g.fill(); g.font = `400 17px ${F}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.lineWidth = 4; g.strokeStyle = '#33211a'; const s = kn ? '뿌웅' : '?'; g.strokeText(s, 0, 20); g.fillText(s, 0, 20); g.restore(); }
+        if (qq.t) { const x = X(qq.t[0]), y = X(qq.t[1]) - 66 - Math.abs(Math.sin(t / 260)) * 12; flagPath(g, x, y, 27); g.fillStyle = '#ffcf33'; g.strokeStyle = '#2b2000'; g.lineWidth = 6; g.fill(); g.stroke(); g.font = `400 34px ${F}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#2b2000'; g.fillText('!', x, y + 2); }
+        // 나: 얼굴 핀
+        { const x = X(p.x), y = X(p.z); g.save(); g.translate(x, y); g.save(); g.rotate(Math.atan2(p.dir.z, p.dir.x)); g.fillStyle = 'rgba(255,45,85,.9)'; g.strokeStyle = '#fff'; g.lineWidth = 4; g.beginPath(); g.moveTo(42, 0); g.lineTo(20, -15); g.lineTo(20, 15); g.closePath(); g.fill(); g.stroke(); g.restore(); g.fillStyle = '#ff2d55'; g.beginPath(); g.arc(0, 0, 27 + Math.sin(t / 200) * 1.5, 0, 7); g.fill(); g.beginPath(); g.arc(0, 0, 22, 0, 7); g.clip(); g.drawImage(World3D.faceTex('player', 256, true).image, -22, -22, 44, 44); g.restore(); }
+        requestAnimationFrame(draw);
+      };
+      const hit = e => { const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * N, y = (e.clientY - r.top) / r.height * N; let b = null, bd = 74; for (const id in STK) { const d = Math.hypot(X(STK[id][0]) - x, X(STK[id][1]) - y); if (d < bd) { bd = d; b = id; } } for (const q of pads) { const d = Math.hypot(X(q.x) - x, X(q.z) - y); if (d < 26 && d < bd) { bd = d; b = q.id; } } return b; };
+      c.addEventListener('pointermove', e => { hov = hit(e); c.style.cursor = hov ? 'pointer' : ''; }); c.addEventListener('pointerdown', e => { const h = hit(e); if (h) { sel = h; UI.sfx('beat'); showInfo(); } }); void wrap; showInfo(); requestAnimationFrame(draw);
+    }, { cls: 'map', onClose: () => { alive = false; } });
     quickModal = { kind: 'map', h: mh };
   }
 
@@ -1416,7 +1465,7 @@
   function music(dt) {
     if ((musicT -= dt) > 0) return; musicT = 0.4;
     const play = S && S.mode !== 'title'; BGM.night = !!(play && S.night && !S.boss && !cine);
-    BGM.play(!play ? 'title' : S.riding || (S.credits && UI.modalOpen) ? 'ending' : S.boss ? (S.boss.d.final ? 'final' : 'boss') : cine && !S.met.intro ? 'title' : World3D.BY_ID[S.region] ? S.region : 'wild');
+    BGM.play(!play ? 'title' : dance || (S.danceT > 0 && !S.boss) ? 'dance' : ride ? 'park' : S.riding || (S.credits && UI.modalOpen) ? 'ending' : S.boss ? (S.boss.d.final ? 'final' : 'boss') : cine && !S.met.intro ? 'title' : World3D.BY_ID[S.region] ? S.region : 'wild');
   }
   const wake = () => { const a = UI.audio(); if (a) BGM.start(a); };
   window.addEventListener('pointerdown', wake, true); window.addEventListener('keydown', wake, true);
@@ -1533,6 +1582,7 @@
     m.t += dt; m.cd -= dt; m.hitT -= dt; m.born += dt;
     if (m.swing >= 0) { m.swing += dt / 0.28; if (m.swing > 1) m.swing = -1; }
     if (m.boss) { updBoss(m, dt); return; }
+    if (S.danceT > 0) { m.moving = false; m.curSpd = 0; m.dashT = 0; m.y = hAt(m.x, m.z) + (m.hy || 0); m.ang += Math.sin(m.t * 3) * dt * 1.5; return; }
     const dx = p.x - m.x, dz = p.z - m.z, d = Math.hypot(dx, dz) || 1;
     if (d < 15) m.aggro = true; else if (d > 32) m.aggro = false;
     let vx = 0, vz = 0, spd = m.spd;
@@ -2098,6 +2148,8 @@
     slam: [['Space', '클릭'], '점프 중에 공격하면 내려찍기', '점프 중에 공격하면 내려찍기'],
     jump: [['Space'], '바닥을 스치는 공격은 점프로 넘어', '바닥을 스치는 공격은 점프로 넘어'],
     skill: [['1'], '빨개맨 · 몸이 빨개지면서 주변을 태워', '1번 버튼은 빨개맨 · 주변을 태워'],
+    pad: [['E'], '점프대에서 다른 점프대로 뿌웅 날아갈 수 있어', '점프대에서 다른 점프대로 뿌웅 날아갈 수 있어'],
+    curve: [['X'], '도네가 이상하게 꺾이기 시작하면 차단', '도네가 이상하게 꺾이기 시작하면 「변화구 차단」'],
     map: [['M'], '지도 · 노란 깃발이 다음 목적지', '메뉴에서 지도를 볼 수 있어'],
   };
   function hint(id) {
@@ -2122,6 +2174,7 @@
     const o = [];
     if (S.hq === 1) o.push('한탕이의 오해: 은평구의 용에게서 계약서 되찾기');
     if (S.hq === 2) o.push('한탕이의 오해: 한탕이에게 계약서 갖다주기');
+    const sn = Object.keys(PARK).filter(k => S.stamps[k]).length; if (sn < 6 && (sn || S.region === 'park')) o.push(`놀이동산 도장 ${sn}/6: ` + Object.keys(PARK).filter(k => !S.stamps[k]).map(k => PARK[k]).join(', '));
     return o;
   }
   let questKey = '';
@@ -2165,16 +2218,17 @@
     if (!quiet) UI.reward(id === 'dragon' ? 'contract' : id === 'halla' ? pu('pear', 'halla') : id, k[0], k[1]);
   }
   // 조각을 주운 뒤: 능력 → 정류장에 한 명 돌아옴 → 다음 단서
-  function afterPiece() {
+  function afterPiece() { const S1 = S; setTimeout(() => { if (S !== S1 || S.mode !== 'play') return; if (busy() || S.boss) { S.skyN = S.pieces; afterPiece2(); } else pieceCine(afterPiece2); }, S.pieces === 3 ? 4600 : 2100); }
+  function afterPiece2() {
     const S0 = S, miss = DATA.pieceBosses.filter(b => S.bossesDown[b] && !S.perks[b]), id = miss.includes(S.lastBoss) ? S.lastBoss : miss[0]; S.lastBoss = null;
     const ok = f => () => { if (S === S0 && S.mode === 'play') f(); };
-    if (id) setTimeout(ok(() => grantPerk(id)), S.pieces === 3 ? 4700 : 2200);
+    if (id) setTimeout(ok(() => grantPerk(id)), 500);
     setTimeout(ok(() => {
       const nb = nextBoss(); UI.news(DATA.story.news[S.pieces >= 5 ? 'station' : nb] || DATA.story.news.station); UI.sfx('quest');
       UI.burst(S.pieces >= 5 ? ['44번 온다 ㄷㄷ', '집에 가자', '동인천역 ㄱㄱ', '헉'] : ['뭉탱일보 ㅋㅋ', '다음 거기네 ㄱㄱ', `정류장에 ${S.pieces}명 됐대`], 3, 1800);
       hint('map');
-    }), S.pieces === 3 ? 9200 : 6800);
-    if (id && S.pieces === 1) setTimeout(ok(() => UI.sub('케저씨', '춘잣... 아, 이거 움직이기 전에 자꾸 입에 붙네.', 3800)), 7600);
+    }), 5000);
+    if (id && S.pieces === 1) setTimeout(ok(() => UI.sub('케저씨', '춘잣... 아, 이거 움직이기 전에 자꾸 입에 붙네.', 3800)), 5800);
   }
 
   // ---------- 정류장: 뭉탱이로 서 있는 사람들 · 44번 버스 ----------
@@ -2254,6 +2308,157 @@
       UI.card(null); if (st.a) Actors.dispose(st.a); S.busWave = false; S.hidePlayer = false; S.riding = false; S.clock = clock0; S.ended = true; parkBus();
       const [x, z] = World3D.spots.spawn; p.x = x; p.z = z; p.y = gAt(x, z); CAM.init = false; CAM.blend = 0; CAM.yaw = 0; save(); showEnding();
     });
+  }
+
+
+  // =====================================================================
+  //  뭉탱이월드: 놀이기구 · 뿌웅 점프대 · 변화구 막기 · 땐스 타임
+  // =====================================================================
+  let ride = null, fly = null, dance = null;
+  const busy = () => !!(ride || fly || dance || cine);
+  const PARK = { wheel: '관람차', drop: '나락 드롭', carousel: '회전목마', coaster: '마하 코스터', stage: '땐스 타임', photo: '포토존' };
+  function stamp(id) {
+    S.stamps = S.stamps || {}; if (S.stamps[id]) return; S.stamps[id] = 1; const n = Object.keys(PARK).filter(k => S.stamps[k]).length, N = Object.keys(PARK).length;
+    UI.sfx('quest'); UI.toast(`놀이동산 도장: ${PARK[id]} (${n}/${N})`, 2600);
+    if (n === N) setTimeout(() => { if (S.mode !== 'play') return; p.maxHp += 30; p.hp = p.maxHp; addGold(30000, '자유이용권 완성'); UI.reward('title', '뭉탱이월드 자유이용권', '도장 여섯 개 완성 · 최대 HP +30'); UI.burst(['자유이용권 ㄷㄷ', '근본', '뭉탱이월드 정복', 'ㅊㅊㅊ'], 6); save(); }, 1800); else save();
+  }
+  function rideBar(on, name) { const b = $('#ridebar'); document.body.classList.toggle('riding', !!on); b.classList.toggle('hidden', !on || !name); if (on && name) { b.querySelector('b').textContent = name; b.querySelector('span').textContent = isTouch() ? '화면을 누르면 내리기' : 'E 내리기'; } }
+  const RIDE_SAY = {
+    wheel: [[0.06, '케저씨', '와, 올라간다. 바구니 위에 이거 내 머리 아니야?'], [0.33, '케저씨', '오~ 여기서 보니까 섬이 다 보이네. 근데 모양이 좀...'], [0.5, '케저씨', '섬이 사람 얼굴이잖아! 저 호수가 눈이고, 여기가 입이고!', 'aha'], [0.8, '케저씨', '턱에 동인천역이 있네. 버스 타려면 턱까지 가야 되는 거였어.']],
+    drop: [[0.03, '안내 방송', '올라갑니다. 떨어질 땐 뭉탱이로 떨어집니다.'], [0.34, '케저씨', '아니 너무 높은데? 어디까지 올라가?']],
+    carousel: [[0.05, '케저씨', '말이 아니라 머리를 타네? 이게 무슨 회전목마야.'], [0.55, '케저씨', '근데 왜 재밌지...']],
+    coaster: [[0.02, '안내 방송', '마하 코스터, 출발합니다. 손잡이는 마하 9부터 잡아 주세요.'], [0.3, '케저씨', '무빙맨이 이거 타고 다닌 거였어!'], [0.7, '케저씨', '아이고난!!! 세워! 스킵이야!']],
+  };
+  async function startRide(id) {
+    const r = Park3D.rides[id]; if (!r || !r.start || busy() || S.boss) return;
+    $('#fade').classList.add('on'); S.locked = true; await sleep(320); if (S.mode !== 'play') { S.locked = false; $('#fade').classList.remove('on'); return; }
+    S.locked = false; r.ev = null; r.start(); ride = { id, r, t: 0, said: 0, cam: false }; for (const k in keys) keys[k] = false; p.vy = 0; p.moving = false; p.speed = 0; p.swing = -1;
+    if (r.hideCar) r.hideCar(true); if (id === 'drop') r.ev = ph => dropEvent(ph); rideBar(true, r.name); UI.sfx('quest'); if (id === 'coaster') setTimeout(() => ride && UI.sfx('mach'), 1200);
+    $('#fade').classList.remove('on');
+  }
+  function dropEvent(ph) {
+    if (!ride || ride.id !== 'drop') return;
+    if (ph === 'hold') { UI.sub('케저씨', '잠깐만, 여기서 떨어지면 뭉탱이월...', 2400); UI.burst(['ㄷㄷㄷ', '나락 가즈아', '헉'], 3, 900); }
+    if (ph === 'fall') { UI.sub(null); UI.sfx('puung'); UI.sfx('fall'); ride.wasFall = true; UI.burst(['나락 ㅋㅋㅋㅋ', '뿌웅~', 'ㅋㅋㅋㅋㅋ', '나락 갔다'], 6, 1300); }
+    if (ph === 'bounce') { UI.sfx('boom'); S.shake = 22; UI.cutin('halla', '나락', '떨어졌습니다', '#ff4d5e', 1500); }
+  }
+  function endRide(early) {
+    const q = ride; if (!q || q.ending) return; q.ending = true; $('#fade').classList.add('on');
+    setTimeout(() => {
+      if (ride !== q) { $('#fade').classList.remove('on'); return; } ride = null; q.r.stop(); if (q.r.hideCar) q.r.hideCar(false); S.pose = null; pa.root.rotation.x = 0; rideBar(false); UI.sub(null);
+      const [x, z] = q.r.exit; p.x = x; p.z = z; p.y = gAt(x, z); p.vy = 0; p.grounded = true; CAM.init = false; CAM.yaw = Math.PI; p.dir = { x: 0, z: -1 }; $('#fade').classList.remove('on');
+      if (!early || q.t > 7) { stamp(q.id); UI.kane({ wheel: '오~ 근본 관람차네', drop: '봤냐맨이야! 안 무서웠다고!', carousel: '한 번만 더 탈까?', coaster: '마하 9 별거 아니네~' }[q.id], 500); }
+    }, 320);
+  }
+  function rideTick(dt) {
+    const q = ride; q.t += dt; const o = q.r.pos({}); p.x = o.x; p.y = o.y; p.z = o.z; p.ang = o.ang; p.dir = { x: Math.sin(o.ang), z: Math.cos(o.ang) }; p.grounded = true; p.moving = false; p.speed = 0; p.inv = 0; p.dashT = 0; q.pitch = o.pitch || 0; S.shake = Math.max(0, S.shake - dt * 30);
+    const k = q.r.k(), L = RIDE_SAY[q.id]; S.pose = q.id === 'drop' ? { sit: 1, cheer: q.r.phase === 'fall' ? 1 : 0, noLook: 1 } : q.id === 'wheel' ? { wave: k > 0.02 && k < 0.12 ? 1 : 0 } : { sit: 1, cheer: q.id === 'coaster' && q.r.v > 13 ? 1 : 0, noLook: q.id === 'coaster' };
+    if (L[q.said] && k >= L[q.said][0]) { const l = L[q.said++]; UI.sub(l[1], l[2], 4200); if (l[3] === 'aha') { UI.sfx('piece'); UI.burst(['헉', '섬이 뭉탱이였네 ㄷㄷ', '얼굴이 섬만 하네 ㅋㅋ', '근본 섬', '소름'], 7, 2000); see('mungtaengi'); } }
+    if (q.id === 'coaster' && q.r.v > 8) { q.wind = (q.wind || 0) - dt; if (q.wind <= 0) { q.wind = 0.32; UI.sfx('swing'); } }
+    $('#ridebar u').style.width = (k * 100) + '%'; if (q.r.done()) endRide(false);
+  }
+  function rideCam(dt) { ride.r.cam(_cp, _cl, RT); const f = ride.cam ? 1 - Math.exp(-dt * (ride.id === 'coaster' ? 9 : 7)) : 1; ride.cam = true; CAM.pos.lerp(_cp, f); CAM.look.lerp(_cl, f); camera.position.copy(CAM.pos); if (S.shake > 0) { const s = S.shake * 0.014; camera.position.x += (rnd() - 0.5) * s; camera.position.y += (rnd() - 0.5) * s; } camera.lookAt(CAM.look); CAM.tx = p.x; CAM.tz = p.z; CAM.ty = p.y + 1.45; }
+
+  // ---------- 뿌웅 점프대 ----------
+  const padOf = id => Park3D.pads.find(q => q.id === id);
+  function padFound(id) { S.pads = S.pads || {}; if (S.pads[id]) return; S.pads[id] = 1; const q = padOf(id); if (!q) return; UI.toast(`뿌웅 점프대 발견: ${q.name}`, 2400); UI.sfx('quest'); if (!S.hints.pad) hint('pad'); save(); }
+  async function talkPad(n) {
+    padFound(n.ref.pad.id); if (Object.keys(S.pads).length < 2) { await UI.dialog([{ name: '뿌웅 점프대', text: '밟으면 뿌웅 하고 날아가는 방석이다. 다른 점프대를 하나 더 찾으면 그리로 날아갈 수 있다.' }]); return; }
+    if (S.boss) { UI.toast('싸우는 중에는 못 날아가!'); return; } openMap(n.ref.pad);
+  }
+  function launch(from, to) {
+    if (busy() || !to) return; const y0 = gAt(from.x, from.z) + 0.6, d = Math.hypot(to.x - from.x, to.z - from.z); fly = { x0: from.x, z0: from.z, y0, x1: to.x, z1: to.z, y1: gAt(to.x, to.z) + 0.6, t: -0.55, T: 1.5 + d / 62, h: 15 + d * 0.17, from, to, a: Math.atan2(to.x - from.x, to.z - from.z) };
+    for (const k in keys) keys[k] = false; p.x = from.x; p.z = from.z; p.y = y0; p.moving = false; p.swing = -1; p.ang = fly.a; from.sv = -9; rideBar(true); dropMons(m => !m.boss);
+  }
+  function flyTick(dt) {
+    const f = fly, b = f.t; f.t += dt; p.moving = false; p.speed = 0; p.inv = 0; S.shake = Math.max(0, S.shake - dt * 30);
+    if (f.t < 0) { p.y = f.y0 - 0.25 * Math.sin(clamp((f.t + 0.55) / 0.5, 0, 1) * Math.PI); S.pose = { slump: 1 }; return; }
+    if (b < 0) { UI.sfx('puung'); f.from.sv = 16; floater(p.x, p.y + 1.6, p.z, '뿌웅!', '#ff8fa3', 40, 1.3); Actors.shock(p.x, p.y - 0.4, p.z, 5, 0.5, '#ffb3c1'); Actors.burst(p.x, p.y, p.z, '#ffffff', 26, 7, 0.25, { flat: true, grav: 0, life: 0.6 }); S.shake = 12; UI.burst(['뿌웅 ㅋㅋㅋ', '날아간다 ㄷㄷ', '뿌웅~', '웰컴 투 더 뭉탱이월드'], 3, 900); S.stats.puung = (S.stats.puung || 0) + 1; }
+    const k = Math.min(1, f.t / f.T); p.x = lerp(f.x0, f.x1, k); p.z = lerp(f.z0, f.z1, k); p.y = lerp(f.y0, f.y1, k) + 4 * f.h * k * (1 - k); p.dir = { x: Math.sin(f.a), z: Math.cos(f.a) }; p.ang = f.a + (k < 0.12 ? (0.12 - k) * 50 : k > 0.9 ? 0 : Math.sin(f.t * 2) * 0.3); p.grounded = false; S.pose = { fall: 1 };
+    if (rnd() < 0.6) Actors.burst(p.x, p.y + 0.3, p.z, '#ffffff', 1, 0.6, 0.3, { grav: 0, life: 0.8 });
+    if (f.T > 2.4 && !f.said && k > 0.42) { f.said = true; if (!S.hints.face) { S.hints.face = 1; UI.sub('케저씨', '어? 섬이... 뭉탱이 얼굴이야?!', 2200); UI.burst(['헉', '섬이 얼굴이네 ㄷㄷ', '눈 파란 거 봐', 'ㅁㅌㅇ'], 5, 1200); } else if (rnd() < 0.4) UI.sub('케저씨', pick(['내려줘!!!', '집에 이렇게 가면 안 되나?', '아이고난~~~', '이거 착지는 어떻게 해?!']), 1800); }
+    if (k >= 1) { fly = null; S.pose = null; p.y = gAt(p.x, p.z); p.vy = 0; p.grounded = true; f.to.sv = -10; UI.sfx('slam'); S.shake = 14; Actors.shock(p.x, p.y + 0.1, p.z, 4, 0.5, '#ffffff'); Actors.burst(p.x, p.y + 0.1, p.z, '#e9dcc0', 18, 6, 0.22, { flat: true, grav: 0, life: 0.5 }); rideBar(false); CAM.yaw = f.a + Math.PI; CAM.blend = 0.9; CAM.tx = p.x; CAM.tz = p.z; CAM.ty = p.y + 1.45; camGround.y = p.y; save(); }
+  }
+  function flyCam(dt) {
+    const f = fly, k = clamp(f.t / f.T, 0, 1), up = Math.sin(k * Math.PI), sx = Math.sin(f.a), sz = Math.cos(f.a), d = lerp(8, 12, up); _cp.set(p.x - sx * d + sz * 2.2 * up, p.y + 2.6 + up * 5.5, p.z - sz * d - sx * 2.2 * up); _cl.set(p.x + sx * 5 * up, p.y + 0.9 - up * 3.2, p.z + sz * 5 * up);
+    const e = f.cam ? 1 - Math.exp(-dt * 8) : 1; f.cam = true; const g = Math.max(hAt(_cp.x, _cp.z), 0) + 1; if (_cp.y < g) _cp.y = g; CAM.pos.lerp(_cp, e); CAM.look.lerp(_cl, e); camera.position.copy(CAM.pos); camera.lookAt(CAM.look);
+  }
+
+  // ---------- 변화구 막기 ----------
+  function throwCurve(nick) {
+    const real = rnd() < 0.38, [head, tail] = pick(real ? DATA.curveReal : DATA.curvePair), amount = (1 + Math.floor(rnd() * 5)) * (real ? 3000 : 1000), S0 = S;
+    UI.chat(nick, `${won(amount)} 후원`, { cls: 'dona' }); if (!S.hints.curve) hint('curve');
+    UI.donation({ curve: true, real, nick, amount, head, tail, key: real ? 'smile' : pick(['mungtaengi', 'title', 'whatisthis']), end: r => {
+      if (S !== S0 || S.mode !== 'play') return ''; S.stats.dona += amount; const bd = Park3D.rides.board;
+      if (!real && r === 'block') { S.curveRow = 0; S.stats.curveOk = (S.stats.curveOk || 0) + 1; addGold(amount * 2, '변화구 차단'); p.mp = p.maxMp; UI.sfx('beatOk'); S.viewers += 800; UI.burst(['막았다 ㄷㄷ', '방어부스터 ㅋㅋ', '봤냐맨이야', '반응속도 ㄷㄷ'], 4); const l = pick(DATA.kaneBlock); UI.kane(l, 600); return l + ' (돈은 두 배로 챙김)'; }
+      if (!real) {
+        S.curveRow = (S.curveRow || 0) + 1; S.stats.curve = (S.stats.curve || 0) + 1; if (bd) { bd.n = S.stats.curve; bd.dirty = true; } addGold(amount, '도네'); const l = pick(DATA.kaneCurve); UI.kane(l, 1500); if (!busy()) puungUp(S.curveRow >= 11 ? 34 : 15);
+        if (S.curveRow >= 11) { UI.cutin('mungtaengi', '변화구 11연속', '전설의 점프킹 재현 · 웰컴 투 더 뭉탱이월드', '#ffd43b', 2600); addGold(110000, '11연속 기념'); S.curveRow = 0; } else UI.burst(['뿌웅 ㅋㅋㅋ', '변화구 ㅋㅋㅋ', '웰컴 투 더 뭉탱이월드', `${S.curveRow}연속 ㄷㄷ`], 5, 1200); return `뿌웅~ (변화구 ${S.curveRow}연속)`;
+      }
+      if (r === 'block') { UI.sfx('hurt'); UI.burst(['진짜 응원인데 ㅋㅋㅋ', '아이고난', '시청자 울겠다', '사과해라'], 4); UI.kane('아 미안합니다... 변화구인 줄 알았어요.', 900); p.bow = 60; p.bowT = 2; return '진짜 응원이었는데... 죄송합니다. (도네 취소)'; }
+      addGold(amount, '도네'); UI.kane(`${nick}님 ${amount.toLocaleString('ko-KR')}원 감사합니다~`, 700); UI.burst(['훈훈', '의외로 정상', '이걸 안 꺾네 ㄷㄷ'], 2); return '오옹 진짜 응원이었네! 감사합니다~';
+    } });
+  }
+  function puungUp(v) { p.vy = v; p.grounded = false; p.puung = 1; p.slam = false; UI.sfx('puung'); floater(p.x, p.y + 1.9, p.z, '뿌웅!', '#ff8fa3', 38, 1.4); Actors.shock(p.x, p.y + 0.1, p.z, 3.6, 0.45, '#ffb3c1'); Actors.burst(p.x, p.y + 0.2, p.z, '#ffffff', 18, 6, 0.22, { flat: true, grav: 0, life: 0.5 }); S.shake = Math.max(S.shake, 10); }
+
+  // ---------- 땐스 타임 ----------
+  function danceEvent() {
+    S.danceT = 9; UI.banner('땐스 타임', '♪ 다 같이 춤추는 시간 · 때리면 두 배로 아픔'); UI.sfx('quest'); UI.burst(['땐스 타임 ㄷㄷ', '♪♪♪', '몬스터도 춘다 ㅋㅋㅋ', '땐스 땐스', '춤 근본'], 7, 2200); S.viewers += 2200;
+  }
+  const DN = 30, BEAT = 60 / 128;
+  async function danceGame() {
+    if (busy() || S.boss) return; const st = Park3D.rides.stage; $('#fade').classList.add('on'); S.locked = true; await sleep(300); S.locked = false; if (S.mode !== 'play') { $('#fade').classList.remove('on'); return; }
+    const notes = []; let b = 4, last = -1; for (let i = 0; i < DN; i++) { let k; do k = Math.floor(rnd() * 4); while (k === last && rnd() < 0.7); last = k; notes.push({ t: b * BEAT, k, st: 0 }); b += i > 8 && rnd() < 0.3 ? 0.5 : i < 8 || rnd() < 0.5 ? 1 : 1.5; if (b % 1 && rnd() < 0.7) b += 0.5; }
+    dance = { t: 0, notes, score: 0, combo: 0, best: 0, hit: 0, miss: 0, txt: '', tt: 0, key: [0, 0, 0, 0], end: b * BEAT + 1.2, st }; for (const k in keys) keys[k] = false; p.x = st.x; p.z = st.z - 0.2; p.y = st.y; p.ang = 0; p.dir = { x: 0, z: 1 }; p.moving = false; p.vy = 0; p.grounded = true; st.beat.hot = true; rideBar(true); $('#dance').classList.remove('hidden'); $('#fade').classList.remove('on'); UI.burst(['땐스 타임!!!', '♪♪♪', 'ㄷㄷㄷ'], 4, 1200);
+  }
+  function danceHit(k) {
+    const d = dance; if (!d) return; d.key[k] = 0.14; let b = null, bd = 0.24; for (const n of d.notes) if (!n.st && n.k === k) { const e = Math.abs(n.t - d.t); if (e < bd) { bd = e; b = n; } }
+    if (!b) return; b.st = 1; d.hit++; d.combo++; d.best = Math.max(d.best, d.combo); const pf2 = bd < 0.1; d.score += pf2 ? 100 : 60; d.txt = pf2 ? '근본!' : '오옹'; d.tc = pf2 ? '#ffe066' : '#8ce99a'; d.tt = 0.5; UI.sfx('beatOk'); if (d.combo % 10 === 0) UI.burst([`${d.combo}콤보 ㄷㄷ`, '춤신춤왕', '근본 댄스'], 3, 700);
+  }
+  const DCOL = ['#ff5da2', '#5dd6ff', '#ffe25d', '#8cff7a'], DARR = ['←', '↓', '↑', '→'];
+  function danceTick(dt) {
+    const d = dance; d.t += dt; p.speed = 0; S.pose = { dance: 1, cheer: d.combo >= 10 && Math.floor(d.t / BEAT) % 8 > 5 ? 1 : 0 }; p.ang = Math.sin(d.t * Math.PI / BEAT / 4) * 0.35; S.shake = Math.max(0, S.shake - dt * 30);
+    for (const n of d.notes) if (!n.st && d.t > n.t + 0.24) { n.st = 2; d.miss++; d.combo = 0; d.txt = '뿌웅'; d.tc = '#ff8fa3'; d.tt = 0.5; UI.sfx('step2'); } d.tt -= dt; for (let i = 0; i < 4; i++) d.key[i] -= dt;
+    const c = $('#dance canvas'), g = c.getContext('2d'), W = c.width, H = c.height, lw = W / 4, jy = H - 92; g.clearRect(0, 0, W, H);
+    for (let i = 0; i < 4; i++) { g.fillStyle = d.key[i] > 0 ? DCOL[i] + '55' : 'rgba(12,10,22,.62)'; g.fillRect(i * lw + 4, 0, lw - 8, H); g.strokeStyle = DCOL[i]; g.lineWidth = 5; g.beginPath(); g.arc((i + 0.5) * lw, jy, 50, 0, 7); g.stroke(); g.globalAlpha = 0.45; g.fillStyle = DCOL[i]; g.font = '900 54px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(DARR[i], (i + 0.5) * lw, jy + 3); g.globalAlpha = 1; }
+    for (const n of d.notes) { const y = jy - (n.t - d.t) * 330; if (n.st || y < -60 || y > H + 60) continue; const x = (n.k + 0.5) * lw; g.save(); g.translate(x, y); const im = noteFace(n.k); g.beginPath(); g.arc(0, 0, 46, 0, 7); g.fillStyle = DCOL[n.k]; g.fill(); g.save(); g.beginPath(); g.arc(0, 0, 39, 0, 7); g.clip(); if (im) g.drawImage(im, -39, -39, 78, 78); g.restore(); g.lineWidth = 9; g.lineJoin = 'round'; g.strokeStyle = '#14101f'; g.fillStyle = '#fff'; g.font = '900 46px sans-serif'; g.strokeText(DARR[n.k], 0, 4); g.fillText(DARR[n.k], 0, 4); g.restore(); }
+    g.textAlign = 'center'; g.textBaseline = 'middle'; if (d.tt > 0) { g.font = '400 84px "Black Han Sans",sans-serif'; g.lineWidth = 16; g.strokeStyle = '#14101f'; g.strokeText(d.txt, W / 2, H * 0.42); g.fillStyle = d.tc; g.fillText(d.txt, W / 2, H * 0.42); } if (d.combo > 2) { g.font = '400 46px "Black Han Sans",sans-serif'; g.lineWidth = 11; g.strokeStyle = '#14101f'; g.strokeText(d.combo + '콤보', W / 2, H * 0.55); g.fillStyle = '#fff'; g.fillText(d.combo + '콤보', W / 2, H * 0.55); }
+    if (d.t > d.end) danceEnd();
+  }
+  const noteFace = k => { const t = World3D.faceTex(['cry', 'soul', 'smile', 'halla'][k], 128, true); return t && t.image; };
+  function danceEnd(quit) {
+    const d = dance; if (!d) return; dance = null; S.pose = null; d.st.beat.hot = false; $('#dance').classList.add('hidden'); rideBar(false); p.x = d.st.x; p.z = d.st.z + 4.4; p.y = gAt(p.x, p.z); p.ang = Math.PI; p.dir = { x: 0, z: -1 }; CAM.init = false; CAM.yaw = 0; if (quit) return;
+    const r = d.score / (DN * 100), n = r > 0.85 ? ['근본 댄서', '#ffd43b', 20000] : r > 0.6 ? ['오옹 쏘울이야', '#8ce99a', 9000] : r > 0.3 ? ['뭉탱이 댄스', '#74c0fc', 3000] : ['나락 댄스', '#ff6b6b', 500];
+    UI.cutin(r > 0.6 ? 'soul' : 'cry', n[0], `${d.score}점 · 최고 ${d.best}콤보`, n[1], 2300); addGold(n[2], '땐스 타임'); S.viewers += Math.round(r * 5000); UI.burst(r > 0.6 ? ['춤신춤왕 ㄷㄷ', '근본', '앵콜', 'ㅊㅊㅊ'] : ['나락 ㅋㅋㅋ', '몸치 ㅋㅋ', '뿌웅'], 6); stamp('stage');
+  }
+  function danceCam(dt) { const d = dance, a = Math.sin(d.t * 0.35) * 0.4, k = 1 - Math.exp(-dt * 5); _cp.set(d.st.x + Math.sin(a) * 6 + 0.2, d.st.y + 1.9 + Math.sin(d.t * 0.5) * 0.3, d.st.z + Math.cos(a) * 6); _cl.set(d.st.x + (isTouch() || SW < SH ? 0 : 1.4), d.st.y + 1.5, d.st.z - 1); if (!d.cam) { d.cam = 1; CAM.pos.copy(_cp); CAM.look.copy(_cl); } CAM.pos.lerp(_cp, k); CAM.look.lerp(_cl, k); camera.position.copy(CAM.pos); camera.lookAt(CAM.look); }
+
+  // 하늘의 뭉탱이가 한 조각 맞춰지는 장면
+  function pieceCine(end) {
+    const n = S.pieces, K0 = Park3D.sky, x = K0.x, y = K0.y, z = K0.z;
+    playCine([{ d: 3.6, sub: ['', n >= 5 ? '하늘의 뭉탱이가 다시 하나가 됐다!' : `하늘의 뭉탱이가 한 조각 맞춰졌다 (${n}/5)`, '#ffe066'], on: () => { S.skyN = Math.min(5, n); UI.sfx('fly'); setTimeout(() => { UI.sfx('piece'); }, 1700); if (n >= 5) UI.burst(['ㅁㅌㅇ', '헉', '완전체 ㄷㄷ', '뭉탱이다 ㄷㄷ'], 8, 1800); },
+      cam: (k, P, L) => { const s = (n - 0.5) / 5 * Math.PI * 2 + RT * 0.06, a = s + 0.5 - k * 0.35, d = lerp(34, 27, ez(k)); P.set(x + Math.sin(a) * d, y - 9 + k * 5, z + Math.cos(a) * d); L.set(x, y - 1, z); } }], end);
+  }
+  const PARK_TALK = {
+    pwheel: () => parkRide('wheel', '뭉탱이 관람차', '바구니마다 뭉탱이가 하나씩 달려 있다. 꼭대기에 올라가면 섬 모양이 보인다고 한다.'),
+    pdrop: () => parkRide('drop', '나락 드롭', '"올라가면 떨어집니다"라고 써 있다. 꼭대기에서 누가 비명을 지르고 있다.'),
+    pcarousel: () => parkRide('carousel', '돌고 도는 뭉탱이', '말 대신 머리가 돌아가는 회전목마다.'),
+    pcoaster: () => parkRide('coaster', '마하 코스터', '무빙맨이 연습하던 곳이라고 한다. 최고 속도 마하 9.'),
+    pstage: async () => { const c = await UI.dialog([{ name: '땐스 타임 무대', text: isTouch() ? '내려오는 뭉탱이가 동그라미에 닿을 때 아래 화살표를 누르면 된다.' : '내려오는 뭉탱이가 동그라미에 닿을 때 방향키(WASD)를 누르면 된다.', choices: ['땐스 타임!', '구경만 한다'] }]); if (c === 0) danceGame(); },
+    pcastle: async () => { see('title'); await UI.dialog([{ key: 'title', name: '뭉탱이 캐슬', text: '여기는 뭉탱이월드~' }, { key: 'title', name: '뭉탱이 캐슬', text: S.pieces >= 5 || S.won ? '하늘 봐라! 뭉탱이가 다시 하나가 됐다!' : `하늘에 떠 있는 뭉탱이 보이지? 조각 다섯 개가 다 모이면 원래대로 돌아온다. 지금은 ${S.pieces}개.` }, { key: 'title', name: '뭉탱이 캐슬', text: '추억소환~ 다들 어서 와!' }]); UI.burst(['여기는 뭉탱이월드', '추억소환 ㄷㄷ', '성이 말을 해 ㅋㅋ'], 4); },
+    pticket: async () => { const n = Object.keys(PARK).filter(k => (S.stamps || {})[k]).length; await UI.dialog([{ key: 'hantang', name: '매표소 한탕이', text: n >= 6 ? '자유이용권 다 모았네? 헉... 근본이다!' : '웰컴 투 더 뭉탱이월드! 입장은 공짜야. 헉!' }].concat(n >= 6 ? [] : [{ key: 'hantang', name: '매표소 한탕이', text: `놀이기구 넷이랑 땐스 타임, 포토존까지 다 돌면 도장 여섯 개! 지금 ${n}개야. 다 모으면 자유이용권 줄게.` }])); S.parkTalk = 1; },
+    ptteok: async () => { const c = await UI.dialog([{ name: '떡볶이 포차', text: '매콤한 냄새가 난다. 1인분 4,500원.', choices: ['떡볶이 시킨다 (4,500원)', '안 먹는다'] }]); if (c !== 0) return; await UI.dialog([say('player', '떡볶이는 왜 이렇게 안 와 또!', '케저씨'), { name: '떡볶이 포차', text: '손님, 결제가 아직 안 됐네요?' }, say('player', '...결제가 아직 안 됐네?', '케저씨')]); if (!pay(4500, '떡볶이')) return; p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.6); pf('떡볶이 냠 (HP +60%)', '#ff8787', 16); UI.burst(['결제 안 했네 ㅋㅋㅋ', '떡볶이 근본', 'ㅋㅋㅋㅋ'], 4); UI.sfx('coin'); },
+    pballoon: async () => { const c = await UI.dialog([{ name: '뭉탱이 풍선', text: '얼굴 풍선이 둥둥 떠 있다. 하나에 1,000원.', choices: ['산다 (1,000원)', '안 산다'] }]); if (c !== 0 || !pay(1000, '풍선')) return; UI.kane('어, 어, 이거 왜 떠? 뿌웅?!', 200); setTimeout(() => { if (S.mode === 'play' && !busy()) puungUp(20); }, 500); UI.burst(['풍선 ㅋㅋㅋ', '떠오른다 ㄷㄷ', '뿌웅'], 3); },
+    pcurve: async () => { await UI.dialog([{ name: '변화구 전광판', text: `지금까지 맞은 변화구 ${S.stats.curve || 0}번, 막은 변화구 ${S.stats.curveOk || 0}번.` }, { name: '변화구 전광판', text: '역대 기록은 점프킹 방송의 11연속. 착하게 시작하는 도네를 조심하자.' }]); },
+    pphoto: async () => { const c = await UI.dialog([{ name: '포토존', text: '얼굴만 넣으면 뭉탱이월드 기념사진 완성!', choices: ['얼굴을 넣는다', '그냥 간다'] }]); if (c === 0) photo(); },
+    puung: n => talkPad(n),
+  };
+  async function parkRide(id, name, text) { const c = await UI.dialog([{ name, text, choices: ['탄다', '안 탄다'] }]); if (c === 0) startRide(id); }
+  async function photo() {
+    const q = Park3D.rides.photo; p.x = q.x; p.z = q.z; p.y = gAt(p.x, p.z) - 0.02; p.ang = q.ang; p.dir = { x: Math.sin(q.ang), z: Math.cos(q.ang) }; const sx = Math.sin(q.ang), sz = Math.cos(q.ang);
+    playCine([{ d: 1.8, sub: ['사진사', '자, 찍습니다~ 하나, 둘, 뭉탱!'], cam: (k, P, L) => { const d = lerp(4.6, 3.6, ez(k)); P.set(q.x + sx * d, p.y + 1.75, q.z + sz * d); L.set(q.x, p.y + 1.6, q.z); } },
+      { d: 1.7, on: () => { UI.sfx('beatOk'); $('#fade').classList.add('flash'); setTimeout(() => $('#fade').classList.remove('flash'), 220); UI.burst(['ㅋㅋㅋㅋㅋ', '사진 근본', '이건 도감 간다', '박제 ㄷㄷ'], 5, 900); }, cam: (k, P, L) => { P.set(q.x + sx * 3.6, p.y + 1.75, q.z + sz * 3.6); L.set(q.x, p.y + 1.6, q.z); } }],
+      () => { p.x = q.x + sx * 2.2; p.z = q.z + sz * 2.2; p.y = gAt(p.x, p.z); CAM.init = false; stamp('photo'); });
   }
 
   // ---------- 한탕이의 오해 ----------
@@ -2612,9 +2817,10 @@
     const inBoss = !!S.boss;
     let nick = UI.randNick(rnd() < 0.3), msg, amount, kind = 'normal', key = null;
     if (r < 0.24) { kind = 'ko'; msg = pick(DATA.donaMsgs) + ' ' + pick(['코', '코코', '왕코', '코코볼', '코 코 코']); amount = (1 + Math.floor(rnd() * 10)) * 1000; }
+    else if (r < 0.46 && !inBoss && !busy()) { throwCurve(nick); return; }
     else if (r < 0.36) { kind = 'curve'; msg = pick(DATA.curveMsgs); amount = (1 + Math.floor(rnd() * 5)) * 1000; }
-    else if (r < 0.47 && !S.mission && !inBoss) { kind = 'mission'; amount = 0; }
-    else if (r < 0.57) { kind = 'big'; msg = pick(DATA.donaMsgs); amount = (30 + Math.floor(rnd() * 7) * 10) * 1000; }
+    else if (r < 0.57 && !S.mission && !inBoss) { kind = 'mission'; amount = 0; }
+    else if (r < 0.67) { kind = 'big'; msg = pick(DATA.donaMsgs); amount = (30 + Math.floor(rnd() * 7) * 10) * 1000; }
     else { msg = pick(DATA.donaMsgs); amount = (1 + Math.floor(rnd() * 20)) * 1000; }
     if (kind === 'mission') {
       const m = makeMission();
@@ -2715,7 +2921,7 @@
     // 예약된 일
     for (const t of S.timers) { t.t -= dt; if (t.t <= 0 && !t.done) { t.done = true; t.fn(); } }
     S.timers = S.timers.filter(t => !t.done);
-    updatePlayer(dt);
+    if (ride) rideTick(dt); else if (fly) flyTick(dt); else if (dance) danceTick(dt); else updatePlayer(dt);
     propTick(dt);
     // 지역
     const reg = World3D.regionAt(p.x, p.z);
@@ -2725,10 +2931,10 @@
       if (DATA.chatEvent.region[reg.id]) UI.burst(DATA.chatEvent.region[reg.id], 2);
     }
     // 몬스터
-    spawnTick(dt);
+    if (!busy()) spawnTick(dt);
     if (!S.hints.fight && S.mons.some(m => !m.boss && Math.hypot(m.x - p.x, m.z - p.z) < 11)) hint('fight');
     else if (!S.hints.slam && S.stats.kills >= 5) hint('slam'); else if (!S.hints.skill && S.stats.kills >= 9) hint('skill');
-    bossCheck();
+    if (!busy()) bossCheck();
     for (const m of S.mons.slice()) updMon(m, dt);
     // 펫
     if (S.pet) {
@@ -2840,9 +3046,9 @@
     }
     // 도네 · 광고
     S.donaT -= dt;
-    if (S.donaT <= 0) { S.donaT = 38 + rnd() * 40; makeDonation(); }
+    if (S.donaT <= 0 && !dance) { S.donaT = 38 + rnd() * 40; makeDonation(); }
     S.adT -= dt;
-    if (S.adT <= 0 && !S.boss) {
+    if (S.adT <= 0 && !S.boss && !busy()) {
       S.adT = 170 + rnd() * 120;
       see('ad');
       UI.burst('ad', 3);
@@ -2879,10 +3085,11 @@
       if (p.y - g > 0.6) { p.grounded = false; p.vy = 0; } else { const dy = g - p.y; p.y = Math.abs(dy) < 0.1 ? g : p.y + dy * Math.min(1, dt * 22); }
     }
     if (!p.grounded) {
+      if (p.puung) S.pose = p.slam ? null : { fall: 1 };
       p.vy -= (p.slam ? 40 : 24) * dt;
       p.y += p.vy * dt;
       if (p.y <= g) {
-        p.y = g; p.grounded = true;
+        p.y = g; p.grounded = true; if (p.puung) { p.puung = 0; S.pose = null; UI.sfx('land'); S.shake = 8; Actors.burst(p.x, p.y + 0.1, p.z, '#ffffff', 10, 5, 0.18, { flat: true, grav: 0, life: 0.4 }); }
         if (p.slam) slamLand();
         else if (p.vy < -6) { UI.sfx('land'); Actors.burst(p.x, p.y + 0.1, p.z, '#ffffff', 4, 2, 0.12, { flat: true, grav: 0, life: 0.3 }); }
         p.vy = 0;
@@ -2932,7 +3139,7 @@
     // 케저씨
     const root = pa.root;
     root.position.set(p.x, p.y, p.z);
-    root.rotation.y = p.ang;
+    root.rotation.order = 'YXZ'; root.rotation.y = p.ang; root.rotation.x = ride ? ride.pitch || 0 : 0;
     root.scale.setScalar(p.scale);
     root.visible = !S.hidePlayer && !(p.inv > 0 && p.dashT <= 0 && S.mode === 'play' && Math.floor(RT * 20) % 2 === 0);
     Actors.setFace(pa, playerFace());
@@ -2969,7 +3176,8 @@
         o.cheer = m.st === 'spiral' || m.castT > 0;
         if (m.st === 'breath') { o.swing = 0.95; }
         if (m.rage) a.tint.setRGB(1, 0.7, 0.7); else if (m.calmT > 0) a.tint.setRGB(0.8, 0.9, 1); else a.tint.setRGB(1, 1, 1);
-      } else if (m.dashT > 0) o.lean = 0.45;
+      } else if (S.danceT > 0) o.dance = 1;
+      else if (m.dashT > 0) o.lean = 0.45;
       else if (m.fleeT > 0) o.lean = 0.3;
       Actors.pose(a, dt, o);
     }
@@ -3017,7 +3225,7 @@
       k.obj.position.set(k.x, k.y, k.z);
       if (k.kind === 'gold') k.obj.rotation.y += dt * 5;
       else if (k.kind === 'chicken') { k.obj.rotation.y += dt * 2; k.obj.position.y += 0.15 + Math.sin(RT * 3) * 0.08; }
-      else if (k.kind === 'piece') { k.obj.userData.bob.position.y = 1.3 + Math.sin(RT * 2.4) * 0.2; }
+      else if (k.kind === 'piece') { k.obj.userData.bob.position.y = 1.3 + Math.sin(RT * 2.4) * 0.2; k.obj.userData.bob.rotation.y = RT * 1.3; }
     }
   }
 
@@ -3040,6 +3248,7 @@
   }
   function updateCamera(dt) {
     if (cine) { cineCam(dt); return; }
+    if (ride) { rideCam(dt); return; } if (fly) { flyCam(dt); return; } if (dance) { danceCam(dt); return; }
     const talkN = CAM.talk && blocking() ? CAM.talk : null;
     if (!talkN) CAM.talk = null;
     const pos = _cp, look = _cl;
@@ -3303,6 +3512,7 @@
         World3D.setSeeThrough(camera.position, _sf, !CAM.talk && !cine);
       } else { titleCam(rdt); World3D.setSeeThrough(camera.position, camera.position, false); }
       music(rdt);
+      { const L = Park3D.look, on = !!(S && p && S.mode !== 'title'); L.on = on; L.x = on ? p.x : 0; L.z = on ? p.z : 0; Park3D.sky.have = on ? S.won ? 5 : S.skyN : 5; const nb = on && S.met.kehwang && !S.won && !S.boss ? S.pieces >= 5 ? 'station' : (nextBoss() && DATA.bosses[nextBoss()].region) : null; for (const k in Park3D.sky.beams) Park3D.sky.beams[k].on = k === nb; }
       World3D.update(rdt, RT, camera, focus);
       Actors.update(rdt);
       GFX.render(renderer, scene, camera, RT);
@@ -3320,6 +3530,7 @@
 
   // ---------- 시작 · 타이틀 ----------
   function clearRun() {
+    if (ride) { ride.r.stop(); if (ride.r.hideCar) ride.r.hideCar(false); } ride = fly = null; if (dance) { dance.st.beat.hot = false; dance = null; $('#dance').classList.add('hidden'); } rideBar(false);
     if (cine) { cine = null; UI.scene(false); UI.sub(null); }
     if (!S) return;
     dropMons(() => true);
@@ -3349,7 +3560,7 @@
       S.noinLoss = sv.noinLoss || 0; S.skibiya = !!sv.skibiya;
       S.chests = Array.isArray(sv.chests) ? sv.chests : []; S.stickBroke = !!sv.stickBroke; S.tennisOk = !!sv.tennisOk; S.hukGift = !!sv.hukGift;
       S.campLoot = !!sv.campLoot; S.gaeheon = sv.gaeheon || 0; S.pred = sv.pred && typeof sv.pred.win === 'boolean' ? { win: sv.pred.win } : null;
-      S.met = sv.met || (S.pieces || Object.keys(S.bossesDown).length ? { intro: 1, ketki: 1, kehwang: 1 } : { intro: 1 }); S.met.intro = 1; S.perks = sv.perks || {}; S.hints = sv.hints || {}; S.hq = sv.hq || 0; S.ended = sv.ended != null ? !!sv.ended : S.won;
+      S.met = sv.met || (S.pieces || Object.keys(S.bossesDown).length ? { intro: 1, ketki: 1, kehwang: 1 } : { intro: 1 }); S.met.intro = 1; S.perks = sv.perks || {}; S.hints = sv.hints || {}; S.hq = sv.hq || 0; S.stamps = sv.stamps || {}; S.pads = Object.assign({ town: 1 }, sv.pads || {}); S.curveRow = sv.curveRow || 0; S.skyN = S.pieces; S.ended = sv.ended != null ? !!sv.ended : S.won;
       for (const id of DATA.pieceBosses) if (S.bossesDown[id] && S.pieces) grantPerk(id, true);
     } else {
       try { localStorage.removeItem(SAVE); } catch (_) { }
@@ -3432,7 +3643,7 @@
     window.__MTW = { LOOKS: { NPCS, MON_LOOK, BOSS_LOOK, WILD_LOOKS },
       get S() { return S; }, get p() { return p; }, get CAM() { return CAM; }, get camera() { return camera; }, get renderer() { return renderer; }, get scene() { return scene; },
       get pr() { return pr; }, startGame, spawnBoss, makeDonation, openGallery, openShop, openQuiz, openGacha, openMap, World3D, Actors, skill, attack, jump, dash, interact, moveEnt, save,
-      kill: m => kill(m), meetBoss, busArrives, rideHome, prologue, get bus() { return bus; }, get cine() { return cine; }, quest, getPiece, tp: (x, z) => { p.x = x; p.z = z; p.y = gAt(x, z); p.vy = 0; p.grounded = true; CAM.init = false; },
+      kill: m => kill(m), meetBoss, busArrives, rideHome, prologue, get bus() { return bus; }, get cine() { return cine; }, quest, getPiece, startRide, launch, danceGame, danceEvent, throwCurve, padOf, get ride() { return ride; }, get fly() { return fly; }, get dance() { return dance; }, tp: (x, z) => { p.x = x; p.z = z; p.y = gAt(x, z); p.vy = 0; p.grounded = true; CAM.init = false; },
       setClock: ph => { S.clock = Math.floor(S.clock / DAY) * DAY + ph * DAY; },
     };
   }

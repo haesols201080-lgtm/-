@@ -301,10 +301,8 @@ const Decor3D = (() => {
     const ring = K.lamps.filter(l => Math.abs(Math.hypot(l.x, l.z) - 15.5) < 0.4).sort((a, b) => Math.atan2(a.z, a.x) - Math.atan2(b.z, b.x));
     if (ring.length < 3) return;
     const b = B({ ao: false });
-    const cols = ['#ff6b6b', '#ffd43b', '#4dabf7', '#69db7c', '#da77f2', '#ffa94d'];
-    const tri = new THREE.ConeGeometry(1, 1, 3);
     const top = K.heightAt(0, 0) + 3.55;
-    let fi = 0;
+    let fi = 0; const lant = [];
     for (let i = 0; i < ring.length; i++) {
       const a = ring[i], c = ring[(i + 1) % ring.length];
       const L = Math.hypot(c.x - a.x, c.z - a.z), sag = L * 0.09, N = 10;
@@ -316,12 +314,12 @@ const Decor3D = (() => {
         b.addM(G.box, '#f8f9fa', new THREE.Matrix4().lookAt(new THREE.Vector3(0, 0, 0), new THREE.Vector3(dx, dy, dz), new THREE.Vector3(0, 1, 0))
           .setPosition((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, (p0[2] + p1[2]) / 2).multiply(new THREE.Matrix4().makeScale(0.03, 0.03, sl)));
       }
-      const nf = Math.max(3, Math.floor(L / 0.75));
-      for (let k = 1; k < nf; k++) {
-        const p = P(k / nf);
-        b.addM(tri, cols[fi++ % cols.length], K.mat4(p[0], p[1] - 0.26, p[2], PI, PI / 2 - yaw, 0, 0.2, 0.48, 0.02));
-      }
+      const nf = Math.max(2, Math.round(L / 1.9));
+      for (let k = 0; k < nf; k++) { const p = P((k + 0.5) / nf); lant.push([p[0], p[1] - 0.36, p[2], fi++]); b.add(G.cyl6, '#3a2f28', p[0], p[1] - 0.08, p[2], 0, 0, 0, 0.012, 0.18, 0.012); }
     }
+    // 추석 한지등 (밤에 켜짐)
+    { const cv = K.canvas(256, 128), q = cv.getContext('2d'); q.fillStyle = '#f4e3bf'; q.fillRect(0, 0, 256, 128); q.fillStyle = '#c8474f'; q.fillRect(0, 0, 256, 30); q.fillStyle = '#3a5f9a'; q.fillRect(0, 98, 256, 30); q.strokeStyle = 'rgba(90,60,30,.22)'; q.lineWidth = 2; for (let y = 8; y < 128; y += 10) { q.beginPath(); q.moveTo(0, y); q.lineTo(256, y); q.stroke(); } q.fillStyle = '#2b211a'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.font = `400 44px ${K.FONT}`; q.fillText('뭉', 64, 65); q.fillText('탱', 192, 65);
+      const t = K.texOf(cv), lm = new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: '#ffcf8a', emissiveIntensity: 0.12, roughness: 0.85 }), g = new THREE.LatheGeometry([[0.001, -1], [0.55, -1], [0.86, -0.62], [1, 0], [0.86, 0.62], [0.55, 1], [0.001, 1]].map(v => new THREE.Vector2(v[0], v[1])), 16), im = new THREE.InstancedMesh(g, lm, lant.length); lant.forEach(([x, y, z, i], k) => im.setMatrixAt(k, K.mat4(x, y, z, 0, i * 1.3, 0, 0.17, 0.2, 0.17))); im.frustumCulled = false; im.userData.noCol = true; K.scene.add(im); K.anims.push(() => { lm.emissiveIntensity = 0.12 + K.day.n * 1.15; }); }
     const m = b.mesh(); m.castShadow = false;
     K.scene.add(m);
   }

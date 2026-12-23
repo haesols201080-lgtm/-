@@ -46,6 +46,8 @@ const UI = (() => {
     coin: () => { tone(988, 0.05, 'square', 0.03); tone(1319, 0.09, 'square', 0.03, 1, 0.05); },
     dash: () => { noise(0.24, 500, 3200, 0.15, 0.9, 0, 'bandpass', 0.04); },
     level: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.13, 'square', 0.05, 1, i * 0.08)),
+    puung: () => { tone(300, 0.5, 'sawtooth', 0.09, 0.28); tone(150, 0.55, 'square', 0.05, 0.4, 0.02); noise(0.5, 700, 160, 0.16, 1.2); },
+    beat: () => tone(880, 0.05, 'square', 0.03, 1.4), beatOk: () => { tone(1175, 0.09, 'square', 0.05); tone(1568, 0.1, 'square', 0.04, 1, 0.05); },
     dona: () => { tone(880, 0.16, 'sine', 0.08); tone(1175, 0.28, 'sine', 0.08, 1, 0.16); },
     boss: () => [196, 185, 175, 165].forEach((f, i) => tone(f, 0.26, 'sawtooth', 0.05, 1, i * 0.2)),
     skill: () => tone(300, 0.3, 'sawtooth', 0.05, 3),
@@ -290,6 +292,7 @@ const UI = (() => {
     const el = $('#dona');
     if (!d) { donaBusy = false; return; }
     donaBusy = true;
+    if (d.curve) { curveball(d); return; }
     el.className = 'dona ' + (d.cls || '');
     el.innerHTML = '';
     const img = ZZAL.imgEl(d.key || 'smile');
@@ -307,6 +310,30 @@ const UI = (() => {
     say(d.msg);
     setTimeout(() => { el.classList.add('hidden'); setTimeout(nextDona, 500); }, d.ms || 5600);
   }
+
+  // 변화구 도네: 글자가 한 자씩 나오고, 꺾이기 전에 막아야 함
+  let curve = null;
+  function curveball(d) {
+    const el = $('#dona'); el.className = 'dona curveball'; el.innerHTML = ''; el.appendChild(ZZAL.imgEl(d.key || 'mungtaengi'));
+    const body = document.createElement('div'); body.className = 'dona-body';
+    body.innerHTML = '<div class="dona-top"><b class="who"></b>님이 <b class="amt"></b> 후원!<em>변화구?</em></div><div class="dona-msg"><span></span><b></b></div><div class="cv-bar"><i></i></div><button class="cv-btn"></button>';
+    body.querySelector('.who').textContent = d.nick; body.querySelector('.amt').textContent = d.amount.toLocaleString('ko-KR') + '원';
+    const btn = body.querySelector('.cv-btn'), sp = body.querySelector('.dona-msg span'), tl = body.querySelector('.dona-msg b'), bar = body.querySelector('.cv-bar i'); btn.innerHTML = '<kbd>X</kbd> 변화구 차단';
+    btn.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); curveKey(); }); el.appendChild(body); el.classList.remove('hidden'); sfx('dona'); say(d.head);
+    const T1 = 0.5 + d.head.length * 0.062, WAIT = 0.55, WIN = d.win || 1.15, t0 = performance.now(); let tail = false; const me = curve = { d, done: false };
+    const finish = r => {
+      if (me.done) return; me.done = true; curve = null; el.classList.add(r === 'block' ? (d.real ? 'bad' : 'good') : d.real ? 'good' : 'bad'); btn.remove(); sp.textContent = d.head; tl.textContent = ' ' + d.tail; bar.style.width = '0%';
+      const k = document.createElement('div'); k.className = 'dona-kane'; const s = d.end(r); k.textContent = s || ''; body.appendChild(k); setTimeout(() => { el.classList.add('hidden'); setTimeout(nextDona, 500); }, 2600);
+    };
+    me.finish = finish;
+    const step = () => {
+      if (me.done) return; const t = (performance.now() - t0) / 1000; sp.textContent = d.head.slice(0, Math.floor(Math.max(0, t - 0.3) / 0.062)); const cut = T1 + WAIT;
+      if (t > cut) { if (!tail) { tail = true; say(d.tail); el.classList.add('turn'); sfx('step2'); } tl.textContent = ' ' + d.tail.slice(0, Math.ceil((t - cut) / 0.11)); } bar.style.width = Math.max(0, 100 - t / (cut + WIN) * 100) + '%';
+      if (t > cut + WIN) finish('pass'); else requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+  function curveKey() { if (curve && !curve.done) { curve.finish('block'); return true; } return false; }
 
   // ---------- 광고 ----------
   const AD_COPY = ['뭉탱이 보험 — 코 하나당 3000원 보장', '케숙이네 가게 — 코코닭 치킨 오늘만 1+1', 'RVELO 신상 — 입으면 무빙맨 됨',
@@ -349,7 +376,7 @@ const UI = (() => {
   }
 
   return {
-    st, init, sfx, say, chat, burst, kane, sys, randNick, toast, banner, react, cutin,
+    st, init, sfx, say, chat, burst, kane, sys, randNick, toast, banner, react, cutin, curveKey, get curving() { return !!curve; },
     dialog, advance, choose, get dialogOpen() { return !!st.dialog || !!st.scene; }, scene, skipScene, sub, card, bossTitle, reward, news, hint, modal, closeModal,
     get modalOpen() { return !!st.modal; }, donation, ad, get adOpen() { return st.ad; },
     adSkip: () => st.adSkip && st.adSkip(), pick, audio, get hukCount() { return hukN; },

@@ -359,7 +359,7 @@ const World3D = (() => {
       for (let r = 0; r <= NR; r++) {
         const q = rw[r]; if (q < 0.004) continue;
         const id = r < NR ? REGIONS[r].id : 'wild';
-        if (id === 'wild' || id === 'town') { const f = smooth(0.56, 0.68, n1) * (id === 'town' ? 0.35 : 0.8), dr = smooth(0.66, 0.74, n2) * 0.7 * (1 - f); w[L.forest] += q * f; w[L.dirt] += q * dr; w[L.grass] += q * (1 - f - dr); }
+        if (id === 'wild' || id === 'town') { const f = smooth(0.56, 0.68, n1) * (id === 'town' ? 0.35 : 0.8), dr = id === 'town' ? 0 : smooth(0.7, 0.78, n2) * 0.45 * (1 - f); w[L.forest] += q * f; w[L.dirt] += q * dr; w[L.grass] += q * (1 - f - dr); }
         else if (id === 'forest') { const f = smooth(0.4, 0.6, n1) * 0.85 + 0.1; w[L.forest] += q * f; w[L.grass] += q * (1 - f); }
         else if (id === 'desert') { const f = smooth(0.62, 0.72, n1) * 0.7; w[L.rock] += q * f * 0.6; w[L.sand] += q * (1 - f * 0.6); }
         else if (id === 'snow') { w[L.snow] += q; }
@@ -384,9 +384,9 @@ const World3D = (() => {
       rd[o] = dmin;
       const paved = rw[7] + rw[8] + rw[9] > 0.5 || gmin <= dmin + 0.6, wr = (1 - smooth(0.35, 0.7, rw[7])) * (1 - smooth(0.3, 0.6, rw[9])) * smooth(paved ? 3.4 : 3.6, paved ? 2.8 : 2.5, dmin) * smooth(0.02, 0.3, at(RW, 1, 0));
       if (wr > 0) { const br = at(HB, 1, 0) < 0.4, t = br ? L.plank : paved ? L.asphalt : L.dirt; let sn = 0, sa = 0, sw = 0, lb = 0; for (let r = 0; r < NR; r++) { const id = REGIONS[r].id; if (id === 'snow') sn = rw[r]; else if (id === 'desert' || id === 'beach') sa += rw[r]; else if (id === 'swamp') sw = rw[r]; else if (id === 'lab') lb = rw[r]; }
-        const k = br || paved ? wr : wr * (1 - 0.52 * sn - 0.55 * sa - 0.9 * smooth(0.6, 0.95, lb)) * (0.86 + 0.28 * (n2 - 0.5)); for (let q = 0; q < 12; q++) w[q] *= 1 - k; w[t] += k * (1 - (br ? 0 : sw * 0.85)); w[L.mud] += k * (br ? 0 : sw * 0.85); }
-      const dt = Math.hypot(x, z), pz = smooth(18.4, 17.6, dt);
-      if (pz > 0) { for (let q = 0; q < 12; q++) w[q] *= 1 - pz; w[L.plaza] += pz; }
+        const k = br || paved ? wr : wr * (1 - 0.52 * sn - 0.55 * sa - 0.9 * smooth(0.6, 0.95, lb)) * (0.86 + 0.28 * (n2 - 0.5)); for (let q = 0; q < 12; q++) w[q] *= 1 - k; const cob = t === L.dirt ? smooth(44, 35, Math.hypot(x, z) + (n1 - 0.5) * 14) : 0; w[L.paver] += k * cob; w[t] += k * (1 - cob) * (1 - (br ? 0 : sw * 0.85)); w[L.mud] += k * (br ? 0 : sw * 0.85); }
+      const dt = Math.hypot(x, z), rp = 14.4 + (n2 - 0.5) * 7 + (fbm(x * 0.3, z * 0.3, 77, 2) - 0.5) * 3, pz = Math.max(smooth(rp + 0.9, rp - 0.7, dt), smooth(4.2, 3.2, Math.abs(x) + (n2 - 0.5) * 2) * smooth(-29, -27, z) * smooth(-9, -11, z));
+      if (pz > 0) { const gr = 0.55 * smooth(0.6, 0.72, fbm(x * 0.28, z * 0.28, 79, 2)) * smooth(8, 12, dt); for (let q = 0; q < 12; q++) w[q] *= 1 - pz; w[L.paver] += pz * (1 - gr); w[L.grass] += pz * gr; }
       let sum = 0; for (let q = 0; q < 12; q++) sum += w[q];
       for (let q = 0; q < 12; q++) S[q >> 2][o * 4 + (q & 3)] = Math.round(w[q] / sum * 255);
       const t = smooth(0.7, 0.25, h), tg = h < -1.2 ? deep : shore, hn = 0.75 + 0.5 * n2;
@@ -1414,8 +1414,7 @@ const World3D = (() => {
       return B({ ao: false, zfix: false, jitter: false }).addM(g, (x, y, z) => _gc.copy(GA).lerp(GB, smooth(0, 0.55, y)), mat4(0, 0, 0, 0, 0, 0, 1, 1, 1)).geo();
     };
     PD.tuft = { geo: tuftG(), shadow: false, h: 0.6, far: 90, sway: 'grass' };
-    PD.flower = { geo: B({ ao: false }).add(G.cyl5, '#4f9a3a', 0, 0.2, 0, 0, 0, 0, 0.02, 0.4, 0.02).add(G.ico, '#ffffff', 0, 0.44, 0, 0, 0, 0, 0.13, 0.09, 0.13)
-      .add(G.ico, '#ffe066', 0, 0.48, 0, 0, 0, 0, 0.05, 0.05, 0.05).geo(), shadow: false, h: 0.6, far: 110, sway: 'grass' };
+    PD.flower = { geo: (() => { const b = B({ ao: false, jitter: false, zfix: false, mat: 'none' }), pet = new THREE.SphereGeometry(1, 6, 3); for (const [fx, fz, fh, fs, ta] of [[0, 0, 0.3, 1, 0.2], [0.13, 0.08, 0.2, 0.8, 1.4], [-0.1, 0.12, 0.24, 0.85, 3.1]]) { b.add(G.cyl5, '#7fa257', fx * 0.8, fh / 2, fz * 0.8, 0, 0, 0, 0.007, fh, 0.007); for (let k = 0; k < 5; k++) { const a = k / 5 * PI2 + ta; b.add(pet, '#ffffff', fx + Math.cos(a) * 0.042 * fs, fh + 0.008, fz + Math.sin(a) * 0.042 * fs, 0, -a, 0.32, 0.036 * fs, 0.007, 0.024 * fs); } b.add(pet, '#ffd75e', fx, fh + 0.012, fz, 0, 0, 0, 0.018 * fs, 0.014, 0.018 * fs); for (const q of [0.6, 3.4]) b.add(pet, '#6f9a48', fx + Math.cos(q + ta) * 0.05, fh * 0.35, fz + Math.sin(q + ta) * 0.05, 0, -q - ta, 0.6, 0.06, 0.006, 0.018); } return b.geo(); })(), shadow: false, h: 0.5, far: 70, sway: 'grass' };
     PD.lily = { geo: B({ ao: false }).add(G.cyl12, '#4f8a2f', 0, 0, 0, 0, 0, 0, 0.6, 0.04, 0.6).add(G.sph, '#f7a8c8', 0.2, 0.08, 0.1, 0, 0, 0, 0.12, 0.08, 0.12).geo(), shadow: false, h: 0.3, far: 140 };
     PD.crystal = { geo: B().add(G.oct, '#bfe6ff', 0, 0.9, 0, 0, 0.3, 0.1, 0.38, 1.1, 0.38).add(G.oct, '#d6f0ff', 0.4, 0.5, 0.2, 0, 0, -0.4, 0.22, 0.6, 0.22).geo(), col: 0.4, shadow: true, h: 2 };
     PD.dune = { geo: B({ ao: false }).add(G.sph, '#d9bc78', 0, -0.2, 0, 0, 0, 0, 1.4, 0.5, 0.9).geo(), shadow: false, h: 0.5 };
@@ -1782,51 +1781,15 @@ const World3D = (() => {
   // 광장 바닥: 동그랗게 깐 돌 + 벽돌 띠 + 밈 글귀 띠
   const PLAZA_R = 16.6;
   function buildPlaza() {
-    const px = quality.mobile ? 512 : 1024, S = px / (PLAZA_R * 2), c = canvas(px, px), g = c.getContext('2d'), m = px / 2;
-    g.fillStyle = '#8f846f'; g.beginPath(); g.arc(m, m, m, 0, Math.PI * 2); g.fill();
-    const R = rng(404);
-    const stones = ['#cbbfa8', '#bfb29a', '#d6cab4', '#c4b7a0', '#b6a98f'];
-    const bricks = ['#a8573f', '#b5634a', '#9a4c37'];
-    for (let r = 4.6; r < PLAZA_R - 0.2; r += 0.56) {
-      const brick = r > 7.0 && r < 8.2, band = r > 13.3 && r < 15.1;
-      if (band) continue;
-      const n = Math.max(8, Math.floor(Math.PI * 2 * r / (brick ? 0.45 : 0.62))), off = R() * 6;
-      for (let k = 0; k < n; k++) {
-        const a0 = off + k / n * Math.PI * 2, a1 = off + (k + 0.86) / n * Math.PI * 2;
-        g.fillStyle = (brick ? bricks : stones)[Math.floor(R() * (brick ? 3 : 5))];
-        g.beginPath(); g.arc(m, m, (r + 0.25) * S, a0, a1); g.arc(m, m, (r - 0.24) * S, a1, a0, true); g.closePath(); g.fill();
-      }
-    }
-    // 글귀 띠 (보라 바탕 + 금색 글씨)
-    g.fillStyle = '#4b3577'; g.beginPath(); g.arc(m, m, 15.05 * S, 0, Math.PI * 2); g.arc(m, m, 13.35 * S, 0, Math.PI * 2, true); g.fill();
-    g.strokeStyle = '#e9c46a'; g.lineWidth = S * 0.1;
-    for (const rr2 of [13.45, 14.95]) { g.beginPath(); g.arc(m, m, rr2 * S, 0, Math.PI * 2); g.stroke(); }
-    const msg = '뭉탱이 월드에 오신 것을 환영합니다 ★ 뭉탱이로 있다가 유링게슝 ★ 위기의식과 경각심 ★ 민초는 문화다 ★ 케인인님 한판 해요 ★ 도배 금지 ★ ';
-    const fs = S * 0.95, rt = 14.2 * S;
-    g.font = `400 ${fs}px ${FONT}`; g.fillStyle = '#ffe9a8'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    const tw = g.measureText(msg).width, circ = Math.PI * 2 * rt, sc = circ / tw;
-    let acc = 0;
-    for (const ch of msg) {
-      const cw = g.measureText(ch).width * sc;
-      const a = Math.PI / 2 - (acc + cw / 2) / rt;
-      g.save(); g.translate(m + Math.cos(a) * rt, m + Math.sin(a) * rt); g.rotate(a - Math.PI / 2); g.fillText(ch, 0, 0); g.restore();
-      acc += cw;
-    }
-    // 분수 둘레 별 무늬
-    g.fillStyle = '#e9c46a';
-    for (let k = 0; k < 8; k++) {
-      const a = k / 8 * Math.PI * 2, rx = m + Math.cos(a) * 5.6 * S, rz = m + Math.sin(a) * 5.6 * S;
-      g.beginPath();
-      for (let q = 0; q < 10; q++) { const ra = (q % 2 ? 0.22 : 0.5) * S, aa = a + q / 10 * Math.PI * 2; g.lineTo(rx + Math.cos(aa) * ra, rz + Math.sin(aa) * ra); }
-      g.closePath(); g.fill();
-    }
-    const t = texOf(c);
-    const mat = new THREE.MeshStandardMaterial({ map: t, roughness: 0.92, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-    const disc = new THREE.Mesh(new THREE.CircleGeometry(PLAZA_R, 72), mat);
-    disc.rotation.x = -Math.PI / 2; disc.receiveShadow = true;
-    disc.position.set(0, 1.8 + 0.03, 0);
-    pad(0, 0, PLAZA_R + 0.5, null, 0, 1.76, 2.5, -1);
-    scene.add(disc);
+    pad(0, 0, PLAZA_R + 0.5, null, 0, 1.8, 2.5, -1);
+    // 분수 둘레에 글을 새긴 돌판 (닳은 돌)
+    const px = quality.mobile ? 512 : 1024, r0 = 5.35, r1 = 6.95, S = px / (r1 * 2), c = canvas(px, px), g = c.getContext('2d'), m = px / 2, R = rng(404), n = 30;
+    for (let k = 0; k < n; k++) { const a0 = (k + 0.035) / n * PI2, a1 = (k + 0.965) / n * PI2, v = 150 + R() * 26; g.fillStyle = `rgb(${v},${v * 0.955 | 0},${v * 0.87 | 0})`; g.beginPath(); g.arc(m, m, (r1 - 0.04 - R() * 0.06) * S, a0, a1); g.arc(m, m, (r0 + 0.04 + R() * 0.05) * S, a1, a0, true); g.closePath(); g.fill(); }
+    const msg = '뭉탱이 월드에 오신 것을 환영합니다 · 근심 걱정 모두 떨쳐버리고 뭉탱이 · ', fs = S * 0.86, rt = 6.12 * S; g.font = `400 ${fs}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; const sc = PI2 * rt / g.measureText(msg).width; let acc = 0;
+    for (const ch of msg) { const cw = g.measureText(ch).width * sc, a = Math.PI / 2 - (acc + cw / 2) / rt; g.save(); g.translate(m + Math.cos(a) * rt, m + Math.sin(a) * rt); g.rotate(a - Math.PI / 2); g.fillStyle = 'rgba(235,226,205,.55)'; g.fillText(ch, 1.4, 1.8); g.fillStyle = 'rgba(58,48,38,.82)'; g.fillText(ch, 0, 0); g.restore(); acc += cw; }
+    g.globalCompositeOperation = 'source-atop'; for (let k = 0; k < 2600; k++) { const w2 = R() * 7 * px / 1024; g.fillStyle = R() < 0.5 ? `rgba(60,58,38,${R() * 0.16})` : `rgba(240,232,214,${R() * 0.12})`; g.beginPath(); g.arc(R() * px, R() * px, w2, 0, 7); g.fill(); } g.globalCompositeOperation = 'source-over';
+    const disc = new THREE.Mesh(new THREE.RingGeometry(r0, r1, 96, 1), new THREE.MeshStandardMaterial({ map: texOf(c), transparent: true, roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, depthWrite: false }));
+    disc.rotation.x = -Math.PI / 2; disc.receiveShadow = true; disc.position.set(0, 1.8 + 0.03, 0); disc.userData.noCol = true; scene.add(disc);
     // 케황궁 가는 빨간 융단 (땅 높이를 따라감)
     const cc2 = canvas(64, 256), cg = cc2.getContext('2d');
     cg.fillStyle = '#a3182a'; cg.fillRect(0, 0, 64, 256);
@@ -1836,7 +1799,7 @@ const World3D = (() => {
     const z0 = -11.9, z1 = -25.5, L = z0 - z1;
     const cgeo = new THREE.PlaneGeometry(2.6, L, 1, 24); cgeo.rotateX(-Math.PI / 2);
     const cp = cgeo.attributes.position;
-    for (let i = 0; i < cp.count; i++) { const wz = (z0 + z1) / 2 + cp.getZ(i); cp.setY(i, Math.max(heightAt(cp.getX(i), wz) + 0.06, Math.hypot(cp.getX(i), wz) < PLAZA_R + 0.4 ? 1.8 + 0.08 : -9)); cp.setZ(i, wz); }
+    for (let i = 0; i < cp.count; i++) { const wz = (z0 + z1) / 2 + cp.getZ(i); cp.setY(i, Math.max(heightAt(cp.getX(i), wz) + 0.06, Math.hypot(cp.getX(i), wz) < PLAZA_R + 0.4 ? 1.8 + 0.06 : -9)); cp.setZ(i, wz); }
     cgeo.computeVertexNormals();
     const carpet = new THREE.Mesh(cgeo, new THREE.MeshStandardMaterial({ map: ct, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
     carpet.receiveShadow = true;
@@ -2800,7 +2763,7 @@ const World3D = (() => {
       HALF, THREE, scene, B, G, MAT, hex, mat4, prism, blob, grad, heightAt, regionAt, roadAt, nearRes, blocked, reserve, circle, box, obox, pad, place, lamp, house,
       billboard, signpost, frame, textPlane, textCanvas, zzalPlane, faceTex, statueDisc, noseGeo, crownGeo, poolKey, anims, lamps, glowMat, lampMat,
       winMat, glassMat, neonMats, footprints, REGIONS, BY_ID, roads, rng, hash, smooth, clamp, lerp, spots, quality, plant, canvas, texOf, FONT,
-      seeThrough, waterU, smokeTex, glowTexture, cull, day, talkSpots, FACE, regD, heightRaw: (x, z) => Hh[nearestIdx(x, z)],
+      seeThrough, waterU, smokeTex, glowTexture, cull, day, talkSpots, FACE, regD, smokes, Leaves, foliage, tube, chisel, roofGeo, beam, vnoise, fbm, eyeD, hairAt, headR, heightRaw: (x, z) => Hh[nearestIdx(x, z)],
     };
   }
   let built = false;
@@ -2825,6 +2788,7 @@ const World3D = (() => {
     // 밈 소품 (decor3d.js)
     if (typeof Decor3D !== 'undefined') { try { Decor3D.build(kit()); } catch (e) { console.error('decor', e); } }
     if (typeof Park3D !== 'undefined') { try { Park3D.build(kit(), Decor3D.findSpot); } catch (e) { console.error('park', e); } }
+    if (typeof Village3D !== 'undefined') { try { Village3D.build(kit(), Decor3D.findSpot); } catch (e) { console.error('village', e); } }
     tag('green', buildTownGreen);
     scatter(opts.seed || 20240601);
     // 지형 메시는 건물 밑 땅 고르기(pad)가 다 끝난 뒤에 만듦

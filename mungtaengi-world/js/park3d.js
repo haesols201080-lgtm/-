@@ -14,7 +14,7 @@ const Park3D = (() => {
 
   // ---------- 짤 머리 ----------
   // 원점 = 머리 한가운데, 크기 s 배 (s=1 이면 높이 약 0.42m)
-  const headParts = (key, lite) => { const st = Human.hairStyle(key), hm = Human.hairMat(Human.hairColor(key)); return [[Human.headGeo(key), Human.headMat(Human.faceTex(key))], [Human.hairGeo(st, lite), hm], [Human.capGeo(st), hm]]; };
+  const headParts = (key, lite) => { const st = Human.hairStyle(key), hm = Human.hairMat(Human.hairColor(key)); return [[Human.headGeo(key), Human.headMat(Human.faceTex(key))], [Human.hairGeo(st, lite), hm], [Human.capGeo(st), hm]].concat(Human.isMung(key) ? [[Human.glassGeo(lite), Human.glassMat()]] : []); };
   function head(key, s, o = {}) {
     const g = new THREE.Group(), q = new THREE.Group(); q.position.set(0, -0.225, 0.02);
     headParts(key, o.lite).forEach(([geo, mat], i) => { const m = new THREE.Mesh(geo, mat); m.castShadow = i !== 1 && o.shadow !== false; m.receiveShadow = !o.big; q.add(m); if (o.big && i === 0) mat.emissiveIntensity = 0.3; });

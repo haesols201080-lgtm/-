@@ -27,6 +27,10 @@ const Human = (() => {
   const SK = { C: [0, 3, -2.5], rx: 7.9, rt: 9.1, rb: 8, rz: 9.7 };   // 머리통
   const DOLL = { C: [0, 3.6, -0.5], rx: 11.6, rt: 10.4, rb: 10.4, rz: 10.4 }; // 한탕이 인형 머리
   let X0 = null, TRI = null;
+  // 뭉탱이: 좌우가 똑같은 그 얼굴. 버섯처럼 부푼 바가지 머리 · 가운데로 모이는 톱니 앞머리 · 얇은 은테 안경
+  const BOWL = { C: [0, 2.9, -2.1], rx: 10.5, rt: 11.3, rb: 9.6, rz: 10.3 };
+  const MUNG = { title: 'smile', smile: 'smile', mungtaengi: 'mungtaengi', movingman: 'mungtaengi', omega: 'omega' };
+  const isMung = key => !!MUNG[key] && kindOf(key) === 'mesh';
   const facesOk = () => typeof FACES !== 'undefined';
   function base() {
     if (X0) return;
@@ -65,7 +69,7 @@ const Human = (() => {
         const uv = d ? uvOf(x, y, z) : [0.5 + x * 0.037, 0.5 + (y + 0.4) * 0.037]; put(x, y, z, uv[0], uv[1], 1);
       }
       // 뒤통수: 얼굴 테두리에서 뒤쪽 한 점으로 모이는 고리들
-      const S = SK, pole = V(0, -0.12, -1).normalize(), N = 9, m = OVAL.length; let prev = OVAL.slice();
+      const big = isMung(key), S = SK, pole = V(0, -0.12, -1).normalize(), N = 9, m = OVAL.length; let prev = OVAL.slice();
       const dirs = OVAL.map(i => { const v = V(P[i * 3] / HK - HO[0] - S.C[0], P[i * 3 + 1] / HK - HO[1] - S.C[1], P[i * 3 + 2] / HK - HO[2] - S.C[2]); return [v.clone().normalize(), v.length(), UV[i * 2], UV[i * 2 + 1]]; });
       for (let r = 1; r <= N; r++) {
         const t = r / (N + 0.6), cur = [];
@@ -82,7 +86,7 @@ const Human = (() => {
       // 귀: 바깥 테두리가 도톰하고 안쪽이 파인 모양
       for (const sg of [-1, 1]) {
         const R = [[0.2, 0.0, 0.7], [0.55, 0.05, 0.72], [0.8, 0.75, 0.86], [1.0, 0.95, 1], [1.02, 0.55, 0.9], [0.72, 0.1, 0.8]], M = 14, rows = [];
-        for (const [rr, out, sh] of R) { const row = []; for (let j = 0; j < M; j++) { const a = j / M * PI2, lobe = Math.sin(a) < 0 ? 0.78 : 1, yy = Math.sin(a) * 2.9 * rr, zz = Math.cos(a) * 1.75 * rr * lobe; row.push(put(sg * (7.55 + out * 1.0 + (zz < 0 ? -zz * 0.35 : 0)), 0.9 + yy, -3.3 + zz - yy * -0.18, 0.05, 0.05, sh)); } rows.push(row); }
+        for (const [rr, out, sh] of R) { const row = []; for (let j = 0; j < M; j++) { const a = j / M * PI2, lobe = Math.sin(a) < 0 ? 0.78 : 1, yy = Math.sin(a) * 2.9 * rr, zz = Math.cos(a) * 1.75 * rr * lobe; row.push(big ? put(sg * (7.2 + out * 1.75 + (zz < 0 ? -zz * 0.62 : 0) + yy * 0.1), -0.1 + yy * 1.28, -2.7 + zz * 1.3 + yy * 0.2, 0.05, 0.05, sh) : put(sg * (7.55 + out * 1.0 + (zz < 0 ? -zz * 0.35 : 0)), 0.9 + yy, -3.3 + zz - yy * -0.18, 0.05, 0.05, sh)); } rows.push(row); }
         for (let r = 0; r < R.length - 1; r++) for (let j = 0; j < M; j++) { const a = rows[r][j], b = rows[r][(j + 1) % M], c = rows[r + 1][j], e = rows[r + 1][(j + 1) % M]; if (sg > 0) I.push(a, c, b, b, c, e); else I.push(a, b, c, b, e, c); }
       }
       const g = finish(P, UV, C, I), N2 = g.attributes.normal.array, v = V(0, 0, 0); for (let i = 0; i < n; i++) { v.set(P[i * 3] / HK - HO[0], (P[i * 3 + 1] / HK - HO[1] - 0.5) * 0.7, P[i * 3 + 2] / HK - HO[2] + 5).normalize(); const k = 0.55; v.multiplyScalar(k).add(V(N2[i * 3], N2[i * 3 + 1], N2[i * 3 + 2]).multiplyScalar(1 - k)).normalize(); N2[i * 3] = v.x; N2[i * 3 + 1] = v.y; N2[i * 3 + 2] = v.z; }
@@ -119,6 +123,7 @@ const Human = (() => {
   }
   let blank = null;
   function faceTex(key) {
+    if (MUNG[key] && kindOf(key) === 'mesh') key = MUNG[key];
     const kind = kindOf(key), id = kind + key;
     if (TEXC[id]) return TEXC[id];
     if (kind === 'doll') { const gr = key === 'hantangdoll', k = 'doll' + gr; return TEXC[id] = TEXC[k] || (TEXC[k] = dollFace(gr)); }
@@ -134,7 +139,7 @@ const Human = (() => {
   function preload(keys, prog) {
     let n = 0; if (!facesOk()) return Promise.resolve();
     return Promise.all(keys.filter(k => kindOf(k) === 'mesh').map((k, i, L) => new Promise(ok => {
-      const im = new Image(), t = faceTex(k); im.onload = () => { t.dispose(); t.image = im; t.needsUpdate = true; ok(); if (prog) prog(++n / L.length); }; im.onerror = () => ok(); im.src = 'tex/face/' + k.replace(':', '') + '.webp';
+      const im = new Image(), t = faceTex(k); im.onload = () => { t.dispose(); t.image = im; t.needsUpdate = true; ok(); if (prog) prog(++n / L.length); }; im.onerror = () => ok(); im.src = 'tex/face/' + (MUNG[k] || k).replace(':', '') + '.webp';
     })));
   }
 
@@ -156,7 +161,9 @@ const Human = (() => {
   const strandGeo = out => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(out.P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(out.N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(out.UV, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(out.C, 3)); g.setIndex(out.I); return g; };
   const newOut = () => ({ P: [], N: [], UV: [], C: [], I: [] });
   const curve = (x, L) => { for (let i = 0; i < L.length - 1; i++) if (x <= L[i + 1][0]) return lerp(L[i][1], L[i + 1][1], sm(L[i][0], L[i + 1][0], x)); return L[L.length - 1][1]; };
+  const tip = phi => phi > 46 ? 0 : 1.7 * Math.pow(Math.abs(Math.sin(phi / 15.4 * PI)), 0.8) * sm(46, 36, phi);
   const STY = {
+    mung: { S: BOWL, mirror: true, zig: tip, w: [0, 0.98, -0.2], line: [[0, 6.5], [30, 6.2], [46, 5.2], [58, 2.6], [70, -0.4], [79, 0.2], [90, 1.9], [106, 0.6], [124, -4.4], [180, -5.6]], jit: 0.35, bias: 0, lift: 0.15, len: 0.62, wide: 1.25 },
     bangs: { S: SK, w: [0.12, 0.93, -0.35], line: [[0, 5.5], [34, 5.3], [56, 2.6], [74, -0.4], [92, 0.8], [104, 2.6], [122, 2.2], [142, -4.6], [180, -5.8]], jit: 0.8, bias: 0.16, lift: 0.7, len: 0.55 },
     short: { S: SK, w: [0.1, 0.94, -0.33], line: [[0, 8.3], [36, 7.9], [58, 5.4], [74, 2.6], [92, 2.4], [104, 3.8], [122, 3.2], [142, -2.6], [180, -3.8]], jit: 0.5, bias: 0.3, lift: 0.45, len: 0.42 },
     long: { S: SK, w: [0.02, 0.97, 0.22], line: [[0, 7.6], [22, 6.4], [36, -9], [52, -15], [100, -16.5], [180, -18]], jit: 1.4, bias: 0, part: 1.5, lift: 0.5, len: 0.8, long: true },
@@ -169,7 +176,7 @@ const Human = (() => {
     for (let i = 0; i < 70; i++) {
       if (!fall) {
         const R = E(S, d.x, d.y, d.z), q = V(S.C[0] + d.x * R, S.C[1] + d.y * R, S.C[2] + d.z * R); P.push(q); N.push(V(d.x / S.rx ** 2, d.y / S.rt ** 2, d.z / S.rz ** 2).normalize());
-        const phi = Math.abs(Math.atan2(d.x, d.z)) * 57.3; if (q.y < curve(phi, st.line) + rj) break;
+        const phi = Math.abs(Math.atan2(d.x, d.z)) * 57.3; if (q.y < curve(phi, st.line) + rj + (st.zig ? st.zig(phi) : 0)) break;
         if (st.long && q.y < S.C[1] - 0.5) { fall = { x: q.x, z: q.z, y: q.y }; continue; }
         t.copy(w0).addScaledVector(d, -d.dot(w0)).negate().normalize(); cr.crossVectors(d, t);
         t.addScaledVector(cr, st.bias); if (st.part) t.x += Math.sign(d.x || 1) * st.part * sm(0.9, 0, Math.abs(d.x)) * sm(-0.2, 0.6, d.z);
@@ -185,26 +192,46 @@ const Human = (() => {
   const at = (L, f) => { const x = clamp(f, 0, 1) * (L.length - 1), i = Math.min(L.length - 2, Math.floor(x)); return L[i].clone().lerp(L[i + 1], x - i); };
   function hairGeo(style, lite) {
     return gc('h' + style + (lite ? 'l' : ''), () => {
-      const st = STY[style], R = rnd(style.length * 97 + 5), out = newOut(), wide = st.wide || 1, LAY = lite ? [18, 13, 9] : [38, 32, 26, 18], K = lite ? 5 : 8, arch = lite ? [[-1, 0], [0, 1], [1, 0]] : null;
+      const st = STY[style], R = rnd(style.length * 97 + 5), out = newOut(), wide = st.wide || 1, LAY = st.mirror ? (lite ? [13, 10, 7] : [30, 26, 22, 16, 10]) : lite ? [18, 13, 9] : [38, 32, 26, 18], K = lite ? 5 : 8, arch = lite ? [[-1, 0], [0, 1], [1, 0]] : null;
       LAY.forEach((n, j) => {
         for (let i = 0; i < n; i++) {
-          const az = (i + (j % 2) * 0.5 + (R() - 0.5) * 0.5) / n * PI2, [P, N] = hairPath(st, az, (R() - 0.5) * 2 * st.jit); if (P.length < 4) continue;
-          const f1 = 1 - j * (lite ? 0.3 : 0.23) + (R() - 0.5) * 0.05, f0 = Math.max(0, f1 - st.len - (st.long ? 0.15 : 0)), pts = [], nr = [], base0 = 0.45 + j * 0.34, sh = 0.88 + R() * 0.24, curl = (R() - 0.5) * 1.1;
+          const az = st.mirror ? (i + 0.5 + (R() - 0.5) * 0.5) / n * PI : (i + (j % 2) * 0.5 + (R() - 0.5) * 0.5) / n * PI2, [P, N] = hairPath(st, az, (R() - 0.5) * 2 * st.jit); if (P.length < 4) continue;
+          const f1 = 1 - j * (lite ? 0.3 : st.mirror ? 0.17 : 0.23) + (R() - 0.5) * 0.05, f0 = Math.max(0, f1 - st.len - (st.long ? 0.15 : 0)), pts = [], nr = [], base0 = 0.45 + j * 0.34, sh = 0.88 + R() * 0.24, curl = (R() - 0.5) * 1.1;
           for (let k = 0; k <= K; k++) { const u = k / K, q = at(P, lerp(f0, f1, u)), m = at(N, lerp(f0, f1, u)).normalize(); const lift = base0 + st.lift * Math.pow(u, 2.2) * (0.6 + R() * 0.05) + 0.5 * Math.sin(u * PI); q.addScaledVector(m, lift); if (style === 'spiky') q.y += u * u * 2.4; q.x += curl * u * u * Math.abs(m.z); pts.push(q); nr.push(m); }
           const W = (lite ? 2.5 : 1.45) * wide * (0.85 + R() * 0.3) * (st.long ? 1.15 : 1);
           ribbon(out, pts, nr, u => W * Math.min(1, 0.5 + u * 2.2) * Math.pow(1 - u, 0.55) + 0.05, 0.62 * wide, { w0: W, u: R() * 0.76, arch, shade: u => sh * (0.7 + 0.55 * Math.sin(Math.min(1, u * 1.25) * PI * 0.62)) });
         }
       });
+      if (st.mirror) { // 오른쪽 반을 그대로 왼쪽에 비춤
+        const n = out.P.length / 3, m = out.I.length; for (let i = 0; i < n; i++) { out.P.push(-out.P[i * 3], out.P[i * 3 + 1], out.P[i * 3 + 2]); out.N.push(-out.N[i * 3], out.N[i * 3 + 1], out.N[i * 3 + 2]); out.UV.push(out.UV[i * 2], out.UV[i * 2 + 1]); out.C.push(out.C[i * 3], out.C[i * 3 + 1], out.C[i * 3 + 2]); }
+        for (let i = 0; i < m; i += 3) out.I.push(out.I[i] + n, out.I[i + 2] + n, out.I[i + 1] + n);
+      }
       return strandGeo(out);
     });
   }
   // 두피를 덮는 안쪽 머리 (다발 사이로 살이 안 보이게)
   function capGeo(style) {
     return gc('c' + style, () => {
-      const st = STY[style], P = [], N = [], UV = [], C = [], I = [], W = 40, H = 12;
-      for (let j = 0; j <= W; j++) { const [p, n] = hairPath(st, j / W * PI2, 0.5); for (let i = 0; i <= H; i++) { const f = i / H, q = at(p, f), m = at(n, f).normalize(); q.addScaledVector(m, 0.55 * (1 - sm(0.86, 1, f)) + 0.12); P.push(...hp(q.x, q.y, q.z)); N.push(m.x, m.y, m.z); UV.push(j / W * 6, f); const c = 0.5; C.push(c, c, c); } }
+      const st = STY[style], P = [], N = [], UV = [], C = [], I = [], W = st.mirror ? 72 : 40, H = st.mirror ? 15 : 12, H0 = 12;
+      for (let j = 0; j <= W; j++) { const [p, n] = hairPath(st, j / W * PI2, 0.5); for (let i = 0; i <= H; i++) { const f = Math.min(1, i / H0), q = at(p, f), m = at(n, f).normalize(); q.addScaledVector(m, 0.55 * (1 - sm(0.86, 1, f)) + 0.12); if (i > H0) { const u = (i - H0) / 3, vx = q.x - SK.C[0], vy = q.y - SK.C[1], vz = q.z - SK.C[2], L = Math.hypot(vx, vy, vz), e = E(SK, vx / L, vy / L, vz / L) * 0.9 / L; q.set(SK.C[0] + vx * lerp(1, e, u), SK.C[1] + vy * lerp(1, e, u) + u * 0.8, SK.C[2] + vz * lerp(1, e, u)); m.set(0, -1, 0).addScaledVector(n[n.length - 1], 0.4 * (1 - u)).normalize(); } P.push(...hp(q.x, q.y, q.z)); N.push(m.x, m.y, m.z); UV.push(j / W * 6, f); const c = i > H0 ? 0.3 : st.mirror ? 0.62 : 0.5; C.push(c, c, c); } }
       for (let j = 0; j < W; j++) for (let i = 0; i < H; i++) { const a = j * (H + 1) + i, b = a + H + 1; I.push(a, a + 1, b, b, a + 1, b + 1); }
       return strandGeo({ P, N, UV, C, I });
+    });
+  }
+  // 은테 안경 (원본 짤에서 잰 모양)
+  let glM = null;
+  const glassMat = () => glM || (glM = new THREE.MeshStandardMaterial({ color: '#6f6c6a', metalness: 0.85, roughness: 0.32 }));
+  function glassGeo(lite) {
+    return gc('glass' + (lite ? 'l' : ''), () => {
+      const Q = FACES.glass, zf = x => 5.75 - 0.03 * x * x, r = 0.15, sg = lite ? 5 : 8, L = [], tube = (P, closed, n, rr = r) => { const c = new THREE.CatmullRomCurve3(P.map(p => V(...hp(p[0], p[1], p[2]))), !!closed); L.push(new THREE.TubeGeometry(c, n, rr * HK, sg, !!closed)); };
+      for (const s of [-1, 1]) {
+        tube(Q.lens.map(([x, y]) => [-s * x, y, zf(x)]), true, lite ? 26 : 64);
+        tube([[-s * -1.33, 2.93, zf(1.33)], [s * 0.9, 3.12, 6.1], [0, 3.22, 6.2]].map(([x, y, z]) => [x, y, z]), false, 8);
+        tube([[s * 6.32, 2.06, zf(6.32)], [s * 6.9, 1.98, 3.9], [s * 7.7, 2.1, 1.8], [s * 8.3, 2.3, -0.6], [s * 8.5, 2.0, -3]], false, lite ? 8 : 20);
+        if (!lite) tube([[s * 1.3, 1.9, zf(1.3)], [s * 1.25, 1.5, 5.2], [s * 1.2, 1.1, 5.3]], false, 6, 0.22);
+      }
+      let n = 0, ni = 0; for (const g of L) { n += g.attributes.position.count; ni += g.index.count; } const P = new Float32Array(n * 3), N = new Float32Array(n * 3), I = []; let o = 0; for (const g of L) { P.set(g.attributes.position.array, o * 3); N.set(g.attributes.normal.array, o * 3); for (const i of g.index.array) I.push(i + o); o += g.attributes.position.count; }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2)); g.setIndex(I); return g;
     });
   }
   let strandT = null;
@@ -215,12 +242,12 @@ const Human = (() => {
     strandT = tex(c); strandT.wrapS = strandT.wrapT = THREE.RepeatWrapping; return strandT;
   };
   function hairColor(key) {
-    const k = facesOk() && FACES.k[key]; if (kindOf(key) === 'doll' || !k) return '#2b282e';
+    const k = facesOk() && FACES.k[key]; if (kindOf(key) === 'doll' || !k) return '#2b282e'; if (isMung(key)) return '#2a232b';
     const c = col(k.h), h = {}; c.getHSL(h, THREE.SRGBColorSpace); if (key === 'kesuk') return '#5f7db8';
     return '#' + c.setHSL(h.h, Math.min(h.s, 0.28), clamp(h.l * 1.25 + 0.03, 0.15, 0.4), THREE.SRGBColorSpace).getHexString(THREE.SRGBColorSpace);
   }
   const STYLE = { kesuk: 'long', oldkane: 'short', halla: 'short', contract: 'spiky', dragon: 'spiky', red: 'spiky' };
-  const hairStyle = key => kindOf(key) === 'doll' ? 'bowl' : STYLE[key] || 'bangs';
+  const hairStyle = key => isMung(key) ? 'mung' : kindOf(key) === 'doll' ? 'bowl' : STYLE[key] || 'bangs';
 
   // ---------- 몸: 단면을 이어 붙인 살 + 뼈 가중치 ----------
   class Skin {
@@ -466,5 +493,5 @@ const Human = (() => {
       return strandGeo(out);
     });
   }
-  return { D, HK, HO, hp, BI, BONES, headGeo, faceTex, faceKey, kindOf, skinOf, preload, hairGeo, capGeo, hairMat, hairColor, hairStyle, bodyGeo, outfitTex, bodyMat, headMat, skeleton, beardGeo, accOf, partMat, metalMat, wingGeo, cloudGeo, specGeo, ribbon, newOut, strandGeo, gc, V, sm, lerp, clamp, rnd, SK, DOLL, tex, cv };
+  return { D, HK, HO, hp, BI, BONES, isMung, glassGeo, glassMat, headGeo, faceTex, faceKey, kindOf, skinOf, preload, hairGeo, capGeo, hairMat, hairColor, hairStyle, bodyGeo, outfitTex, bodyMat, headMat, skeleton, beardGeo, accOf, partMat, metalMat, wingGeo, cloudGeo, specGeo, ribbon, newOut, strandGeo, gc, V, sm, lerp, clamp, rnd, SK, DOLL, tex, cv };
 })();
