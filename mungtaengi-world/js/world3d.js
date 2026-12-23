@@ -2692,7 +2692,7 @@ const World3D = (() => {
     return day;
   }
   const GRC = { snow: '#d8e2ee', desert: '#c9a86c', beach: '#cdb98a', swamp: '#4a4d2c', city: '#77767a', station: '#77767a', lab: '#8f9499' };
-  const _fog = new THREE.Color(), _gr = new THREE.Color();
+  const _fog = new THREE.Color(), _gr = new THREE.Color(), FLIP_C = { top: new THREE.Color('#6a49d8'), hor: new THREE.Color('#ff9cc6'), fog: new THREE.Color('#ffc0d6'), cc: new THREE.Color('#fff0b0'), cs: new THREE.Color('#ff93b9') };
   function applyEnv(cam, focus, dt, reg) {
     const n = day.n, kd = day.kd;
     const u = GFX.SKY_U, FX = GFX.FX;
@@ -2709,7 +2709,8 @@ const World3D = (() => {
     if (n > 0.01) fog.multiplyScalar(1 - n * L.tintK * 0.55);
     scene.fog.color.copy(fog);
     scene.fog.near = L.fogNear; scene.fog.far = L.fogFar;
-    u.hor.value.lerp(fog, 0.6);
+    const fk = FX.flip; if (fk > 0.001) { const q = FLIP_C; fog.lerp(q.fog, fk * 0.55 * (1 - n * 0.6)); u.top.value.lerp(q.top, fk * 0.85); u.cloudC.value.lerp(q.cc, fk * 0.9); u.cloudS.value.lerp(q.cs, fk * 0.9); u.cover.value -= fk * 0.08; }
+    u.hor.value.lerp(fog, 0.6); if (fk > 0.001) u.hor.value.lerp(FLIP_C.hor, fk * 0.8);
     env.hemi.color.copy(mix3('hemiS', kd, n)); env.hemi.groundColor.copy(mix3('hemiG', kd, n));
     env.hemi.intensity = lerp(PAL.day.hemiI, PAL.night.hemiI, n);
     env.sun.color.copy(mix3('sunC', kd, n));

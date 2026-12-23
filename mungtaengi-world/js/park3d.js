@@ -506,5 +506,17 @@ const Park3D = (() => {
     const tag = (n, f) => { const n0 = K.scene.children.length; try { f(); } catch (e) { console.error('park', n, e); } for (let i = n0; i < K.scene.children.length; i++) { const u = K.scene.children[i].userData; if (!u.src) u.src = 'park:' + n; } };
     tag('floor', floor); tag('castle', castle); tag('gate', gate); tag('wheel', wheel); tag('drop', drop); tag('carousel', carousel); tag('coaster', coaster); tag('stage', stage); tag('flower', flowerFace); tag('pads', () => allPads(findSpot)); tag('details', details); tag('sky', buildSky);
   }
-  return { build, rides, pads, sky, look, head, heads, chunk, get center() { return [CX, CZ, Y0]; } };
+  // ---------- 뒤집힌 뭉탱이월드: 우글우글 튀어 다니는 뭉탱이 ----------
+  const mob = { on: 0, k: 0, L: [], got: null };
+  function mobTick(dt, px, pz, on) {
+    if (!K) return; const N = K.quality.mobile ? 10 : 18; if (!mob.S) { if (!on) return; mob.S = ['mungtaengi', 'smile', 'title'].map((k, i) => { const n = Math.ceil((N - i) / 3), H = heads(k, Array.from({ length: n }, () => [0, -50, 0, 0, 0, 0, 0.001])); K.scene.add(H.g); return H; }); for (let i = 0; i < N; i++) mob.L.push({ x: 0, y: 0, z: 0, a: 0, v: 0, vy: 0, s: 0, r: 0, d: 0, live: 0 }); }
+    mob.k += ((on ? 1 : 0) - mob.k) * Math.min(1, dt * 4); const vis = on || mob.k > 0.02; mob.S.forEach(h => { h.g.visible = vis; }); if (!vis) { mob.L.forEach(m => { m.live = 0; }); return; }
+    mob.L.forEach((m, i) => {
+      if (!m.live || Math.hypot(m.x - px, m.z - pz) > 27) { if (!on) return; const a = Math.random() * PI2, d = m.live ? 20 : 5 + Math.random() * 15; m.x = px + Math.cos(a) * d; m.z = pz + Math.sin(a) * d; m.a = Math.random() * PI2; m.v = 2.5 + Math.random() * 3; m.d = 2.4 + Math.random() * 2.6; m.y = Math.max(K.heightAt(m.x, m.z), 0) + 3 + Math.random() * 8; m.vy = 0; m.live = 1; m.s = 0.01; }
+      m.s += (m.d - m.s) * Math.min(1, dt * 5); m.x += Math.sin(m.a) * m.v * dt; m.z += Math.cos(m.a) * m.v * dt; m.vy -= 17 * dt; m.y += m.vy * dt; m.r += m.v * dt * 0.9; const g = Math.max(K.heightAt(m.x, m.z), 0) + m.s * 0.25; if (m.y < g) { m.y = g; m.vy = 5.5 + (i % 4) * 0.9; if (K.blocked(m.x, m.z, 0.4)) m.a += PI; else m.a += (Math.random() - 0.5) * 0.9; }
+      if (mob.got && m.s > 1 && Math.hypot(m.x - px, m.z - pz) < 1.5 && Math.abs(m.y - mob.py - 1) < 2.2) { mob.got(m); m.live = 0; m.s = 0.001; }
+      const sq = m.y - g < 0.4 ? 0.86 + 0.35 * (m.y - g) : 1; void sq; mob.S[i % 3].set(Math.floor(i / 3), m.x, m.y, m.z, Math.sin(m.r) * 0.3, Math.atan2(px - m.x, pz - m.z) + Math.sin(m.r * 0.6) * 0.5, Math.cos(m.r * 0.8) * 0.4, m.s * mob.k + 0.001);
+    }); mob.S.forEach(h => h.flush());
+  }
+  return { build, mob, mobTick, rides, pads, sky, look, head, heads, chunk, get center() { return [CX, CZ, Y0]; } };
 })();

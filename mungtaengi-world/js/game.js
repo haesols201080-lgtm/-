@@ -861,7 +861,7 @@
     if (p.jukT > 0) p.jukT -= dt;
     if (p.ringT > 0) { p.ringT -= dt; if (p.ringT <= 0) UI.toast('관중 함성이 잦아들었다'); }
     for (const q of Park3D.pads) if (!S.pads[q.id] && !fly && Math.hypot(q.x - p.x, q.z - p.z) < 4.5) padFound(q.id);
-    if (S.danceT > 0) { S.danceT -= dt; if (rnd() < dt * 9) { const m = S.mons.length ? pick(S.mons) : p; floater(m.x + (rnd() - 0.5), (m === p ? headOf(p) : headOf(m)) + 0.3, m.z, pick(['♪', '♫', '♬']), pick(['#ffe066', '#ff9bd0', '#8ce9ff']), 24, 0.9); } }
+    flipTick(dt); if (S.danceT > 0) { S.danceT -= dt; if (rnd() < dt * 9) { const m = S.mons.length ? pick(S.mons) : p; floater(m.x + (rnd() - 0.5), (m === p ? headOf(p) : headOf(m)) + 0.3, m.z, pick(['♪', '♫', '♬']), pick(['#ffe066', '#ff9bd0', '#8ce9ff']), 24, 0.9); } }
     else if (!S.boss && !busy()) { S.danceCd -= dt; if (S.danceCd <= 0) { if (S.mons.filter(m => Math.hypot(m.x - p.x, m.z - p.z) < 26).length >= 2) { S.danceCd = 190 + rnd() * 120; danceEvent(); } else S.danceCd = 6; } }
     S.campCd -= dt; S.stressCd -= dt; S.ringCd -= dt; S.stockCd -= dt; S.martCd -= dt; S.orchCd -= dt;
     // 숫말선언: "지금부터 말 안 하고 플레이합니다" → 금방 말함
@@ -2397,7 +2397,7 @@
       if (S !== S0 || S.mode !== 'play') return ''; S.stats.dona += amount; const bd = Park3D.rides.board;
       if (!real && r === 'block') { S.curveRow = 0; S.stats.curveOk = (S.stats.curveOk || 0) + 1; addGold(amount * 2, '변화구 차단'); p.mp = p.maxMp; UI.sfx('beatOk'); S.viewers += 800; UI.burst(['막았다 ㄷㄷ', '방어부스터 ㅋㅋ', '봤냐맨이야', '반응속도 ㄷㄷ'], 4); const l = pick(DATA.kaneBlock); UI.kane(l, 600); return l + ' (돈은 두 배로 챙김)'; }
       if (!real) {
-        S.curveRow = (S.curveRow || 0) + 1; S.stats.curve = (S.stats.curve || 0) + 1; if (bd) { bd.n = S.stats.curve; bd.dirty = true; } addGold(amount, '도네'); const l = pick(DATA.kaneCurve); UI.kane(l, 1500); if (!busy()) { const up = climbH() > 2.2; puungUp(up ? 7 : S.curveRow >= 11 ? 34 : 15); if (up) { const dx = p.x - CL.C.x, dz = p.z - CL.C.z, l = Math.hypot(dx, dz) || 1; p.dashDir = { x: dx / l, z: dz / l }; p.dashT = 0.24; p.charge = 0; } }
+        S.curveRow = (S.curveRow || 0) + 1; S.stats.curve = (S.stats.curve || 0) + 1; if (bd) { bd.n = S.stats.curve; bd.dirty = true; } addGold(amount, '도네'); const l = pick(DATA.kaneCurve); UI.kane(l, 1500); if (!busy()) { const up = climbH() > 2.2; puungUp(up ? 7 : S.curveRow >= 11 ? 34 : 15); if (up) { const dx = p.x - CL.C.x, dz = p.z - CL.C.z, l = Math.hypot(dx, dz) || 1; p.dashDir = { x: dx / l, z: dz / l }; p.dashT = 0.24; p.charge = 0; } } if (!S.boss) { S.danceT = Math.max(S.danceT, 9); flipWorld(9); }
         if (S.curveRow >= 11) { UI.cutin('mungtaengi', '변화구 11연속', '전설의 점프킹 재현 · 웰컴 투 더 뭉탱이월드', '#ffd43b', 2600); addGold(110000, '11연속 기념'); S.curveRow = 0; } else UI.burst(['뿌웅 ㅋㅋㅋ', '변화구 ㅋㅋㅋ', '웰컴 투 더 뭉탱이월드', `${S.curveRow}연속 ㄷㄷ`], 5, 1200); return `뿌웅~ (변화구 ${S.curveRow}연속)`;
       }
       if (r === 'block') { UI.sfx('hurt'); UI.burst(['진짜 응원인데 ㅋㅋㅋ', '아이고난', '시청자 울겠다', '사과해라'], 4); UI.kane('아 미안합니다... 변화구인 줄 알았어요.', 900); p.bow = 60; p.bowT = 2; return '진짜 응원이었는데... 죄송합니다. (도네 취소)'; }
@@ -2408,7 +2408,7 @@
 
   // ---------- 땐스 타임 ----------
   function danceEvent() {
-    S.danceT = 9; UI.banner('땐스 타임', '♪ 다 같이 춤추는 시간 · 때리면 두 배로 아픔'); UI.sfx('quest'); UI.burst(['땐스 타임 ㄷㄷ', '♪♪♪', '몬스터도 춘다 ㅋㅋㅋ', '땐스 땐스', '춤 근본'], 7, 2200); S.viewers += 2200;
+    S.danceT = 12; flipWorld(12); UI.banner('땐스 타임', '♪ 다 같이 춤추는 시간 · 때리면 두 배로 아픔'); UI.sfx('quest'); UI.burst(['땐스 타임 ㄷㄷ', '♪♪♪', '몬스터도 춘다 ㅋㅋㅋ', '땐스 땐스', '춤 근본'], 7, 2200); S.viewers += 2200;
   }
   const DN = 30, BEAT = 60 / 128;
   async function danceGame() {
@@ -2451,6 +2451,16 @@
     S.looked = S.looked || {}; if (S.looked[t.name]) return; S.looked[t.name] = 1; const n = Object.keys(S.looked).length, N = new Set(looks().map(q => q.name)).size;
     gainExp(12 + p.lv * 2); if (t.gift) { p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.35); Actors.burst(p.x, p.y + 1.2, p.z, '#b197fc', 16, 4, 0.16); } UI.sfx('coin'); UI.toast(`밈 구경 ${n}/${N} · ${t.name}${t.gift ? ' · HP +35%' : ''}`);
     if (n % 10 === 0) addGold(5000, `밈 구경 ${n}개`); if (n === N) { UI.cutin('smile', '밈 구경 끝!', '뭉탱이월드에 있는 밈을 전부 봤다', '#7048e8', 2200); addGold(100000, '전부 구경함'); } save();
+  }
+  // ---------- 뭉탱이월드로 뒤집힘: 하늘이 바뀌고 뭉탱이가 우글우글 ----------
+  const flip = { k: 0, n: 0, calm: !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) };
+  function flipWorld(T) {
+    if (!S || S.boss) return; const on = S.flipT > 0; S.flipT = Math.max(S.flipT || 0, T); if (on) return; flip.n = 0; const el = $('#flipw'), c = el.firstElementChild, g = c.getContext('2d'); g.clearRect(0, 0, 640, 640); ZZAL.drawHead(g, 'mungtaengi', 320, 320, 250); el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); setTimeout(() => el.classList.remove('on'), 1950);
+    UI.burst(['뭉탱이가 우글우글!', '하늘 색 뭐야 ㄷㄷ', '웰컴 투 더 뭉탱이월드', '뭉탱이 줍자 ㅋㅋㅋ', '여기는 뭉탱이월드'], 6, 2200);
+  }
+  function flipTick(dt) {
+    const on = S.flipT > 0; if (on) { S.flipT -= dt; if (S.flipT <= 0 && flip.n) UI.toast(`뭉탱이월드에서 돌아왔다 · 뭉탱이 ${flip.n}개 주움`); } flip.k += ((on ? 1 : 0) - flip.k) * Math.min(1, dt * (on ? 2.6 : 1.8)); if (flip.k < 0.003) flip.k = 0;
+    const F = GFX.FX; F.flip = flip.k; F.beat = flip.calm ? 0.5 : Math.pow(0.5 + 0.5 * Math.cos(RT * 128 / 60 * Math.PI * 2), 2); const M = Park3D.mob; M.py = p.y; if (!M.got) M.got = m => { flip.n++; addGold(500, '뭉탱이'); UI.sfx('coin'); Actors.burst(m.x, m.y, m.z, '#ffe066', 12, 5, 0.16); if (flip.n % 5 === 0) UI.burst(['뭉탱이 줍는 중 ㅋㅋ', '우글우글', '지 혼자 다 줍네'], 2); }; Park3D.mobTick(dt, p.x, p.z, on);
   }
   // ---------- 점프킹 탑 ----------
   const climbH = () => CL && CL.ready && CL.zone(p.x, p.z, 7.6) ? p.y - CL.C.y : 0;

@@ -292,6 +292,16 @@ body:not(.ready) .title-btns { visibility: hidden; }
 #loadtxt { font-size: 13px; color: #ced4da; margin: 8px 6px; }
 #fade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .6s; z-index: 15; }
 #fade.on { opacity: 1; }
+/* 뭉탱이월드로 뒤집히는 순간 */
+#flipw { position: absolute; inset: 0; z-index: 14; pointer-events: none; overflow: hidden; display: none; }
+#flipw canvas { position: absolute; left: 50%; top: 50%; width: 60vmin; height: 60vmin; margin: -30vmin 0 0 -30vmin; }
+#flipw b { position: absolute; left: 0; right: 0; top: 66%; text-align: center; font: 400 clamp(26px, 6vmin, 62px)/1.2 "Black Han Sans","Noto Sans KR",sans-serif; color: #fff3c4; -webkit-text-stroke: 10px #6a1f56; paint-order: stroke fill; opacity: 0; }
+#flipw.on { display: block; }
+#flipw.on canvas { animation: flipface 1.05s cubic-bezier(.5,0,.75,.4) forwards; }
+#flipw.on b { animation: fliptxt 1.9s ease-out forwards; }
+@keyframes flipface { 0% { transform: scale(.02) rotate(-200deg); opacity: 1; } 42% { transform: scale(1) rotate(0deg); } 56% { transform: scale(1.06) rotate(3deg); opacity: 1; } 100% { transform: scale(7) rotate(-14deg); opacity: 0; } }
+@keyframes fliptxt { 0%, 28% { opacity: 0; transform: scale(.6); } 40% { opacity: 1; transform: scale(1.1); } 48%, 80% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: translateY(-18px); } }
+@media (prefers-reduced-motion: reduce) { #flipw.on canvas { animation-duration: .01s; } }
 
 /* ---------- 터치 ---------- */
 .touch { display: none; }
