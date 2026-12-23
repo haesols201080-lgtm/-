@@ -1,3 +1,8 @@
+/* 글꼴 (SIL OFL): 게임에 쓰는 글자만 담아 함께 배포 */
+@font-face { font-family: "Black Han Sans"; src: url(../font/blackhan.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Noto Sans KR"; src: url(../font/noto500.woff2) format("woff2"); font-weight: 100 500; font-display: swap; }
+@font-face { font-family: "Noto Sans KR"; src: url(../font/noto800.woff2) format("woff2"); font-weight: 600 800; font-display: swap; }
+@font-face { font-family: "Noto Sans KR"; src: url(../font/noto900.woff2) format("woff2"); font-weight: 900; font-display: swap; }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: #0e0f13; color: #f1f3f5; overflow: hidden;
   font-family: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }

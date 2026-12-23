@@ -1341,7 +1341,7 @@
 
   // ---------- 지도 ----------
   // ---------- 관광 안내도 ----------
-  // 섬(뭉탱이 얼굴)을 놀이공원 안내도처럼 그림. 한 번 그려 두고 다시 씀
+  // 섬(뭉탱이 얼굴)을 옛날 보물 지도처럼 그림. 한 번 그려 두고 다시 씀
   let mapBase = null;
   function paintMap() {
     if (mapBase) return mapBase;
@@ -2174,7 +2174,7 @@
     const o = [];
     if (S.hq === 1) o.push('한탕이의 오해: 은평구의 용에게서 계약서 되찾기');
     if (S.hq === 2) o.push('한탕이의 오해: 한탕이에게 계약서 갖다주기');
-    const sn = Object.keys(PARK).filter(k => S.stamps[k]).length; if (sn < 6 && (sn || S.region === 'park')) o.push(`놀이동산 도장 ${sn}/6: ` + Object.keys(PARK).filter(k => !S.stamps[k]).map(k => PARK[k]).join(', '));
+    const sn = Object.keys(PARK).filter(k => S.stamps[k]).length; if (sn < 6 && (sn || S.region === 'park')) o.push(`뭉탱이월드 도장 ${sn}/6: ` + Object.keys(PARK).filter(k => !S.stamps[k]).map(k => PARK[k]).join(', '));
     return o;
   }
   let questKey = '';
@@ -2312,22 +2312,22 @@
 
 
   // =====================================================================
-  //  뭉탱이월드: 놀이기구 · 뿌웅 점프대 · 변화구 막기 · 땐스 타임
+  //  뭉탱이월드: 탈것 · 뿌웅 점프대 · 변화구 막기 · 땐스 타임
   // =====================================================================
   let ride = null, fly = null, dance = null;
   const busy = () => !!(ride || fly || dance || cine);
-  const PARK = { wheel: '관람차', drop: '나락 드롭', carousel: '회전목마', coaster: '마하 코스터', stage: '땐스 타임', photo: '포토존' };
+  const PARK = { wheel: '물레방아', drop: '나락의 탑', carousel: '강강술래', coaster: '마하 광차', stage: '땐스 타임', photo: '초상화' };
   function stamp(id) {
     S.stamps = S.stamps || {}; if (S.stamps[id]) return; S.stamps[id] = 1; const n = Object.keys(PARK).filter(k => S.stamps[k]).length, N = Object.keys(PARK).length;
-    UI.sfx('quest'); UI.toast(`놀이동산 도장: ${PARK[id]} (${n}/${N})`, 2600);
-    if (n === N) setTimeout(() => { if (S.mode !== 'play') return; p.maxHp += 30; p.hp = p.maxHp; addGold(30000, '자유이용권 완성'); UI.reward('title', '뭉탱이월드 자유이용권', '도장 여섯 개 완성 · 최대 HP +30'); UI.burst(['자유이용권 ㄷㄷ', '근본', '뭉탱이월드 정복', 'ㅊㅊㅊ'], 6); save(); }, 1800); else save();
+    UI.sfx('quest'); UI.toast(`뭉탱이월드 도장: ${PARK[id]} (${n}/${N})`, 2600);
+    if (n === N) setTimeout(() => { if (S.mode !== 'play') return; p.maxHp += 30; p.hp = p.maxHp; addGold(30000, '뭉탱이월드 주민증'); UI.reward('title', '뭉탱이월드 주민증', '도장 여섯 개 완성 · 최대 HP +30'); UI.burst(['주민증 나왔다 ㄷㄷ', '근본', '뭉탱이월드 정복', 'ㅊㅊㅊ'], 6); save(); }, 1800); else save();
   }
   function rideBar(on, name) { const b = $('#ridebar'); document.body.classList.toggle('riding', !!on); b.classList.toggle('hidden', !on || !name); if (on && name) { b.querySelector('b').textContent = name; b.querySelector('span').textContent = isTouch() ? '화면을 누르면 내리기' : 'E 내리기'; } }
   const RIDE_SAY = {
     wheel: [[0.06, '케저씨', '와, 올라간다. 바구니 위에 이거 내 머리 아니야?'], [0.33, '케저씨', '오~ 여기서 보니까 섬이 다 보이네. 근데 모양이 좀...'], [0.5, '케저씨', '섬이 사람 얼굴이잖아! 저 호수가 눈이고, 여기가 입이고!', 'aha'], [0.8, '케저씨', '턱에 동인천역이 있네. 버스 타려면 턱까지 가야 되는 거였어.']],
     drop: [[0.03, '안내 방송', '올라갑니다. 떨어질 땐 뭉탱이로 떨어집니다.'], [0.34, '케저씨', '아니 너무 높은데? 어디까지 올라가?']],
-    carousel: [[0.05, '케저씨', '말이 아니라 머리를 타네? 이게 무슨 회전목마야.'], [0.55, '케저씨', '근데 왜 재밌지...']],
-    coaster: [[0.02, '안내 방송', '마하 코스터, 출발합니다. 손잡이는 마하 9부터 잡아 주세요.'], [0.3, '케저씨', '무빙맨이 이거 타고 다닌 거였어!'], [0.7, '케저씨', '아이고난!!! 세워! 스킵이야!']],
+    carousel: [[0.05, '케저씨', '뭐야, 다들 손잡고 어디 가? 나 왜 머리 위에 있어?'], [0.55, '케저씨', '송편은 드셨나요~ 근데 이거 왜 재밌지...']],
+    coaster: [[0.02, '안내 방송', '마하 광차, 출발합니다. 손잡이는 마하 9부터 잡아 주세요.'], [0.3, '케저씨', '무빙맨이 이거 타고 다닌 거였어!'], [0.7, '케저씨', '아이고난!!! 세워! 스킵이야!']],
   };
   async function startRide(id) {
     const r = Park3D.rides[id]; if (!r || !r.start || busy() || S.boss) return;
@@ -2347,7 +2347,7 @@
     setTimeout(() => {
       if (ride !== q) { $('#fade').classList.remove('on'); return; } ride = null; q.r.stop(); if (q.r.hideCar) q.r.hideCar(false); S.pose = null; pa.root.rotation.x = 0; rideBar(false); UI.sub(null);
       const [x, z] = q.r.exit; p.x = x; p.z = z; p.y = gAt(x, z); p.vy = 0; p.grounded = true; CAM.init = false; CAM.yaw = Math.PI; p.dir = { x: 0, z: -1 }; $('#fade').classList.remove('on');
-      if (!early || q.t > 7) { stamp(q.id); UI.kane({ wheel: '오~ 근본 관람차네', drop: '봤냐맨이야! 안 무서웠다고!', carousel: '한 번만 더 탈까?', coaster: '마하 9 별거 아니네~' }[q.id], 500); }
+      if (!early || q.t > 7) { stamp(q.id); UI.kane({ wheel: '오~ 근본 물레방아네', drop: '봤냐맨이야! 안 무서웠다고!', carousel: '한 번만 더 탈까?', coaster: '마하 9 별거 아니네~' }[q.id], 500); }
     }, 320);
   }
   function rideTick(dt) {
@@ -2448,17 +2448,17 @@
     if (n % 10 === 0) addGold(5000, `밈 구경 ${n}개`); if (n === N) { UI.cutin('smile', '밈 구경 끝!', '뭉탱이월드에 있는 밈을 전부 봤다', '#7048e8', 2200); addGold(100000, '전부 구경함'); } save();
   }
   const PARK_TALK = {
-    pwheel: () => parkRide('wheel', '뭉탱이 관람차', '바구니마다 뭉탱이가 하나씩 달려 있다. 꼭대기에 올라가면 섬 모양이 보인다고 한다.'),
-    pdrop: () => parkRide('drop', '나락 드롭', '"올라가면 떨어집니다"라고 써 있다. 꼭대기에서 누가 비명을 지르고 있다.'),
-    pcarousel: () => parkRide('carousel', '돌고 도는 뭉탱이', '말 대신 머리가 돌아가는 회전목마다.'),
-    pcoaster: () => parkRide('coaster', '마하 코스터', '무빙맨이 연습하던 곳이라고 한다. 최고 속도 마하 9.'),
+    pwheel: () => parkRide('wheel', '뭉탱이 물레방아', '두레박마다 뭉탱이가 하나씩 달려 있다. 꼭대기에 올라가면 섬 모양이 보인다고 한다.'),
+    pdrop: () => parkRide('drop', '나락의 탑', '"올라가면 떨어집니다"라고 써 있다. 꼭대기에서 누가 비명을 지르고 있다.'),
+    pcarousel: () => parkRide('carousel', '뭉탱이 강강술래', '추석 보름달 아래서 뭉탱이들이 손잡고 뱅뱅 돈다. 하나가 머리 위에 자리를 비워 준다.'),
+    pcoaster: () => parkRide('coaster', '마하 광차', '무빙맨이 연습하던 곳이라고 한다. 최고 속도 마하 9.'),
     pstage: async () => { const c = await UI.dialog([{ name: '땐스 타임 무대', text: isTouch() ? '내려오는 뭉탱이가 동그라미에 닿을 때 아래 화살표를 누르면 된다.' : '내려오는 뭉탱이가 동그라미에 닿을 때 방향키(WASD)를 누르면 된다.', choices: ['땐스 타임!', '구경만 한다'] }]); if (c === 0) danceGame(); },
     pcastle: async () => { see('title'); await UI.dialog([{ key: 'title', name: '뭉탱이 캐슬', text: '여기는 뭉탱이월드~' }, { key: 'title', name: '뭉탱이 캐슬', text: S.pieces >= 5 || S.won ? '하늘 봐라! 뭉탱이가 다시 하나가 됐다!' : `하늘에 떠 있는 뭉탱이 보이지? 조각 다섯 개가 다 모이면 원래대로 돌아온다. 지금은 ${S.pieces}개.` }, { key: 'title', name: '뭉탱이 캐슬', text: '추억소환~ 다들 어서 와!' }]); UI.burst(['여기는 뭉탱이월드', '추억소환 ㄷㄷ', '성이 말을 해 ㅋㅋ'], 4); },
-    pticket: async () => { const n = Object.keys(PARK).filter(k => (S.stamps || {})[k]).length; await UI.dialog([{ key: 'hantang', name: '매표소 한탕이', text: n >= 6 ? '자유이용권 다 모았네? 헉... 근본이다!' : '웰컴 투 더 뭉탱이월드! 입장은 공짜야. 헉!' }].concat(n >= 6 ? [] : [{ key: 'hantang', name: '매표소 한탕이', text: `놀이기구 넷이랑 땐스 타임, 포토존까지 다 돌면 도장 여섯 개! 지금 ${n}개야. 다 모으면 자유이용권 줄게.` }])); S.parkTalk = 1; },
+    pticket: async () => { const n = Object.keys(PARK).filter(k => (S.stamps || {})[k]).length; await UI.dialog([{ key: 'hantang', name: '문지기 한탕이', text: n >= 6 ? '이제 여기 주민이네? 헉... 근본이다!' : '웰컴 투 더 뭉탱이월드! 들어오는 건 공짜야. 헉!' }].concat(n >= 6 ? [] : [{ key: 'hantang', name: '문지기 한탕이', text: `물레방아, 나락의 탑, 강강술래, 마하 광차, 땐스 타임, 초상화. 여섯 군데 도장을 다 받으면 뭉탱이월드 주민증을 준다! 지금 ${n}개야.` }])); S.parkTalk = 1; },
     ptteok: async () => { const c = await UI.dialog([{ name: '떡볶이 포차', text: '매콤한 냄새가 난다. 1인분 4,500원.', choices: ['떡볶이 시킨다 (4,500원)', '안 먹는다'] }]); if (c !== 0) return; await UI.dialog([say('player', '떡볶이는 왜 이렇게 안 와 또!', '케저씨'), { name: '떡볶이 포차', text: '손님, 결제가 아직 안 됐네요?' }, say('player', '...결제가 아직 안 됐네?', '케저씨')]); if (!pay(4500, '떡볶이')) return; p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.6); pf('떡볶이 냠 (HP +60%)', '#ff8787', 16); UI.burst(['결제 안 했네 ㅋㅋㅋ', '떡볶이 근본', 'ㅋㅋㅋㅋ'], 4); UI.sfx('coin'); },
-    pballoon: async () => { const c = await UI.dialog([{ name: '뭉탱이 풍선', text: '얼굴 풍선이 둥둥 떠 있다. 하나에 1,000원.', choices: ['산다 (1,000원)', '안 산다'] }]); if (c !== 0 || !pay(1000, '풍선')) return; UI.kane('어, 어, 이거 왜 떠? 뿌웅?!', 200); setTimeout(() => { if (S.mode === 'play' && !busy()) puungUp(20); }, 500); UI.burst(['풍선 ㅋㅋㅋ', '떠오른다 ㄷㄷ', '뿌웅'], 3); },
+    pballoon: async () => { const c = await UI.dialog([{ name: '뭉탱이가 열리는 나무', text: '가지마다 뭉탱이가 주렁주렁 열렸다. 하나 따는 데 1,000원.', choices: ['하나 딴다 (1,000원)', '그냥 본다'] }]); if (c !== 0 || !pay(1000, '뭉탱이 열매')) return; UI.kane('어, 어, 이거 왜 떠? 뿌웅?!', 200); setTimeout(() => { if (S.mode === 'play' && !busy()) puungUp(20); }, 500); UI.burst(['뭉탱이로 열렸네 ㅋㅋㅋ', '떠오른다 ㄷㄷ', '뿌웅'], 3); },
     pcurve: async () => { await UI.dialog([{ name: '변화구 전광판', text: `지금까지 맞은 변화구 ${S.stats.curve || 0}번, 막은 변화구 ${S.stats.curveOk || 0}번.` }, { name: '변화구 전광판', text: '역대 기록은 점프킹 방송의 11연속. 착하게 시작하는 도네를 조심하자.' }]); },
-    pphoto: async () => { const c = await UI.dialog([{ name: '포토존', text: '얼굴만 넣으면 뭉탱이월드 기념사진 완성!', choices: ['얼굴을 넣는다', '그냥 간다'] }]); if (c === 0) photo(); },
+    pphoto: async () => { const c = await UI.dialog([{ name: '뭉탱이 초상화', text: '얼굴 자리만 뚫려 있는 그림이다. 얼굴을 넣으면 완성!', choices: ['얼굴을 넣는다', '그냥 간다'] }]); if (c === 0) photo(); },
     puung: n => talkPad(n),
   };
   async function parkRide(id, name, text) { const c = await UI.dialog([{ name, text, choices: ['탄다', '안 탄다'] }]); if (c === 0) startRide(id); }
@@ -3598,8 +3598,8 @@
   }
   function fontsReady() {
     if (!document.fonts || !document.fonts.load) return Promise.resolve();
-    const all = Promise.all([document.fonts.load('64px "Black Han Sans"', '뭉탱이'), document.fonts.load('800 20px "Noto Sans KR"', '뭉탱이')]).catch(() => { });
-    return Promise.race([all, sleep(2500)]);
+    const all = Promise.all([document.fonts.load('64px "Black Han Sans"', '뭉탱이'), document.fonts.load('500 20px "Noto Sans KR"', '뭉탱이'), document.fonts.load('800 20px "Noto Sans KR"', '뭉탱이'), document.fonts.load('900 20px "Noto Sans KR"', '뭉탱이')]).catch(() => { });
+    return Promise.race([all, sleep(6000)]);
   }
   async function boot() {
     UI.init();

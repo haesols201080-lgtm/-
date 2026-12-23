@@ -21,7 +21,7 @@ const World3D = (() => {
     { id: 'swamp', name: '장염 늪', sub: '그 스트레스가...', x: -98, z: 108, r: 50, color: '#5c6b3a' },
     { id: 'city', name: '은평구', sub: '은평구의 용이 지키는 도시', x: 98, z: 108, r: 50, color: '#6b6d76' },
     { id: 'station', name: '동인천역', sub: '그냥 뭉탱이로 있단 말이야.', x: 0, z: 148, r: 25, color: '#8a8c95' },
-    { id: 'park', name: '뭉탱이월드 놀이동산', sub: '웰컴 투 더 뭉탱이월드!', x: 0, z: 82, r: 27, color: '#d9566b' },
+    { id: 'park', name: '뭉탱이 성터', sub: '여기는 뭉탱이월드~', x: 0, z: 82, r: 27, color: '#d9566b' },
   ];
   const BY_ID = Object.fromEntries(REGIONS.map(r => [r.id, r]));
   const WILD = { id: 'wild', name: '야생의 들판', sub: '야생의 케인이 나타났다!', color: '#74c254' };
@@ -60,7 +60,7 @@ const World3D = (() => {
   const hex = h => new THREE.Color(h);
 
   // ---------- 섬 = 뭉탱이 얼굴 ----------
-  // 위에서 보면 얼굴: 숲·설원·사막 = 머리, 두 호수 = 파란 눈, 둘레길 = 안경테, 마을 = 코, 놀이동산 = 입, 연구소·해변 = 귀, 동인천역 = 턱
+  // 위에서 보면 얼굴: 숲·설원·사막 = 머리, 두 호수 = 파란 눈, 둘레길 = 안경테, 마을 = 코, 뭉탱이 성터 = 입, 연구소·해변 = 귀, 동인천역 = 턱
   const FACE = { eyes: [[-52, -44], [52, -44]], lens: 23, iris: 11.5, pupil: 4.4, W: 151, T: 191, Bt: 188, ear: [158, 7, 41], blush: [[-84, 44], [84, 44]] };
   // 0 = 한가운데, 1 = 얼굴 가장자리
   const headR = (x, z) => z < 0 ? Math.pow(Math.pow(Math.abs(x) / FACE.W, 2.7) + Math.pow(-z / FACE.T, 2.7), 1 / 2.7) : Math.pow(Math.pow(Math.abs(x) / FACE.W, 3.1) + Math.pow(z / FACE.Bt, 3.1), 1 / 3.1);
@@ -74,7 +74,7 @@ const World3D = (() => {
     return Math.max(h, b);
   }
   const lakeAt = (x, z) => eyeD(x, z) < FACE.iris + 2.5;
-  // 지역까지의 거리 (놀이동산은 입술 모양으로 옆으로 넓음)
+  // 지역까지의 거리 (뭉탱이 성터는 입술 모양으로 옆으로 넓음)
   const regD = (Rg, x, z) => Rg.id === 'park' ? Math.hypot((x - Rg.x) / 1.75, z - Rg.z) : Math.hypot(x - Rg.x, z - Rg.z);
 
   // ---------- 상태 ----------
@@ -201,7 +201,7 @@ const World3D = (() => {
         break;
       }
       case 'station': a = cc('st1', '#7b7c84'); b = cc('st2', '#6e6f77'); break;
-      case 'park': a = cc('pk1', '#c9566a'); b = cc('pk2', '#b8465c'); break;
+      case 'park': a = cc('pk1', '#7a8a55'); b = cc('pk2', '#687c49'); break;
       default: a = cc('wg1', '#7a8c52'); b = cc('wg2', '#637a44');
     }
     out.r = lerp(a.r, b.r, t); out.g = lerp(a.g, b.g, t); out.b = lerp(a.b, b.b, t);
@@ -369,7 +369,8 @@ const World3D = (() => {
         else if (id === 'beach') { w[L.sand] += q; }
         else if (id === 'swamp') { const m = smooth(0.52, 0.6, fbm(x * 0.07, z * 0.07, 73, 2)); w[L.mud] += q * m; w[L.forest] += q * (1 - m) * 0.45; w[L.grass] += q * (1 - m) * 0.55; }
         else if (id === 'city') { const g0 = ((x - cty.x) % 20 + 20) % 20, g1 = ((z - cty.z) % 20 + 20) % 20, e = Math.min(Math.abs(g0 - 3), Math.abs(g1 - 3)), f = smooth(3.45, 2.75, e); w[L.asphalt] += q * f; w[L.paver] += q * (1 - f); }
-        else if (id === 'station' || id === 'park') { w[L.paver] += q; }
+        else if (id === 'station') { w[L.paver] += q; }
+        else if (id === 'park') { const dx = Math.abs(x), dz = z - 82, e = Math.hypot(x / 47.2, dz / 27), rr = Math.hypot(x, dz - 1.5), f = Math.max(smooth(4.6, 3.2, dx + (n2 - 0.5) * 2), smooth(9.6, 8.2, rr), smooth(0.7, 0.76, e) * smooth(1.04, 0.99, e), smooth(0.52, 0.62, n1) * 0.55, smooth(6.2, 4.6, Math.hypot(x + 14.5, dz + 11.5)), smooth(5.6, 4.2, Math.hypot(x - 29.5, dz - 3)), smooth(6.4, 5.2, Math.hypot(x - 15, (dz + 10) * 1.2))); w[L.paver] += q * f * 0.75; w[L.dirt] += q * f * 0.25; w[L.grass] += q * (1 - f); }
       }
       // 눈 흰자(흰 모래) · 머리카락(검은 풀)
       const ed = eyeD(x, z), ew = smooth(1.06, 0.96, Math.hypot((Math.abs(x) - FACE.eyes[1][0]) / 20.5, (z - FACE.eyes[1][1]) / 14.5)), hk = hairAt(x, z) * (1 - rw[3] * 0.85);
