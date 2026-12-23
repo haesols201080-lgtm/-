@@ -73,6 +73,14 @@ const World3D = (() => {
     const b = smooth(0.95, 0.72, Math.abs(a + 0.06)) * smooth(4.2, 2.8, Math.abs(br));
     return Math.max(h, b);
   }
+  // 톱니 앞머리: 이마를 가로지르는 검은 머리카락 풀밭 (좌우 대칭)
+  function fringeAt(x, z) {
+    if (z > -26) return 0; const ax = Math.abs(x), hr = headR(x, z); if (hr > 1.02) return 0;
+    const t = ax / 17 + 0.5, tri = Math.abs((t - Math.floor(t)) * 2 - 1), base = lerp(-80, -44, smooth(66, 132, ax)), e = base + 15 * (1 - tri) * (0.75 + 0.5 * vnoise(ax * 0.06, 3.3, 17)), in_ = smooth(e + 0.9, e - 0.9, z); if (in_ <= 0) return 0;
+    const band = smooth(base - 17, base - 11, z), sn = Math.hypot(x, z + 142), ds = Math.hypot(ax - 100, z + 97), fo = Math.hypot(x + 100, z + 94);
+    const fill = smooth(31, 36, sn) * (x > 0 ? smooth(47, 52, ds) : lerp(0.72, 1, smooth(50, 58, fo)) * smooth(17, 23, fo));
+    return in_ * Math.max(band * smooth(30, 38, sn), fill);
+  }
   const lakeAt = (x, z) => eyeD(x, z) < FACE.iris + 2.5;
   // 지역까지의 거리 (뭉탱이 성터는 입술 모양으로 옆으로 넓음)
   const regD = (Rg, x, z) => Rg.id === 'park' ? Math.hypot((x - Rg.x) / 1.75, z - Rg.z) : Math.hypot(x - Rg.x, z - Rg.z);
@@ -320,7 +328,7 @@ const World3D = (() => {
         r = lerp(r, tgt.r, t); g = lerp(g, tgt.g, t); b = lerp(b, tgt.b, t);
       }
       if (rid === 'snow' && h > 15) { const t = smooth(15, 19, h); r = lerp(r, snowc.r, t); g = lerp(g, snowc.g, t); b = lerp(b, snowc.b, t); }
-      const hk = hairAt(x, z) * (rid === 'snow' ? 0.15 : 1), ed = eyeD(x, z); r = lerp(r, 0.021, hk); g = lerp(g, 0.017, hk); b = lerp(b, 0.016, hk);
+      const hk = hairAt(x, z) * (rid === 'snow' ? 0.15 : 1), ed = eyeD(x, z); r = lerp(r, 0.021, hk); g = lerp(g, 0.017, hk); b = lerp(b, 0.016, hk); { const fk = fringeAt(x, z) * 0.95, q = 0.7 + 0.7 * vnoise(x * 0.5, z * 0.12, 33); r = lerp(r, 0.03 * q, fk); g = lerp(g, 0.022 * q, fk); b = lerp(b, 0.019 * q, fk); }
       if (ed < FACE.lens && h > 0.2) { const ew = smooth(1.06, 0.96, Math.hypot((Math.abs(x) - FACE.eyes[1][0]) / 20.5, (z - FACE.eyes[1][1]) / 14.5)), c = ed < FACE.pupil + 1.4 ? 0.02 : 0.9; r = lerp(r, c, ew); g = lerp(g, c, ew); b = lerp(b, c, ew); }
       const wr = RW[k] * (rid === 'park' ? 0 : 1), gl = wr > 0 && roads.some(q => q.glass && segDist(x, z, q) < 4.6);
       if (wr > 0) {
@@ -373,7 +381,7 @@ const World3D = (() => {
         else if (id === 'park') { const dx = Math.abs(x), dz = z - 82, e = Math.hypot(x / 47.2, dz / 27), rr = Math.hypot(x, dz - 1.5), f = Math.max(smooth(4.6, 3.2, dx + (n2 - 0.5) * 2), smooth(9.6, 8.2, rr), smooth(0.7, 0.76, e) * smooth(1.04, 0.99, e), smooth(0.52, 0.62, n1) * 0.55, smooth(6.2, 4.6, Math.hypot(x + 14.5, dz + 11.5)), smooth(5.6, 4.2, Math.hypot(x - 29.5, dz - 3)), smooth(6.4, 5.2, Math.hypot(x - 15, (dz + 10) * 1.2))); w[L.paver] += q * f * 0.75; w[L.dirt] += q * f * 0.25; w[L.grass] += q * (1 - f); }
       }
       // 눈 흰자(흰 모래) · 머리카락(검은 풀)
-      const ed = eyeD(x, z), ew = smooth(1.06, 0.96, Math.hypot((Math.abs(x) - FACE.eyes[1][0]) / 20.5, (z - FACE.eyes[1][1]) / 14.5)), hk = hairAt(x, z) * (1 - rw[3] * 0.85);
+      const ed = eyeD(x, z), ew = smooth(1.06, 0.96, Math.hypot((Math.abs(x) - FACE.eyes[1][0]) / 20.5, (z - FACE.eyes[1][1]) / 14.5)), hk = Math.max(hairAt(x, z) * (1 - rw[3] * 0.85), fringeAt(x, z));
       if (ew > 0) { for (let q = 0; q < 12; q++) w[q] *= 1 - ew; if (ed < FACE.pupil + 1.4) w[L.rock] += ew; else w[L.snow] += ew; }
       if (hk > 0) { for (let q = 0; q < 12; q++) w[q] *= 1 - hk; w[L.grass] += hk; }
       // 비탈은 바위
@@ -415,7 +423,7 @@ const World3D = (() => {
       if (raw[o] || (i && raw[o - 1]) || (i < M - 1 && raw[o + 1]) || (j && raw[o - M]) || (j < M - 1 && raw[o + M])) g = 0;
       const rid = RG[nearestIdx(x, z)], id = rid ? REGIONS[rid - 1].id : 'wild';
       const long = id === 'town' ? 0.3 : id === 'forest' ? 0.75 : id === 'swamp' ? 0.95 : id === 'lab' ? 0.4 : 0.55 + 0.45 * smooth(0.45, 0.7, fbm(x * 0.03, z * 0.03, 171, 2));
-      out[o * 4] = clamp(g, 0, 1) * 255; out[o * 4 + 1] = lerp(long * smooth(2.6, 7, MAP.rd[k]), 1, hairAt(x, z)) * 255; out[o * 4 + 3] = 255;
+      out[o * 4] = clamp(g, 0, 1) * 255; out[o * 4 + 1] = lerp(long * smooth(2.6, 7, MAP.rd[k]), 1, Math.max(hairAt(x, z), fringeAt(x, z) * smooth(1.6, 4, MAP.rd[k]) * 0.8)) * 255; out[o * 4 + 3] = 255;
     }
     const t = new THREE.DataTexture(out, M, M); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; MAP.mask = t;
   }
@@ -2672,7 +2680,7 @@ const World3D = (() => {
     return _A.lerp(_Cc.set(PAL.night[k]), n);
   }
   const day = { n: 0, kd: 0, dir: new THREE.Vector3(0, 1, 0), lightI: 1, local: { fogNear: 45, fogFar: 330, tint: new THREE.Color('#ffffff'), tintK: 0 } };
-  function setDay(ph) {
+  function setDay(ph) { day.lastK = ph;
     let elev, az, moon = 0;
     if (ph >= 0.95 || ph < 0.62) {
       const u = ((ph - 0.95 + 1) % 1) / 0.67;
@@ -2766,6 +2774,26 @@ const World3D = (() => {
       g.fillStyle = type === 'snowpine' ? 'rgba(40,90,70,.6)' : type === 'palm' ? 'rgba(40,140,70,.65)' : 'rgba(20,80,30,.55)';
       for (const it of list) { g.beginPath(); g.arc(it[0] + HALF, it[2] + HALF, 1.5, 0, 7); g.fill(); }
     }
+  }
+
+  // 하늘에서 내려다본 실제 섬 (지도 밑그림). 화면에 그려서 캔버스로 옮겨 담음. 셰이더를 새로 만들지 않게 평소 그리기 경로를 그대로 씀
+  let aerialC = null;
+  function aerial(r, N) {
+    if (aerialC || !r) return aerialC;
+    const saved = [], sc = env.sun.shadow.camera, f = scene.fog, f0 = [f.near, f.far, f.color.clone()], FX = GFX.FX, F0 = Object.assign({}, FX), d0 = day.lastK, sb = [sc.left, sc.right, sc.top, sc.bottom, sc.near, sc.far], au = r.shadowMap.autoUpdate, cc = r.getClearColor(new THREE.Color()), ca = r.getClearAlpha(); let out = null;
+    try {
+      setDay(0.33); const cam = new THREE.PerspectiveCamera(2 * Math.atan(HALF / 1500) * 180 / Math.PI, 1, 1380, 1560); cam.position.set(0, 1500, 0); cam.up.set(0, 0, -1); cam.lookAt(0, 0, 0); cam.updateMatrixWorld();
+      update(0.001, 20, cam, { x: 0, z: 0 });
+      for (const o of scene.children) { saved.push([o, o.visible]); o.visible = !!o.isLight || !(o === env.sky || o === env.stars || o === env.snow || o === env.flies || o.position.y > 60 || o.userData.actor); }
+      if (typeof Park3D !== 'undefined' && Park3D.sky.g) Park3D.sky.g.visible = false;
+      f.near = 1e5; f.far = 2e5; FX.exposure = 0.6; FX.bloom = 0; FX.ray = 0; FX.flip = 0; FX.hurt = 0; FX.noAo = true;
+      env.sun.target.position.set(0, 0, 0); env.sun.position.copy(day.dir).multiplyScalar(420); env.sun.target.updateMatrixWorld(); env.sun.updateMatrixWorld(); sc.left = sc.bottom = -HALF; sc.right = sc.top = HALF; sc.near = 1; sc.far = 900; sc.updateProjectionMatrix(); r.shadowMap.autoUpdate = true; r.shadowMap.needsUpdate = true;
+      out = canvas(N, N); const g = out.getContext('2d'), cv = r.domElement, W = cv.width, H = cv.height;
+      for (let y = 0; y < N; y += H) for (let x = 0; x < N; x += W) { cam.setViewOffset(N, N, x, y, W, H); GFX.render(r, scene, cam, 20); g.drawImage(cv, x, y); r.shadowMap.autoUpdate = false; }
+    } catch (e) { console.warn('aerial', e); out = null; }
+    for (const [o, v] of saved) o.visible = v;
+    f.near = f0[0]; f.far = f0[1]; f.color.copy(f0[2]); Object.assign(FX, F0); FX.noAo = false; [sc.left, sc.right, sc.top, sc.bottom, sc.near, sc.far] = sb; sc.updateProjectionMatrix(); r.shadowMap.autoUpdate = au; r.shadowMap.needsUpdate = true; r.setClearColor(cc, ca); if (d0 != null) setDay(d0);
+    return aerialC = out;
   }
 
   // ---------- 빌드 ----------
@@ -2890,7 +2918,7 @@ const World3D = (() => {
   return {
     HALF, REGIONS, BY_ID, WILD, FACE, build, update, setDay, heightAt, groundAt, regionAt, roadAt, blocked, randomPoint, spots, tanks, addStandee, talkSpots,
     hash, rng, faceTex, textCanvas, glowTexture, crownGeo, noseGeo: (a, b, s) => noseGeo(a, b, s), B: o => B(o), get G() { return G; }, get MAT() { return MAT; }, get AMAT() { return AMAT; }, setSeeThrough,
-    get minimap() { return minimap; }, get day() { return day; }, get env() { return env; }, footprints,
+    get minimap() { return minimap; }, aerial, get aerialMap() { return aerialC; }, get day() { return day; }, get env() { return env; }, footprints,
     colDebug: { get info() { return bakeInfo; }, get solid() { return solid; }, get floor() { return floorY; }, SR, SN, set(S, F) { solid = S; floorY = F; },
       near(x, z, r) { const i = clamp(Math.floor((x + HALF) / CELL), 0, NCELL - 1), j = clamp(Math.floor((z + HALF) / CELL), 0, NCELL - 1); return cgrid[j * NCELL + i].filter(c => c.box ? x > c.x0 - r && x < c.x1 + r && z > c.z0 - r && z < c.z1 + r : Math.hypot(x - c.x, z - c.z) < (c.r || Math.max(c.hw, c.hd) * 1.5) + r); } },
   };

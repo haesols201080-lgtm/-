@@ -169,7 +169,7 @@ const GFX = (() => {
           vec3 base = mix(GC[l], tint, GP[l].w);
           if (l == 1) base = mix(base, vec3(0.13, 0.09, 0.045), 0.35);
           alb.rgb = alb.rgb / GM[l] * base * mix(1.0, mac, nat ? 1.0 : 0.45);
-          nr.xy = (nr.xy * 2.0 - 1.0) * GP[l].y; nr.z = clamp(nr.z * GP[l].z, 0.25, 1.0);
+          nr.xy = (nr.xy * 2.0 - 1.0) * GP[l].y; nr.z = clamp(1.0 - (1.0 - nr.z * GP[l].z) * (l == 6 ? 0.8 : l == 4 ? 0.5 : l < 7 ? 0.2 : 0.55), 0.25, 1.0); // 풀·흙은 번들거리지 않게
         }\n` + sh.fragmentShader
         .replace('#include <color_fragment>', `#include <color_fragment>
         {
@@ -523,7 +523,7 @@ const GFX = (() => {
     const sa = r.shadowMap.autoUpdate;
     r.setRenderTarget(P.rt); r.render(scene, cam); r.shadowMap.autoUpdate = sa;
     const ty = Math.tan(cam.fov * Math.PI / 360), uc = P.m.ao.uniforms, F = P.m.fin.uniforms;
-    const ao = level >= 2;
+    const ao = level >= 2 && !FX.noAo;
     if (ao) {
       uc.tD.value = P.rt.depthTexture; uc.uCam.value.set(cam.near, cam.far, 0, 0); uc.uPx.value.set(1 / P.ao.width, 1 / P.ao.height); uc.uTan.value.set(ty * cam.aspect, ty);
       pass(r, P.m.ao, P.ao); P.m.blur.uniforms.tA.value = P.ao.texture; P.m.blur.uniforms.uPx.value.copy(uc.uPx.value); pass(r, P.m.blur, P.ao2);
