@@ -715,15 +715,7 @@ const Decor3D = (() => {
       const hs = [[-1, -2.1], [1, -2.1], [-1, 2.1], [1, 2.1], [0, 0]].map(([a, b]) => K.heightAt(x + a, z + b));
       if (Math.max(...hs) - Math.min(...hs) > 0.12) continue;
       const ry = R() < 0.5 ? 0 : PI / 2, c = cols[n % cols.length], y = K.heightAt(x, z);
-      const m = K.mat4(x, y, z, 0, ry, 0, 1, 1, 1), add = (geo, col, mm) => b.addM(geo, col, m.clone().multiply(mm));
-      add(G.box, c, K.mat4(0, 0.6, 0, 0, 0, 0, 1.8, 0.6, 4.0));
-      add(G.box, c, K.mat4(0, 1.12, -0.2, 0, 0, 0, 1.6, 0.5, 2.1));
-      add(G.box, '#26313d', K.mat4(0, 1.12, -0.2, 0, 0, 0, 1.64, 0.36, 1.9));
-      add(G.box, '#fff3bf', K.mat4(0.6, 0.65, 2.01, 0, 0, 0, 0.35, 0.16, 0.02));
-      add(G.box, '#fff3bf', K.mat4(-0.6, 0.65, 2.01, 0, 0, 0, 0.35, 0.16, 0.02));
-      add(G.box, '#c92a2a', K.mat4(0.6, 0.68, -2.01, 0, 0, 0, 0.35, 0.12, 0.02));
-      add(G.box, '#c92a2a', K.mat4(-0.6, 0.68, -2.01, 0, 0, 0, 0.35, 0.12, 0.02));
-      for (const [wx, wz] of [[-0.85, 1.3], [0.85, 1.3], [-0.85, -1.3], [0.85, -1.3]]) add(G.cyl12, '#1d1f25', K.mat4(wx, 0.36, wz, 0, 0, PI / 2, 0.36, 0.26, 0.36));
+      City3D.car(b, K.mat4(x, y, z, 0, ry, 0, 1, 1, 1), c);
       const cx = Math.sin(ry), cz = Math.cos(ry);
       K.circle(x + cx * 1.2, z + cz * 1.2, 1.0); K.circle(x - cx * 1.2, z - cz * 1.2, 1.0); K.reserve(x, z, 2.6);
       n++;
@@ -1380,6 +1372,7 @@ const Decor3D = (() => {
     const fb = B({ ao: false });
     for (const sx of [-1.95, 1.95]) for (let k = 0; k < 5; k++) { const a = k * 1.26; fb.add(G.ico, ['#ff6b6b', '#ffd43b', '#f783ac', '#ffffff', '#ff922b'][k], sx + Math.cos(a) * 0.17, 0.66, Math.sin(a) * 0.17, 0, 0, 0, 0.08, 0.06, 0.08); }
     g.add(fb.mesh());
+    { const bk = K.zzalPlane('bankrupt', 4.2, 2.6, { glow: 0.15 }); bk.position.set(0, 3.0, -0.165); bk.rotation.y = PI; g.add(bk); }
     const W = 512, Hh = 320, tex = canvasTex(W, Hh, () => {}), c = tex.image.getContext('2d');
     const st = { vals: [], kick: 0, acc: 0, tick: 0 };
     let v = 100; for (let k = 0; k < 18; k++) { v += (Math.sin(k * 1.7) + Math.sin(k * 0.6)) * 2; st.vals.push([v, v + 2]); }

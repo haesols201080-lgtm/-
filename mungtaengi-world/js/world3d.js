@@ -376,7 +376,7 @@ const World3D = (() => {
         else if (id === 'lab') { const f = smooth(lab.r * 0.6 + 0.6, lab.r * 0.6 - 0.2, Math.hypot(x - lab.x, z - lab.z)); w[L.concrete] += q * f; w[L.dirt] += q * (1 - f) * 0.65; w[L.grass] += q * (1 - f) * 0.35; }
         else if (id === 'beach') { w[L.sand] += q; }
         else if (id === 'swamp') { const m = smooth(0.52, 0.6, fbm(x * 0.07, z * 0.07, 73, 2)); w[L.mud] += q * m; w[L.forest] += q * (1 - m) * 0.45; w[L.grass] += q * (1 - m) * 0.55; }
-        else if (id === 'city') { const g0 = ((x - cty.x) % 20 + 20) % 20, g1 = ((z - cty.z) % 20 + 20) % 20, e = Math.min(Math.abs(g0 - 3), Math.abs(g1 - 3)), f = smooth(3.45, 2.75, e); w[L.asphalt] += q * f; w[L.paver] += q * (1 - f); }
+        else if (id === 'city') { const g0 = ((x - cty.x) % 20 + 20) % 20, g1 = ((z - cty.z) % 20 + 20) % 20, e = Math.min(Math.abs(g0 - 3), Math.abs(g1 - 3)), f = smooth(3.45, 2.75, e) * smooth(14.6, 15.2, Math.hypot(x - cty.x, z - cty.z)); w[L.asphalt] += q * f; w[L.paver] += q * (1 - f); }
         else if (id === 'station') { w[L.paver] += q; }
         else if (id === 'park') { const dx = Math.abs(x), dz = z - 82, e = Math.hypot(x / 47.2, dz / 27), rr = Math.hypot(x, dz - 1.5), f = Math.max(smooth(4.6, 3.2, dx + (n2 - 0.5) * 2), smooth(9.6, 8.2, rr), smooth(0.7, 0.76, e) * smooth(1.04, 0.99, e), smooth(0.52, 0.62, n1) * 0.55, smooth(6.2, 4.6, Math.hypot(x + 14.5, dz + 11.5)), smooth(5.6, 4.2, Math.hypot(x - 29.5, dz - 3)), smooth(6.4, 5.2, Math.hypot(x - 15, (dz + 10) * 1.2))); w[L.paver] += q * f * 0.75; w[L.dirt] += q * f * 0.25; w[L.grass] += q * (1 - f); }
       }
@@ -2215,7 +2215,7 @@ const World3D = (() => {
     let sgn = 0;
     // 빌딩: 유리 상자를 안쪽에 두고, 기둥과 층 띠를 바깥에 세워 창이 실제로 들어가 보이게
     const tower = (cx, cz, w, dd, h, y0, st, tint) => {
-      const nf = Math.max(3, Math.round((h - 4) / 3.2)), gh = 3.8, fh = (h - gh) / nf, IN = 0.38, wx = Math.max(2, Math.round(w / 3.0)), wz = Math.max(2, Math.round(dd / 3.0)), yb = y0 + 1;
+      const nf = Math.max(1, Math.round((h - 3.8) / 3.1)), gh = 3.8, fh = (h - gh) / nf, IN = 0.38, wx = Math.max(2, Math.round(w / 3.0)), wz = Math.max(2, Math.round(dd / 3.0)), yb = y0 + 1;
       const geo = new THREE.BoxGeometry(w - IN * 2, h - gh, dd - IN * 2), uv = geo.attributes.uv, nr = geo.attributes.normal;
       for (let v = 0; v < uv.count; v++) { if (Math.abs(nr.getY(v)) > 0.5) uv.setXY(v, 0.01, 0.01); else uv.setXY(v, (uv.getX(v) * (Math.abs(nr.getX(v)) > 0.5 ? wz : wx) + (cx | 0)) / 4, (uv.getY(v) * nf + (cz | 0)) / 4); }
       tb.addM(geo, '#ffffff', mat4(cx, yb + gh + (h - gh) / 2, cz, 0, 0, 0, 1, 1, 1), [1, 1]);
@@ -2244,6 +2244,7 @@ const World3D = (() => {
       fr.add(new THREE.CylinderGeometry(1, 1, 1, 18), hash(cx | 0, cz | 0, 3) < 0.5 ? '#e2b93a' : '#4a86b8', cx + w * 0.25, ty + 1.3, cz - dd * 0.22, 0, 0, 0, 1.0, 1.7, 1.0).add(new THREE.CylinderGeometry(0.3, 1.02, 0.4, 18), '#d8dce0', cx + w * 0.25, ty + 2.3, cz - dd * 0.22);
       for (let k = 0; k < 3; k++) fr.add(G.box, '#d5d8da', cx - w * 0.3 + k * 1.5, ty + 0.5, cz + dd * 0.3, 0, 0, 0, 1.0, 0.85, 0.5).add(G.cyl12, '#4a4f55', cx - w * 0.3 + k * 1.5 - 0.15, ty + 0.5, cz + dd * 0.3 + 0.26, Math.PI / 2, 0, 0, 0.3, 0.05, 0.3);
       fr.add(G.cyl6, '#6f757b', cx + w * 0.05, ty + 2.4, cz - dd * 0.3, 0, 0, 0, 0.05, 4.6, 0.05); for (const q of [3.4, 4.0, 4.5]) fr.add(G.box, '#6f757b', cx + w * 0.05, ty + q, cz - dd * 0.3, 0, 0, 0, 1.3, 0.05, 0.05);
+      if (typeof City3D !== 'undefined') return; // 간판은 city3d.js 가 붙임
       // 가게 간판: 광장 쪽 면
       const fa = Math.atan2(Rg.x - cx, Rg.z - cz), sx = Math.abs(Math.sin(fa)) > 0.72 ? Math.sign(Math.sin(fa)) : 0, sz = sx ? 0 : Math.sign(Math.cos(fa)), L = sx ? dd : w, g = new THREE.Group();
       const sc = ['#1f5fa8', '#c0392b', '#1e7f4f', '#d08a1c', '#6b3fa0', '#2b2f36'];
@@ -2252,6 +2253,7 @@ const World3D = (() => {
         g.add(sb.mesh()); const tp = textPlane(signs[sgn++ % signs.length], Math.min(ww * 0.9, 3.4), { fg: '#fff', size: 64, glow: 0.45, pad: 8 }); tp.position.set(lx, 3.36, 0.47); g.add(tp); }
       g.position.set(cx + sx * w / 2, yb, cz + sz * dd / 2); g.rotation.y = Math.atan2(sx, sz); g.userData.noCol = true; scene.add(g); cull(g, 130);
     };
+    const C3 = typeof City3D !== 'undefined', lots = [];
     // 가게·광고판 자리는 빌딩이 먹지 않게 비워 둠 (x0, x1, z0, z1)
     const keepOut = [[Rg.x - 14 - 6.5, Rg.x - 14 + 6.5, Rg.z - 22 - 5, Rg.z - 22 + 5.5], [Rg.x + 22 - 5, Rg.x + 22 + 5.5, Rg.z - 13 - 6.5, Rg.z - 13 + 6.5], [Rg.x - 21 - 3.5, Rg.x - 21 + 3.5, Rg.z + 14 - 3.5, Rg.z + 14 + 3.5]];
     for (let bz = -3; bz <= 3; bz++) for (let bx = -3; bx <= 3; bx++) {
@@ -2259,8 +2261,7 @@ const World3D = (() => {
       const d = Math.hypot(cx - Rg.x, cz - Rg.z);
       if (d < 19 || d > Rg.r - 4) continue;
       if (heightAt(cx, cz) < 1) continue;
-      let w = 10 + hash(bx, bz, 3) * 3, dd = 10 + hash(bx, bz, 4) * 3;
-      const h = 12 + hash(bx, bz, 5) * 24;
+      let w = 11.8, dd = 11.8;
       // 가게 자리와 겹치면 그쪽 면을 깎아서 1.5m 띄움
       let skip = false;
       for (const [x0, x1, z0, z1] of keepOut) {
@@ -2274,13 +2275,16 @@ const World3D = (() => {
         cx = (ax0 + ax1) / 2; cz = (az0 + az1) / 2; w = ax1 - ax0; dd = az1 - az0;
       }
       if (skip) continue;
-      const y0 = Math.min(heightAt(cx - w / 2, cz - dd / 2), heightAt(cx + w / 2, cz + dd / 2)) - 1;
-      const st = Math.floor(hash(bx, bz, 21) * 3), pal = [['#b9bcbf', '#a7b0b8', '#c9c2b4', '#8f979e'], ['#a8604a', '#8f5442', '#b87a58', '#7d4a3c'], ['#e4e0d6', '#dcdfe2', '#e8ddc8', '#d2dbd6']][st];
-      tower(cx, cz, w, dd, h, y0, st, hex(pal[Math.floor(hash(bx, bz, 22) * 4)]));
-      box(cx, cz, w, dd);
-      reserve(cx, cz, Math.max(w, dd) * 0.72);
-      footprints.push({ x: cx, z: cz, w, d: dd, tower: true });
-      boards.push({ cx, cz, w, dd, h, y0, bx, bz });
+      // 한 블록에 두 채씩 나란히 (한 곳만 통째로 뭉탱이 타워)
+      const full = bx === 1 && bz === -2, parts = [], cutX = w >= dd - 0.5 ? hash(bx, bz, 8) < 0.5 || dd < 10 : false, L0 = cutX ? w : dd;
+      if (full || L0 < 10) parts.push([cx, cz, w, dd, -1]); else { const k = 0.44 + hash(bx, bz, 9) * 0.12, a = L0 * k - 0.15, c = L0 * (1 - k) - 0.15; if (cutX) parts.push([cx - w / 2 + a / 2, cz, a, dd, 2], [cx + w / 2 - c / 2, cz, c, dd, 3]); else parts.push([cx, cz - dd / 2 + a / 2, w, a, 0], [cx, cz + dd / 2 - c / 2, w, c, 1]); }
+      parts.forEach(([x, z, ww, d2, shut], k) => {
+        let y0 = 1e9; for (const p of [-1, 0, 1]) for (const q of [-1, 0, 1]) y0 = Math.min(y0, heightAt(x + p * ww / 2, z + q * d2 / 2)); y0 -= 1;
+        const s = bx * 7 + k * 3, fl = full ? 9 : 1 + Math.floor(hash(s, bz, 5) * 3.2), h = 3.8 + fl * 3.05, st = full ? 0 : Math.floor(hash(s, bz, 21) * 3), pal = [['#b9bcbf', '#a7b0b8', '#c9b9a0', '#9db0a8'], ['#a8604a', '#8f5442', '#b87a58', '#96503c'], ['#e4d9c0', '#d9c0a8', '#c5d5d8', '#e3c9b8']][st];
+        tower(x, z, ww, d2, h, y0, st, hex(full ? '#c9c2b4' : pal[Math.floor(hash(s, bz, 22) * 4)]));
+        box(x, z, ww, d2); footprints.push({ x, z, w: ww, d: d2, tower: true }); boards.push({ cx: x, cz: z, w: ww, dd: d2, h, y0, bx, bz, full }); lots.push({ cx: x, cz: z, w: ww, dd: d2, h, y0, nf: Math.max(1, Math.round((h - 3.8) / 3.1)), fh: 3.05, st, shut, full });
+        const n = Math.max(1, Math.round(Math.max(ww, d2) / Math.min(ww, d2))); for (let q = 0; q < n; q++) { const e = ((q + 0.5) / n - 0.5); reserve(x + (ww > d2 ? ww * e : 0), z + (ww > d2 ? 0 : d2 * e), Math.min(ww, d2) * 0.72 + 0.3); }
+      });
     }
     const tm = new THREE.Mesh(tb.geo(true), towerMat);
     tm.castShadow = false; tm.receiveShadow = true;
@@ -2289,12 +2293,12 @@ const World3D = (() => {
     // 옥상 전광판 (짤)
     const pools = [1, 7, 15, 17, 18, 19, 20, 21, 23, 31, 32, 33, 35, 36];
     boards.forEach((b, k) => {
-      if (k % 2) return;
-      const key = poolKey(pools[(k / 2) % pools.length]);
+      if (k % 3 || b.full) return;
+      const key = poolKey(pools[(k / 3) % pools.length]);
       const facing = Math.atan2(Rg.x - b.cx, Rg.z - b.cz);
       const sx = Math.round(Math.sin(facing)), sz = Math.round(Math.cos(facing));
       const g = new THREE.Group();
-      const bw = 6.5, bh = 4.4;
+      const bw = Math.min(b.w, b.dd, 5.6), bh = bw * 0.68;
       g.add(B().add(G.box, '#23262d', 0, 0, -0.15, 0, 0, 0, bw + 0.5, bh + 0.5, 0.25).add(G.box, '#3b404a', -bw / 3, -bh / 2 - 1, -0.3, 0, 0, 0, 0.25, 2, 0.25)
         .add(G.box, '#3b404a', bw / 3, -bh / 2 - 1, -0.3, 0, 0, 0, 0.25, 2, 0.25).mesh());
       const zp = zzalPlane(key, bw, bh, { glow: 0.55 }); g.add(zp);
@@ -2304,7 +2308,7 @@ const World3D = (() => {
       scene.add(g);
     });
     // 큰 가게들
-    const shop = (x, z, ry, key, text, color, w = 11, h = 6) => {
+    const shop = (x, z, ry, key, text, color, w = 11, h = 6, mural = 'smile') => {
       const g = new THREE.Group();
       const c0 = hex(color), sb = B();
       sb.mat('concrete').add(G.box, '#8d8f92', 0, 0.1, 0, 0, 0, 0, w + 0.3, 0.6, 8.3).mat('brick').add(G.box, c0.clone().lerp(hex('#a8604a'), 0.55), 0, h / 2, -0.35, 0, 0, 0, w, h, 7.3);
@@ -2314,7 +2318,12 @@ const World3D = (() => {
       sb.mat('fabric'); for (let k = 0; k < 12; k++) sb.add(G.box, k % 2 ? '#f3eee2' : c0.clone().multiplyScalar(0.62), -w / 2 + 0.3 + (k + 0.5) * (w - 0.6) / 12, 2.86, 4.25, 0.34, 0, 0, (w - 0.6) / 12, 0.05, 1.5);
       g.add(sb.mesh());
       const gb = B({ ao: false, mat: 'none' }); for (const q of [-1, 1]) gb.add(G.box, '#fff', q * (w / 4), 1.65, 3.34, 0, 0, 0, w / 2 - 0.7, 2.4, 0.06); for (const q of [-1, 1]) gb.add(G.box, '#fff', q * w * 0.26, h * 0.78, 3.31, 0, 0, 0, w * 0.3, 1.1, 0.06); g.add(new THREE.Mesh(gb.geo(), winMat));
-      const zp = zzalPlane(key, w * 0.62, 3.2, { glow: 0.6 }); zp.position.set(0, h + 2.3, 0.3); g.add(zp);
+      const zp = zzalPlane(key, w * 0.62, 3.2, { glow: 0.6 }); zp.position.set(0, h + 2.3, 0.3); g.add(zp); { const q = new THREE.Mesh(zp.geometry, zp.material); q.position.set(0, h + 2.3, 0.0); q.rotation.y = Math.PI; g.add(q); }
+      { // 뒷벽 · 옆벽: 짤 벽화 · 뒷문 · 환풍기 · 실외기
+        const wb = B(), mu = zzalPlane(mural, 5.2, 3.6, { glow: 0.06 }); mu.position.set(-w * 0.16, 2.7, -4.02); mu.rotation.y = Math.PI; g.add(mu); wb.mat('wood').add(G.box, '#6d4a2a', -w * 0.16, 2.7, -4.0, 0, 0, 0, 5.5, 3.9, 0.06).mat('metal').add(G.box, '#5d6a72', w * 0.34, 1.35, -4.02, 0, 0, 0, 1.15, 2.3, 0.1).add(G.box, '#c3c8cc', w * 0.34 - 0.4, 1.3, -4.1, 0, 0, 0, 0.06, 0.3, 0.06).add(G.box, '#8d949b', w * 0.34, 2.8, -4.3, 0.3, 0, 0, 1.6, 0.06, 0.8);
+        for (const q of [-1, 1]) { const sd = zzalPlane(q < 0 ? 'title' : key, 3.6, 2.6, { glow: 0.06 }); sd.position.set(q * (w / 2 + 0.05), 2.9, -1.6); sd.rotation.y = q * Math.PI / 2; g.add(sd); wb.mat('wood').add(G.box, '#6d4a2a', q * (w / 2 + 0.01), 2.9, -1.6, 0, 0, 0, 0.06, 2.8, 3.8).mat('metal').add(G.box, '#d9dcde', q * (w / 2 + 0.24), 4.9, 1.6, 0, 0, 0, 0.4, 0.7, 1.0).add(G.cyl12, '#565c63', q * (w / 2 + 0.45), 4.9, 1.5, 0, 0, Math.PI / 2, 0.27, 0.03, 0.27).add(G.cyl8, '#8a9197', q * (w / 2 + 0.08), h / 2, 3.0, 0, 0, 0, 0.06, h, 0.06); }
+        for (let k = 0; k < 3; k++) wb.mat('metal').add(G.cyl12, '#b9bfc5', -w / 3 + k * w / 3, h + 0.75, -2.6, 0, 0, 0, 0.28, 0.8, 0.28).add(G.sph, '#c9ced2', -w / 3 + k * w / 3, h + 1.2, -2.6, 0, 0, 0, 0.42, 0.24, 0.42); g.add(wb.mesh());
+      }
       g.add(B().add(G.box, '#23262d', 0, h + 2.3, 0.15, 0, 0, 0, w * 0.62 + 0.4, 3.6, 0.2).mesh());
       const tp = textPlane(text, Math.min(w * 0.9, 1.5 + text.length * 0.75), { bg: 'rgba(15,15,20,.92)', fg: '#ffe066', size: 72, glow: 0.8, border: '#ff6b6b' });
       tp.position.set(0, 3.85, 4.12); g.add(tp);
@@ -2325,13 +2334,14 @@ const World3D = (() => {
       box(x, z, rot ? 8 : w, rot ? w : 8); reserve(x, z, w * 0.7);
     };
     shop(Rg.x - 14, Rg.z - 22, 0, 'pool:chicken', '코코닭 치킨 은평구점', '#ffcf8a');
-    shop(Rg.x + 22, Rg.z - 13, -Math.PI / 2, 'pool:arcade', '은평 오락실', '#8f7be0');
+    shop(Rg.x + 22, Rg.z - 13, -Math.PI / 2, 'pool:arcade', '은평 오락실', '#8f7be0', 11, 6, 'answer');
     billboard('pool:rvelo', Rg.x - 21, Rg.z + 14, Math.PI / 2 + 0.3, 6, 4.4, { text: 'RVELO', legH: 3 });
     for (let k = 0; k < 12; k++) {
       const a = k / 12 * Math.PI * 2, x = Rg.x + Math.cos(a) * 17, z = Rg.z + Math.sin(a) * 17;
       if (!nearRes(x, z, 0.5) && heightAt(x, z) > 1) lamp(x, z, 4.4);
     }
     spots.bankrupt = [Rg.x - 3, Rg.z - 16.5];
+    if (C3) { try { City3D.build(kit(), lots); } catch (e) { console.error('city', e); } }
   }
 
   // ---------- 동인천역 ----------
@@ -2831,6 +2841,7 @@ const World3D = (() => {
     if (typeof Decor3D !== 'undefined') { try { Decor3D.build(kit()); } catch (e) { console.error('decor', e); } }
     if (typeof Park3D !== 'undefined') { try { Park3D.build(kit(), Decor3D.findSpot); } catch (e) { console.error('park', e); } }
     if (typeof Village3D !== 'undefined') { try { Village3D.dress(Decor3D.findSpot); } catch (e) { console.error('village', e); } }
+    if (typeof City3D !== 'undefined' && City3D.ready) { try { City3D.late(kit(), Decor3D.findSpot); } catch (e) { console.error('city', e); } }
     if (typeof Climb3D !== 'undefined') { try { Climb3D.build(kit(), Decor3D.findSpot); } catch (e) { console.error('climb', e); } }
     if (typeof Wild3D !== 'undefined') { try { Wild3D.build(kit(), Decor3D.findSpot); } catch (e) { console.error('wild', e); } }
     tag('green', buildTownGreen);

@@ -2493,6 +2493,25 @@
     if (p.charge > 0) { const q = proj(p.x, headOf(p) + 0.45, p.z); if (!q) return; const k = Math.min(1, p.charge), w = 92, x = q[0] - w / 2, y = q[1] - 10; og.globalAlpha = 1; og.fillStyle = 'rgba(16,14,20,.78)'; og.beginPath(); og.roundRect ? og.roundRect(x - 3, y - 3, w + 6, 16, 8) : og.rect(x - 3, y - 3, w + 6, 16); og.fill(); og.fillStyle = k >= 1 ? '#ff6b6b' : k > 0.6 ? '#ffd43b' : '#8ce99a'; og.beginPath(); og.roundRect ? og.roundRect(x, y, Math.max(8, w * k), 10, 5) : og.rect(x, y, w * k, 10); og.fill(); }
   }
   const PARK_TALK = {
+    c44: async () => { await UI.dialog([{ key: 'mungtaengi', name: '44번 기다리는 뭉탱이들', text: '줄은 안 선다. 다들 한 뭉탱이로 있다가 44번이 오면 눈치껏 탄다.' }, { key: 'smile', name: '맨 앞 뭉탱이', text: S.won ? '버스 왔는데 아무도 안 내린대. 여기가 더 좋대.' : '얘! 44번은 하늘로 다녀. 위를 보고 기다려야 돼.' }]); UI.burst(['44번 ㅋㅋ', '뭉탱이로 타네', '줄 좀 서라'], 3); },
+    ctteok: async () => {
+      const c = await UI.dialog([{ name: '떡볶이 포장마차', text: '라디오에서 "떡볶이 내놔"가 무한 반복으로 흘러나온다. 떡이 한 뭉탱이로 붙어 있다.', choices: ['떡볶이 내놔 (3,000원)', '어묵 국물만 홀짝', '그냥 간다'] }]);
+      if (c === 1) { p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.1); pf('국물 (공짜)', '#ffd8a8', 14); UI.burst(['국물도둑 ㅋㅋ', '떡볶이 내놔', '공짜 좋아하네'], 3); return; }
+      if (c !== 0 || !pay(3000, '떡볶이')) return; UI.sfx('coin'); p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.55); pf('떡볶이 받았다! HP 회복', '#ff8787', 16); UI.burst(['떡볶이 내놔', '떡볶이 내놔!', '내놔 내놔', '맵찔이 ㅋㅋ'], 5);
+    },
+    cpyeong: async () => {
+      const c = await UI.dialog([{ key: 'oldkane', name: '할아방탱이', text: '노인전 한 판 할래? 지면 천 원이야. 3판 2선... 아니, 내가 이길 때까지.', choices: ['한판마안~ (1,000원)', '훈수만 둔다', '도망간다'] }]);
+      if (c === 1) { UI.burst(['훈수충 ㅋㅋ', '거기 아니야!', '차 뜬다', '훈수 금지'], 4); await UI.dialog([say('oldkane', '훈수 두지 마! 나 지금 다 보고 있었어!', '할아방탱이')]); return; }
+      if (c !== 0 || !pay(1000, '노인전')) return; let w = 0; const lines = []; for (let k = 0; k < 3; k++) { const win = rnd() < 0.55; if (win) w++; lines.push({ key: win ? 'cry' : 'oldkane', name: '노인전 ' + (k + 1) + '판', text: win ? pick(['장군! ...할아방탱이가 말없이 판을 노려본다.', '상대 왕이 도망갈 데가 없다. 이겼다.', '할아방탱이: "아니 이건 내가 봐준 거지."']) : pick(['형편없이 졌어요.', '또 졌어...', '차도 포도 다 떼였다. 졌다.']) }); }
+      await UI.dialog(lines);
+      if (w >= 2) { await UI.dialog([{ key: 'oldkane', name: '할아방탱이', text: '이건 연습이고! 엑스트라 판 하자, 엑스트라 판! 이게 진짜야!' }, { key: 'smile', name: '엑스트라 판', text: '할아방탱이가 이겼다. "봐! 마지막에 이기면 이긴 거야!" 기분이 좋아져서 용돈을 준다.' }]); addGold(4000, '할아방탱이 용돈'); UI.burst(['정신승리 ㅋㅋㅋ', '엑스트라 판 ㅋㅋ', '3:1인데요', '근본 할아방탱이'], 5); }
+      else { UI.sfx('hit'); UI.burst(['형편없이 졌어요', '또 졌어 ㅋㅋ', '할아방탱이 근황'], 4); }
+    },
+    cmungu: async () => {
+      const c = await UI.dialog([{ key: 'smile', name: '케초딩', text: '(오락기 앞에 쪼그려 앉아 남이 하는 걸 뒤에서 구경하고 있다) 형 그거 말고! 아 그거 말고!', choices: ['한 판 한다 (1,000원)', '뒤에 서서 같이 구경', '간다'] }]);
+      if (c === 1) { p.mp = Math.min(p.maxMp || 60, p.mp + 20); UI.burst(['케초딩 ㅋㅋㅋ', '문방구 앞 초딩', '저 자세 뭔데'], 4); pf('구경만 해도 배부름 (MP +20)', '#74c0fc', 14); return; }
+      if (c !== 0 || !pay(1000, '오락기')) return; const win = rnd() < 0.45; await UI.dialog([{ name: '꼬마 오락기', text: win ? '나는! 나는! 장풍을 했다! ...이겼다! 상품으로 동전이 쏟아진다.' : '장풍이 안 나간다. 형편없이 졌어요.' }]); if (win) { addGold(3500, '오락기'); UI.burst(['장풍을 했다!', 'ㄷㄷㄷ', '케초딩 환호'], 4); } else UI.burst(['또 졌어', '형편없이 졌어요', '케초딩: 아 그거 말고!'], 4);
+    },
     jking: async () => { const b = (S.jk && S.jk.best) || 0, N = CL.plats.length; await UI.dialog([{ name: '점프킹 탑', text: '2021년 추석, 누가 이 탑을 오르다가 변화구를 열한 번 맞고 뭉탱이월드로 떨어졌다고 한다.' }, say('player', '...그거 나잖아.', '케저씨'), { name: '점프킹 탑', text: `${isTouch() ? '점프 버튼' : '스페이스'}을 꾹 눌렀다 떼면 높이 뛴다. 누르는 동안 방향을 잡을 것. 도네 조심.${b ? ` 최고 기록 ${b}/${N}.` : ''}` }]); if (!S.jk) S.jk = {}; },
     pwheel: () => parkRide('wheel', '뭉탱이 물레방아', '두레박마다 뭉탱이가 하나씩 달려 있다. 꼭대기에 올라가면 섬 모양이 보인다고 한다.'),
     pdrop: () => parkRide('drop', '나락의 탑', '"올라가면 떨어집니다"라고 써 있다. 꼭대기에서 누가 비명을 지르고 있다.'),
