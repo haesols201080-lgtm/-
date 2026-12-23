@@ -2148,8 +2148,10 @@ const World3D = (() => {
     for (const px of [-9.5, 9.5]) b.add(G.cyl12, '#9aa6b1', px, 3.0, 5.9, 0, 0, 0, 0.18, 5.6, 0.18).add(G.cyl12, '#7f8b96', px, 0.4, 5.9, 0, 0, 0, 0.26, 0.3, 0.26);
     for (const px of [-8.4, -4.8, 4.6, 8.2]) b.add(G.cyl12, '#7f8b96', px, 5.75, 5.9, 0, 0, PI2 / 4, 0.24, 0.3, 0.24);
     for (const [vx, vz] of [[-4, -3], [-1.5, -3.5], [7.5, 3]]) b.add(G.box, '#8a959f', vx, 7.6, vz, 0, 0, 0, 1.2, 0.7, 1.2).add(G.cyl12, '#5c6670', vx, 8.05, vz, 0, 0, 0, 0.45, 0.2, 0.45);
-    b.add(G.cyl6, '#7f8b96', -7, 10.2, 2.8, 0, 0, 0, 0.1, 1.2, 0.1).addM(new THREE.SphereGeometry(1, 14, 6, 0, PI2, 0, 0.9), '#e9ecef', mat4(-7, 10.9, 3.2, -1.0, 0.4, 0, 1.0, 0.45, 1.0))
-      .add(G.cyl6, '#7f8b96', -7, 11.0, 3.8, -1.0, 0.4, 0, 0.03, 0.9, 0.03);
+    { // 옥상 접시 안테나: 받침 · 기둥 · 두께 있는 접시 · 수신기 다리
+      const px = -6.6, pz = 2.4, py = 7.2, M = mat4(px, py + 2.1, pz, 0.75, 0.5, 0, 1, 1, 1), ds = new THREE.LatheGeometry([[0.02, 0], [0.6, 0.07], [1.1, 0.24], [1.5, 0.5], [1.56, 0.5], [1.14, 0.17], [0.6, 0], [0.02, -0.07]].map(q => new THREE.Vector2(q[0], q[1])), 32);
+      b.mat('metal').add(G.box, '#5c6670', px, py + 0.15, pz, 0, 0, 0, 1.3, 0.3, 1.3).add(G.cyl12, '#7f8b96', px, py + 1.05, pz, 0, 0, 0, 0.13, 1.9, 0.13).add(G.sph, '#5c6670', px, py + 2.0, pz, 0, 0, 0, 0.24, 0.24, 0.24).mat('none').addM(ds, '#e4e8ea', M).mat('metal'); for (let k = 0; k < 3; k++) { const t = k * PI2 / 3, u = new THREE.Vector3(Math.cos(t) * 1.3, 0.38, Math.sin(t) * 1.3).applyMatrix4(M), v = new THREE.Vector3(0, 1.5, 0).applyMatrix4(M); beam(b, '#8a949c', u.x, u.y, u.z, v.x, v.y, v.z, 0.045, 0.045); } b.addM(G.cyl12, '#c0392b', M.clone().multiply(mat4(0, 1.45, 0, 0, 0, 0, 0.13, 0.3, 0.13)));
+    }
     g.add(b.mesh());
     const doorLight = new THREE.Mesh(G.box, new THREE.MeshBasicMaterial({ color: '#40c057', ...DECAL })); doorLight.scale.set(1.2, 0.12, 0.1); doorLight.position.set(0, 3.42, 5.78); g.add(doorLight);
     anims.push((dt, tm) => { doorLight.material.color.setHSL(0.36, 0.8, 0.35 + 0.25 * (Math.sin(tm * 3) > 0 ? 1 : 0), THREE.SRGBColorSpace); });
