@@ -112,7 +112,7 @@ const Park3D = (() => {
     });
     put(g, 0, 19, 0, 0.1, 420);
     for (const [x, z, r] of T.slice(0, 4)) K.circle(CX + x, CZ + 19 + z, r + 0.1);
-    for (const q of [-1, 1]) K.box(CX + q * 7 - 4.1, CZ + 16.3, CX + q * 7 + 4.1, CZ + 21.7);
+    for (const q of [-1, 1]) K.box(CX + q * 7, CZ + 19, 8.2, 5.4);
     for (const q of [-1, 1]) K.reserve(CX + q * 8, CZ + 19, 6);
     talk('pcastle', '뭉탱이 캐슬', 0, 14.2, 0.9, 3.0);
   }
@@ -304,7 +304,7 @@ const Park3D = (() => {
     K.anims.push(dt => {
       if (r.wait > 0) { r.wait -= dt; r.v = 0; } else {
         const y = frame(r.s).P.y, climb = frame(r.s + 0.02).P.y - y, d = ((sbU - r.s) % 1 + 1) % 1, want = Math.max(climb > 0.25 ? 6.5 : 7, Math.sqrt(2 * 9.8 * (yMax - y) + 40) * 0.95);
-        r.v = lerp(r.v, d < 0.05 ? Math.max(2.4, want * d / 0.05) : want, Math.min(1, dt * 2.2)); const ds = r.v * dt / LEN; r.gone += ds; if (d < ds + 0.0005) { r.s = sbU; if (r.ride && r.gone > 0.5) r.end = true; r.gone = 0; r.wait = r.ride ? 3 : 7; r.v = 0; } else r.s = (r.s + ds) % 1;
+        r.v = lerp(r.v, d < 0.05 && r.gone > 0.5 ? Math.max(2.4, want * d / 0.05) : want, Math.min(1, dt * 2.2)); const ds = r.v * dt / LEN; r.gone += ds; if (r.gone > 0.5 && (d < ds + 0.0005 || r.gone >= 1)) { r.s = sbU; if (r.ride) r.end = true; r.gone = 0; r.wait = r.ride ? 3 : 7; r.v = 0; } else r.s = (r.s + ds) % 1;
       }
       if (g.visible) place();
     });

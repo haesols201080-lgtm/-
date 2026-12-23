@@ -2354,11 +2354,17 @@
     if (ph === 'fall') { UI.sub(null); UI.sfx('puung'); UI.sfx('fall'); ride.wasFall = true; UI.burst(['나락 ㅋㅋㅋㅋ', '뿌웅~', 'ㅋㅋㅋㅋㅋ', '나락 갔다'], 6, 1300); }
     if (ph === 'bounce') { UI.sfx('boom'); S.shake = 22; UI.cutin('halla', '나락', '떨어졌습니다', '#ff4d5e', 1500); }
   }
+  // 막힌 자리면 가장 가까운 빈자리로
+  function freeSpot(x, z, r = 0.42, far = 7) {
+    if (!World3D.blocked(x, z, r)) return [x, z];
+    for (let d = 0.5; d <= far; d += 0.5) for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, X = x + Math.sin(a) * d, Z = z + Math.cos(a) * d; if (!World3D.blocked(X, Z, r) && hAt(X, Z) > 0.2) return [X, Z]; }
+    return null;
+  }
   function endRide(early) {
     const q = ride; if (!q || q.ending) return; q.ending = true; $('#fade').classList.add('on');
     setTimeout(() => {
       if (ride !== q) { $('#fade').classList.remove('on'); return; } ride = null; q.r.stop(); if (q.r.hideCar) q.r.hideCar(false); S.pose = null; pa.root.rotation.x = 0; rideBar(false); UI.sub(null);
-      const [x, z] = q.r.exit; p.x = x; p.z = z; p.y = gAt(x, z); p.vy = 0; p.grounded = true; CAM.init = false; CAM.yaw = Math.PI; p.dir = { x: 0, z: -1 }; $('#fade').classList.remove('on');
+      const [x, z] = freeSpot(...q.r.exit) || q.r.exit; p.x = x; p.z = z; p.y = gAt(x, z); p.vy = 0; p.grounded = true; CAM.init = false; CAM.yaw = Math.PI; p.dir = { x: 0, z: -1 }; $('#fade').classList.remove('on');
       if (!early || q.t > 7) { stamp(q.id); UI.kane({ wheel: '오~ 근본 물레방아네', drop: '봤냐맨이야! 안 무서웠다고!', carousel: '한 번만 더 탈까?', coaster: '마하 9 별거 아니네~' }[q.id], 500); }
     }, 320);
   }
@@ -2461,8 +2467,9 @@
   }
   // ---------- 뭉탱이월드로 뒤집힘: 하늘이 바뀌고 뭉탱이가 우글우글 ----------
   const flip = { k: 0, n: 0, calm: !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) };
+  const flipHead = new Image(); flipHead.src = 'tex/mt_head.webp';
   function flipWorld(T) {
-    if (!S || S.boss) return; const on = S.flipT > 0; S.flipT = Math.max(S.flipT || 0, T); if (on) return; flip.n = 0; const el = $('#flipw'), c = el.firstElementChild, g = c.getContext('2d'); g.clearRect(0, 0, 640, 640); ZZAL.drawHead(g, 'mungtaengi', 320, 320, 250); el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); setTimeout(() => el.classList.remove('on'), 1950);
+    if (!S || S.boss) return; const on = S.flipT > 0; S.flipT = Math.max(S.flipT || 0, T); if (on) return; flip.n = 0; const el = $('#flipw'), c = el.firstElementChild, g = c.getContext('2d'); g.clearRect(0, 0, 640, 640); if (flipHead.complete && flipHead.naturalWidth) g.drawImage(flipHead, 20, 20, 600, 600); else ZZAL.drawHead(g, 'mungtaengi', 320, 320, 250); el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); setTimeout(() => el.classList.remove('on'), 1950);
     UI.burst(['뭉탱이가 우글우글!', '하늘 색 뭐야 ㄷㄷ', '웰컴 투 더 뭉탱이월드', '뭉탱이 줍자 ㅋㅋㅋ', '여기는 뭉탱이월드'], 6, 2200);
   }
   function flipTick(dt) {
@@ -3633,7 +3640,7 @@
     if (sv) {
       const sp = sv.p || {};
       ['hp', 'maxHp', 'mp', 'maxMp', 'lv', 'exp', 'gold', 'atk'].forEach(k => { if (Number.isFinite(sp[k])) p[k] = sp[k]; });
-      if (sv.v === 3 && Number.isFinite(sp.x) && Number.isFinite(sp.z) && !World3D.blocked(sp.x, sp.z, 0.5)) { p.x = sp.x; p.z = sp.z; p.y = gAt(p.x, p.z); }
+      if (sv.v === 3 && Number.isFinite(sp.x) && Number.isFinite(sp.z)) { const f = freeSpot(sp.x, sp.z, 0.5, 14); if (f) { [p.x, p.z] = f; p.y = gAt(p.x, p.z); } }
       S.pieces = sv.pieces || 0; S.bossesDown = sv.bossesDown || {}; S.pieces = Math.max(S.pieces, DATA.pieceBosses.filter(b => S.bossesDown[b]).length); /* 조각을 못 줍고 꺼도 잃지 않게 */ S.items = Object.assign(S.items, sv.items || {});
       S.hasPet = !!sv.hasPet; S.skills = Object.assign(S.skills, sv.skills || {}); S.seen = sv.seen || {};
       S.clock = sv.clock || S.clock; S.stats = Object.assign(S.stats, sv.stats || {}); S.won = !!sv.won; S.soulDay = sv.soulDay != null ? sv.soulDay : -1;
@@ -3723,7 +3730,7 @@
     window.__MTW = { LOOKS: { NPCS, MON_LOOK, BOSS_LOOK, WILD_LOOKS },
       get S() { return S; }, get p() { return p; }, get CAM() { return CAM; }, get camera() { return camera; }, get renderer() { return renderer; }, get scene() { return scene; },
       get pr() { return pr; }, startGame, spawnBoss, makeDonation, openGallery, openShop, openQuiz, openGacha, openMap, World3D, Actors, skill, attack, jump, dash, interact, moveEnt, save,
-      kill: m => kill(m), meetBoss, busArrives, rideHome, prologue, get bus() { return bus; }, get cine() { return cine; }, quest, getPiece, startRide, launch, danceGame, danceEvent, throwCurve, padOf, get ride() { return ride; }, get fly() { return fly; }, get dance() { return dance; }, tp: (x, z) => { p.x = x; p.z = z; p.y = gAt(x, z); p.vy = 0; p.grounded = true; CAM.init = false; },
+      kill: m => kill(m), meetBoss, busArrives, rideHome, prologue, get bus() { return bus; }, get cine() { return cine; }, quest, getPiece, startRide, launch, nearest: () => nearestNPC(), danceGame, danceEvent, throwCurve, padOf, get ride() { return ride; }, get fly() { return fly; }, get dance() { return dance; }, tp: (x, z) => { p.x = x; p.z = z; p.y = gAt(x, z); p.vy = 0; p.grounded = true; CAM.init = false; },
       tick: (dt, n = 1) => { for (let i = 0; i < n; i++) { RT += dt; update(dt); tickCine(dt); syncActors(dt); updateCamera(dt); focus.x = p.x; focus.z = p.z; World3D.update(dt, RT, camera, focus); Actors.update(dt); } }, draw: () => { GFX.render(renderer, scene, camera, RT); drawOverlay(); hud(); }, climbH: () => climbH(),
       setClock: ph => { S.clock = Math.floor(S.clock / DAY) * DAY + ph * DAY; },
     };

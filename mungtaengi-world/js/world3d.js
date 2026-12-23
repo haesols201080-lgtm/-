@@ -2226,14 +2226,14 @@ const World3D = (() => {
       const side = (n, len, dep, f) => { // f(로컬 가로, y, 앞으로 나온 정도, 폭, 높이, 두께, 색)
         const p = len / n; fr.mat(wall);
         for (let k = 0; k <= n; k++) { const e = k === 0 || k === n, ww = e ? pw / 2 + IN : pw; f(-len / 2 + k * p + (k === 0 ? ww / 2 : k === n ? -ww / 2 : 0), gh + (h - gh) / 2, -0.2, ww, h - gh, 0.4, tint); f(-len / 2 + k * p + (k === 0 ? 0.3 : k === n ? -0.3 : 0), gh / 2, -0.24, 0.6, gh, 0.48, dark); }
-        for (let j = 0; j <= nf; j++) f(0, gh + j * fh + (j === nf ? -sh / 4 : j ? 0 : sh / 4), -0.22 + (st === 0 ? 0.06 : 0), len, j === 0 || j === nf ? sh / 2 : sh, 0.38, st === 1 ? tint : tint.clone().multiplyScalar(0.94));
+        for (let j = 0; j <= nf; j++) f(0, gh + j * fh + (j === nf ? -sh / 4 : j ? 0 : sh / 4), -0.22 + (st === 0 ? 0.06 : 0), len - 0.05, j === 0 || j === nf ? sh / 2 : sh, 0.38, st === 1 ? tint : tint.clone().multiplyScalar(0.94));
         if (st === 1) { fr.mat('concrete'); for (let j = 0; j < nf; j++) for (let k = 0; k < n; k++) f(-len / 2 + (k + 0.5) * p, gh + j * fh + sh / 2 + 0.03, 0.04, p - pw + 0.2, 0.12, 0.3, '#c9c3b8'); }
         // 1층 가게: 진열창 창살 · 간판 띠 · 차양
         fr.mat('metal'); f(0, 0.25, -0.35, len, 0.5, 0.3, '#5d6166'); for (let k = 0; k < n; k++) { f(-len / 2 + (k + 0.5) * p, gh / 2, -0.4, 0.07, gh, 0.1, '#8d9298'); }
       };
       for (const q of [-1, 1]) {
-        side(wx, w, dd, (lx, y, o, sx, sy, sz, c) => fr.add(G.box, c, cx + lx, yb + y, cz + q * (dd / 2 + o), 0, 0, 0, sx, sy, sz));
-        side(wz, dd, w, (lx, y, o, sx, sy, sz, c) => fr.add(G.box, c, cx + q * (w / 2 + o), yb + y, cz + lx, 0, 0, 0, sz, sy, sx));
+        side(wx, w - 0.12, dd, (lx, y, o, sx, sy, sz, c) => fr.add(G.box, c, cx + lx, yb + y, cz + q * (dd / 2 + o), 0, 0, 0, sx, sy, sz));
+        side(wz, dd - 0.12, w, (lx, y, o, sx, sy, sz, c) => fr.add(G.box, c, cx + q * (w / 2 + o), yb + y, cz + lx, 0, 0, 0, sz, sy, sx));
         if (st === 2) for (let j = 1; j < nf; j++) { // 아파트 베란다
           fr.mat('concrete').add(G.box, '#d5d3cd', cx, yb + gh + j * fh - 0.06, cz + q * (dd / 2 + 0.4), 0, 0, 0, w - 1.4, 0.16, 0.95); fr.mat('metal').add(G.box, '#6e7a86', cx, yb + gh + j * fh + 0.98, cz + q * (dd / 2 + 0.84), 0, 0, 0, w - 1.4, 0.06, 0.06);
           for (let k = 0; k <= wx * 3; k++) fr.add(G.box, '#6e7a86', cx - (w - 1.4) / 2 + (w - 1.4) * k / (wx * 3), yb + gh + j * fh + 0.5, cz + q * (dd / 2 + 0.84), 0, 0, 0, 0.04, 0.96, 0.04);
@@ -2468,24 +2468,7 @@ const World3D = (() => {
     ball.scale.setScalar(0.35); place(ball, Bc.x + 4, Bc.z + 18, 0, heightAt(Bc.x + 4, Bc.z + 18) + 0.35);
   }
   function buildSwamp() {
-    const W = BY_ID.swamp;
-    const x = W.x + 20, z = W.z - 17;
-    const g = new THREE.Group();
-    g.add(B().add(G.box, '#7d7466', 0, -0.4, 0, 0, 0, 0, 8, 1.2, 11).add(G.box, '#d8d2c4', 0, 2.5, 0, 0, 0, 0, 7, 5, 10)
-      .addM(prism(7.6, 10.6, 3.2), '#5d4a3a', mat4(0, 5, 0, 0, Math.PI / 2, 0, 1, 1, 1)).add(G.box, '#d8d2c4', 0, 6.5, 4.2, 0, 0, 0, 2.2, 3.5, 2.2)
-      .add(G.cone4, '#5d4a3a', 0, 9.3, 4.2, 0, Math.PI / 4, 0, 1.8, 2.2, 1.8).add(G.box, '#f1f3f5', 0, 11.3, 4.2, 0, 0, 0, 0.18, 1.6, 0.18)
-      .add(G.box, '#f1f3f5', 0, 11.6, 4.2, 0, 0, 0, 0.9, 0.18, 0.18).add(G.box, '#4a3523', 0, 1.3, 5.03, 0, 0, 0, 1.6, 2.6, 0.1)
-      .add(G.cyl12, '#c9a64a', 0, 7.4, 4.2, 0, 0, 0, 0.45, 0.6, 0.45).add(G.cone12, '#c9a64a', 0, 7.85, 4.2, 0, 0, 0, 0.35, 0.3, 0.35)
-      .add(G.box, '#7d7466', 0, 0.2, 5.6, 0, 0, 0, 2.4, 0.3, 1.0).mesh());
-    const swb = B({ ao: false, jitter: false });
-    for (const sxw of [-3.52, 3.52]) for (const wz of [-3, 0, 3]) swb.add(G.box, '#fff', sxw, 2.8, wz, 0, 0, 0, 0.08, 1.8, 0.9);
-    g.add(new THREE.Mesh(swb.geo(), winMat));
-    const cs = zzalPlane('pool:cross', 2.0, 2.4, { glow: 0.35 }); cs.position.set(0, 6.6, 5.32); g.add(cs);
-    const tp = textPlane('장염 퇴치 기도원', 4.4, { bg: 'rgba(40,52,20,.92)', fg: '#d8f5a2', size: 64, glow: 0.4 }); tp.position.set(0, 4.4, 5.1); g.add(tp);
-    const wry = Math.atan2(W.x - x, W.z - z), wy = Math.max(0.6, heightAt(x, z));
-    pad(x, z, 4.6, 6.6, wry, wy, 4);
-    place(g, x, z, wry, wy);
-    obox(x, z, 7.3, 10.3, wry); reserve(x, z, 8);
+    const W = BY_ID.swamp; // 기도원 건물은 village3d.js outskirts()
     // 독 거품
     const N = 40, bp = new Float32Array(N * 3), bs = [];
     const R = rng(66);
@@ -2501,24 +2484,6 @@ const World3D = (() => {
       for (let k = 0; k < N; k++) { const [px, pz, ph] = bs[k]; const u = (t * 0.5 + ph) % 1; bp[k * 3] = px + Math.sin(t + k) * 0.2; bp[k * 3 + 1] = u * 0.9; bp[k * 3 + 2] = pz; }
       bgeo.attributes.position.needsUpdate = true;
     });
-  }
-  function buildSnow() {
-    const Sn = BY_ID.snow;
-    const x = Sn.x + 16, z = Sn.z + 12;
-    const g = new THREE.Group();
-    g.add(B().add(G.hemi, '#f5f9ff', 0, 0, 0, 0, 0, 0, 3.6, 3.0, 3.6).add(G.cyl12, '#f5f9ff', 0, 0.9, 3.2, Math.PI / 2, 0, 0, 1.1, 1.8, 1.1)
-      .add(G.cyl12, '#2b2f38', 0, 0.85, 4.12, Math.PI / 2, 0, 0, 0.78, 0.05, 0.78)
-      .add(G.torus, '#d6e4f5', 0, 0.9, 0, Math.PI / 2, 0, 0, 3.52, 3.52, 0.5).add(G.torus, '#d6e4f5', 0, 1.8, 0, Math.PI / 2, 0, 0, 3.08, 3.08, 0.5)
-      .add(G.torus, '#d6e4f5', 0, 2.5, 0, Math.PI / 2, 0, 0, 2.1, 2.1, 0.5).add(G.torus, '#d6e4f5', 0, 0.9, 3.2, 0, 0, 0, 1.12, 1.12, 0.6)
-      .addM(blob(17, 1, 0.12), '#eef5ff', mat4(-3.6, 0.1, 2.4, 0, 0, 0, 1.4, 0.6, 1.2)).addM(blob(18, 1, 0.12), '#eef5ff', mat4(3.4, 0.1, 2.0, 0, 0, 0, 1.1, 0.5, 1.0))
-      .add(G.cyl6, '#5a3a1a', 1.6, 1.0, 4.2, 0, 0, 0, 0.05, 2.0, 0.05).mesh());
-    const igl = new THREE.Mesh(G.box, lampMat); igl.scale.set(0.2, 0.28, 0.2); igl.position.set(1.6, 2.1, 4.2); g.add(igl);
-    const igg = new THREE.Sprite(glowMat); igg.scale.set(2, 2, 1); igg.position.set(1.6, 2.1, 4.35); g.add(igg); lamps.push({ x, z, glow: igg });
-    const tp = textPlane('할아방탱이 집', 3.2, { bg: 'rgba(30,60,110,.92)', fg: '#e7f5ff', size: 60, glow: 0.35 }); tp.position.set(0, 3.6, 2.2); g.add(tp);
-    const iry = Math.atan2(Sn.x - x, Sn.z - z), iy = heightAt(x, z);
-    pad(x, z + 0, 4.6, 5.6, iry, iy, 5);
-    place(g, x, z, iry, iy - 0.2);
-    circle(x, z, 3.6); reserve(x, z, 6);
   }
   function buildForest() {
     const F = BY_ID.forest;
@@ -2547,6 +2512,11 @@ const World3D = (() => {
       signpost(Rg.name, x, z, Math.atan2(ux, uz));
     }
     signpost('뭉탱이 마을', 6, 30, 0);
+    // 앞머리 풀밭 들머리마다 (이발소는 마을에)
+    for (const [t, ax, az] of [['뭉탱이 앞머리', 4, -70], ['앞머리 자르지 마시오', 62, -58], ['여기는 앞머리', -62, -58]]) {
+      let bs = null, bd = 1e9; for (let dx = -26; dx <= 26; dx += 2) for (let dz = -18; dz <= 26; dz += 2) { const x = ax + dx, z = az + dz, d = dx * dx + dz * dz; if (d < bd && fringeAt(x, z) > 0.7 && fringeAt(x, z + 6) < 0.3 && roadAt(x, z) < 0.03 && !nearRes(x, z, 3.2) && !blocked(x, z, 2.4)) { bd = d; bs = [x, z]; } }
+      if (bs) signpost(t, bs[0], bs[1], Math.atan2(-bs[0] * 0.4, -bs[1]));
+    }
   }
 
   // ---------- 흩뿌리기 ----------
@@ -2837,7 +2807,7 @@ const World3D = (() => {
     // 어떤 단계에서 만든 물체인지 표시 (겹침·충돌 점검용)
     const tag = (name, f) => { const n0 = scene.children.length; f(); for (let i = n0; i < scene.children.length; i++) { const u = scene.children[i].userData; if (!u.src) u.src = name; } };
     tag('town', buildTown); tag('lab', buildLab); tag('city', buildCity); tag('station', buildStation); tag('desert', buildDesert);
-    tag('beach', buildBeach); tag('swamp', buildSwamp); tag('snow', buildSnow); tag('forest', buildForest); tag('signs', buildSigns);
+    tag('beach', buildBeach); tag('swamp', buildSwamp); tag('forest', buildForest); tag('signs', buildSigns);
     if (typeof Village3D !== 'undefined') { try { Village3D.build(kit()); } catch (e) { console.error('village', e); } }
     // 밈 소품 (decor3d.js)
     if (typeof Decor3D !== 'undefined') { try { Decor3D.build(kit()); } catch (e) { console.error('decor', e); } }
