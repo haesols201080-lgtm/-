@@ -12,7 +12,7 @@ const GFX = (() => {
   //            한 장 크기(m), 노멀 세기, 거칠기 배율, 지역 색을 얼마나 따를지
   const G_PAR = [[2.6, 0.9, 1.0, 1.0], [3.2, 1.0, 1.0, 0.75], [3.0, 1.0, 1.0, 0.12], [3.4, 0.8, 1.0, 0.85], [4.2, 0.8, 0.85, 0.8], [4.4, 1.3, 1.0, 0.3],
     [3.2, 1.1, 0.7, 0.35], [3.0, 0.7, 1.0, 0.0], [4.2, 1.1, 0.95, 0.0], [2.6, 1.0, 1.0, 0.0], [2.6, 1.0, 0.95, 0.0], [3.6, 0.6, 1.0, 0.0]];
-  const G_COL = ['#7fa858', '#6a6a3a', '#a48660', '#dcc796', '#eef4fb', '#8d8a84', '#57482f', '#505157', '#cbbca2', '#87827b', '#96704a', '#b9c0c6'];
+  const G_COL = ['#7fa858', '#6a6a3a', '#937650', '#cdb383', '#c6d0db', '#8d8a84', '#57482f', '#505157', '#cbbca2', '#87827b', '#96704a', '#8f959a'];
   // 물체 재질: 칸(-1 은 매끈), 한 장 크기(m), 색 얼룩 세기, 노멀 세기, 거칠기 [낮음, 높음], 금속
   const MATS = {
     none: { id: 0 },
@@ -25,7 +25,7 @@ const GFX = (() => {
     bark: { layer: 6, tile: 1.3, a: 1.0, n: 1.4, r: [0.8, 1.0], grain: 1 },
     rock: { layer: 7, tile: 2.6, a: 0.95, n: 1.3, r: [0.7, 1.0] },
     fabric: { layer: 8, tile: 0.55, a: 0.55, n: 0.7, r: [0.85, 1.0] },
-    metal: { layer: 9, tile: 1.6, a: 0.7, n: 0.5, r: [0.35, 0.75] },
+    metal: { layer: 9, tile: 1.6, a: 0.24, n: 0.28, r: [0.35, 0.75] },
     brick: { layer: 10, tile: 2.0, a: 1.0, n: 1.2, r: [0.75, 1.0] },
     slate: { layer: 11, tile: 2.2, a: 0.95, n: 1.3, r: [0.55, 0.95] },
     skin: { layer: 0, tile: 0.9, a: 0.12, n: 0.12, r: [0.5, 0.62] },
@@ -234,11 +234,12 @@ const GFX = (() => {
           transformed.x += (sin(uTime * 1.5 + lph) * 0.7 + sin(uTime * 2.7 + lph * 1.7) * 0.3) * 0.16 * sw;
           transformed.z += cos(uTime * 1.2 + lph * 1.3) * 0.09 * sw;
           float fl = sin(uTime * 4.1 + lf.x * 6.28 + lph) * 0.035; transformed += objectNormal * fl; }`);
-      sh.fragmentShader = 'uniform vec3 uSunDir;\nuniform vec3 uSunCol;\nvarying float vAoL;\nvarying float vSn;\n' + sh.fragmentShader
+      sh.fragmentShader = 'float gSnw;\nuniform vec3 uSunDir;\nuniform vec3 uSunCol;\nvarying float vAoL;\nvarying float vSn;\n' + sh.fragmentShader
         .replace('#include <map_fragment>', `
           vec4 lt = texture2D(map, vUv);
           { vec2 tx = dFdx(vUv) * 1024.0, ty = dFdy(vUv) * 1024.0; float lod = max(0.0, 0.5 * log2(max(dot(tx, tx), dot(ty, ty)) + 1e-6)); lt.a = clamp(lt.a * (1.0 + lod * 0.28), 0.0, 1.0); }
-          { float gl = lt.g; diffuseColor.rgb *= lt.rgb * 3.4; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.82, 0.88, 0.96), vSn * smoothstep(0.03, 0.13, gl) * 0.92); } diffuseColor.a = lt.a;`)
+          { float gl = lt.g; diffuseColor.rgb *= lt.rgb * 3.4; gSnw = vSn * smoothstep(0.02, 0.11, gl) * 0.94; } diffuseColor.a = lt.a;`)
+        .replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.85, 0.9), gSnw);')
         .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize(vNormal);')
         .replace('#include <aomap_fragment>', `#include <aomap_fragment>
           reflectedLight.indirectDiffuse *= vAoL; reflectedLight.directDiffuse *= mix(0.55, 1.0, vAoL); reflectedLight.indirectSpecular *= vAoL * 0.5; reflectedLight.directSpecular *= 0.35;
@@ -296,7 +297,7 @@ const GFX = (() => {
             amt *= 1.0 - smoothstep(${(L * 0.36).toFixed(1)}, ${(L * 0.485).toFixed(1)}, dist + r1 * 3.0);
             ${inner ? '' : `amt *= smoothstep(10.0, 15.5, dist + r2 * 3.0);`}
             float H = ${tall.toFixed(2)} * (0.5 + 0.75 * br) * (0.55 + 0.9 * nz) * (0.45 + 0.75 * mk.g) * amt;
-            float gy = hgt(bp), ge = 0.5;
+            float gy = hgt(bp), ge = 0.5; H *= smoothstep(0.8, 2.6, distance(cameraPosition, vec3(bp.x, gy + 0.2, bp.y)));
             vec3 objectNormal = normalize(vec3(hgt(bp - vec2(ge, 0.0)) - hgt(bp + vec2(ge, 0.0)), 2.0 * ge, hgt(bp - vec2(0.0, ge)) - hgt(bp + vec2(0.0, ge))));
             objectNormal = normalize(objectNormal + vec3(bd.x, 0.0, bd.y) * 0.25 * position.x);`)
           .replace('#include <begin_vertex>', `
@@ -356,7 +357,7 @@ const GFX = (() => {
             c = mix(c, cloudC, ci * hz * 0.7);
             c = mix(c, cc, cd * hz * 0.94);
           }
-          if (uDisc < 0.5) { float gy = dot(c, vec3(0.3, 0.55, 0.15)); c = mix(c, vec3(gy) * vec3(0.97, 1.0, 1.05), 0.45) * 1.25; }
+          if (uDisc < 0.5) { float gy = dot(c, vec3(0.3, 0.55, 0.15)); c = mix(c, vec3(gy) * vec3(0.98, 1.0, 1.03), 0.7) * 1.3; }
           c += sunCol * disc * mix(9.0, 2.2, moon) * sunVis * uDisc * (1.0 - cd * 0.92);
           gl_FragColor = vec4(c, 1.0);
           #include <tonemapping_fragment>

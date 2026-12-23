@@ -126,14 +126,25 @@ const Actors = (() => {
     // 휘두르기: 뒤로 젖혔다가 몸통을 돌리며 내려침
     if (o.swing != null && o.swing >= 0) {
       const k = clamp(o.swing, 0, 1), w = sm(0, 0.18, k) * (1 - sm(0.2, 0.42, k)), h = ease(clamp((k - 0.18) / 0.45, 0, 1)), e = 1 - sm(0.72, 1, k);
-      const qa = Q[I.armR], qf = Q[I.foreR]; qa[0] = lerp(qa[0], lerp(-2.75, -0.55, h), e); qa[2] = lerp(qa[2], lerp(-0.45, 0.42, h), e); qa[1] = lerp(qa[1], 0, e); qf[0] = lerp(qf[0], lerp(-1.1, -0.18, h), e); qf[1] = lerp(qf[1], 0, e);
-      add('chest', lerp(-0.18, 0.3, h) * e, lerp(-0.62, 0.68, h) * e); add('hips', 0, lerp(-0.2, 0.28, h) * e); add('armL', 0.35 * h * e, 0, 0.35 * e); add('foreL', -0.7 * e);
-      add('thighL', -0.5 * h * e * (1 - m)); add('shinL', 0.42 * h * e * (1 - m)); add('thighR', 0.35 * h * e * (1 - m)); hy -= 0.05 * h * e; hz += 0.06 * h * e; void w;
+      const qa = Q[I.armR], qf = Q[I.foreR], kd = o.kind || 0; void w;
+      // 세 번 이어 치기: 0 대각선 내려치기 · 1 되받아 휘두르기 · 2 두 손으로 크게 내려찍기
+      const W = [[-2.75, -0.45, -1.1, -0.18, -0.62], [-1.25, 0.75, -1.2, 0.05, 0.72], [-3.25, -0.12, -0.9, -0.36, -0.12]][kd], Z = [[-0.55, 0.42, -0.18, 0.3, 0.68], [-1.35, -1.3, -0.12, 0.05, -0.66], [-0.35, 0.12, -0.1, 0.62, 0.05]][kd];
+      qa[0] = lerp(qa[0], lerp(W[0], Z[0], h), e); qa[2] = lerp(qa[2], lerp(W[1], Z[1], h), e); qa[1] = lerp(qa[1], 0, e); qf[0] = lerp(qf[0], lerp(W[2], Z[2], h), e); qf[1] = lerp(qf[1], 0, e);
+      add('chest', lerp(W[3], Z[3], h) * e, lerp(W[4], Z[4], h) * e); add('hips', 0, lerp(W[4], Z[4], h) * 0.38 * e);
+      if (kd === 2) { const la = Q[I.armL], lf = Q[I.foreL]; la[0] = lerp(la[0], lerp(-3.2, -0.45, h), e); la[2] = lerp(la[2], lerp(0.1, -0.25, h), e); lf[0] = lerp(lf[0], lerp(-0.9, -0.35, h), e); hy += Math.sin(clamp(k / 0.45, 0, 1) * Math.PI) * 0.22; hy -= 0.12 * h * e; add('thighL', -0.75 * h * e); add('shinL', 0.8 * h * e); add('thighR', 0.45 * h * e); add('shinR', 0.35 * h * e); }
+      else { add('armL', 0.35 * h * e, 0, 0.35 * e); add('foreL', -0.7 * e); add('thighL', -0.5 * h * e * (1 - m)); add('shinL', 0.42 * h * e * (1 - m)); add('thighR', 0.35 * h * e * (1 - m)); hy -= 0.05 * h * e; }
+      hz += 0.06 * h * e;
     }
+    // 떨어지는 중 · 바닥에 엎어짐(1 → 0 으로 일어남) · 팔 빙빙(갓파) · 손 흔들기
+    if (o.fall) { const q = Math.sin(t * 9 + a.seed), c = Math.cos(t * 7.3); add('hips', 1.15 + 0.12 * c, 0, 0.12 * q); add('chest', -0.25); add('head', -0.55); add('armL', -0.2 + 0.35 * q, 0, 1.75 + 0.35 * c); add('armR', -0.2 - 0.35 * c, 0, -1.75 + 0.35 * q); add('foreL', -0.5 + 0.3 * c); add('foreR', -0.5 - 0.3 * q); add('thighL', 0.25 + 0.3 * q, 0, 0.35); add('thighR', 0.25 - 0.3 * q, 0, -0.35); add('shinL', 0.7 + 0.3 * c); add('shinR', 0.7 - 0.3 * c); }
+    if (o.crash > 0.001) { const q = o.crash, up = 4 * q * (1 - q); hy -= (D.hip - 0.15) * q + 0.1 * up; add('hips', 1.5 * q + 0.25 * up); add('chest', 0.05 * q + 0.3 * up); add('head', -0.1 * q, 0.75 * q); add('armL', -0.35 * q - 1.3 * up, 0, 1.55 * q); add('armR', -0.35 * q - 1.3 * up, 0, -1.55 * q); add('foreL', -0.9 * q); add('foreR', -0.9 * q); add('thighL', 0.02 - 1.55 * up, 0, 0.28 * q); add('thighR', 0.02 - 0.4 * up, 0, -0.28 * q); add('shinL', 0.1 + 1.6 * up); add('shinR', 0.1 + 1.1 * up); add('footL', 0.7 * q); add('footR', 0.7 * q); }
+    if (o.mill) { const w2 = t * 13; Q[I.armL].splice(0, 3, w2 % 6.2832, 0, 0.5); Q[I.armR].splice(0, 3, (w2 + Math.PI) % 6.2832, 0, -0.5); Q[I.foreL][0] = -0.5; Q[I.foreR][0] = -0.5; add('chest', 0.12 + Math.sin(w2) * 0.06, Math.sin(w2) * 0.2); add('thighL', -1.0, 0, 0.35); add('thighR', -0.8, 0, -0.35); add('shinL', 1.35); add('shinR', 1.2); add('head', 0, 0, Math.sin(w2 * 0.5) * 0.15); }
+    if (o.wave) { const q = Math.sin(t * 8); Q[I.armR].splice(0, 3, -0.15, 0, -2.45); Q[I.foreR].splice(0, 3, -0.35, 0, -0.35 + q * 0.42); add('chest', 0, 0, 0.06); add('head', 0, 0, -0.08); }
     if (o.dance) { const b = t * 7.5, q = Math.sin(b), c = Math.sin(b * 0.5); hx += q * 0.07; hy += -0.05 + Math.abs(Math.cos(b)) * 0.05; add('hips', 0, c * 0.35, q * 0.16); add('chest', 0, -c * 0.3, -q * 0.24); add('armL', -0.4 - 0.5 * Math.max(0, q), 0, 1.5 + q * 0.9); add('armR', -0.4 - 0.5 * Math.max(0, -q), 0, -1.5 + q * 0.9); add('foreL', -1.2 + q * 0.5); add('foreR', -1.2 - q * 0.5); add('thighL', -0.35 - 0.35 * q, 0, 0.12); add('shinL', 0.65 + 0.55 * q); add('thighR', -0.35 + 0.35 * q, 0, -0.12); add('shinR', 0.65 - 0.55 * q); add('head', 0, 0, q * 0.2); }
     if (o.cheer) { const q = Math.sin(t * 10) * 0.12; add('armL', -0.25, 0, 2.55 + q); add('armR', -0.25, 0, -2.55 - q); add('foreL', -0.35); add('foreR', -0.35); add('chest', -0.1); hy += Math.abs(Math.sin(t * 5)) * 0.04; }
     if (o.slump) { add('chest', 0.42); add('hips', 0.08); add('head', 0.35); add('armL', -0.28); add('armR', -0.28); hy -= 0.02; }
     if (o.play) { add('armL', -0.62, 0, 0.5); add('foreL', -1.25, 0.3, 0); add('armR', -0.3, 0, -0.42); add('foreR', -1.25 + Math.sin(t * 12) * 0.2, 0.75, 0); add('chest', 0.05, 0, Math.sin(t * 2.4) * 0.05); add('head', 0.06, 0, Math.sin(t * 2.4 + 0.6) * 0.08); }
+    if (o.float) { const q = Math.sin(t * 0.9 + a.seed); hy += q * 0.14; add('hips', 0.1 + q * 0.05, 0, Math.sin(t * 0.6 + a.seed) * 0.12); add('thighL', -0.35 + q * 0.12); add('thighR', -0.12 - q * 0.1); add('shinL', 0.6); add('shinR', 0.35 + q * 0.1); add('footL', 0.6); add('footR', 0.6); add('armL', -0.2, 0, 0.75 + q * 0.12); add('armR', -0.2, 0, -0.75 - q * 0.12); add('foreL', -0.35); add('foreR', -0.35); add('head', 0.18); }
     if (o.sit) { hy -= 0.42 * o.sit; add('thighL', -1.5 * o.sit); add('thighR', -1.5 * o.sit); add('shinL', 1.5 * o.sit); add('shinR', 1.5 * o.sit); }
     if (a.acc.cloud) { hy += Math.sin(t * 1.6 + a.seed) * 0.05; const q = Q[I.thighL], r = Q[I.thighR]; q[0] = -1.45; r[0] = -1.35; q[2] = 0.35; r[2] = -0.35; Q[I.shinL][0] = 1.7; Q[I.shinR][0] = 1.6; hy -= 0.08; }
     if (o.hit > 0) { add('chest', -0.32); add('head', -0.25); add('armL', 0, 0, 0.35); add('armR', 0, 0, -0.35); }
@@ -185,17 +196,33 @@ const Actors = (() => {
   function initFx(sc, mobile) {
     scene = sc; small = !!mobile;
     if (!GE) initGeo();
-    pMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false }), P_MAX);
-    pMesh.count = 0; pMesh.frustumCulled = false;
-    pMesh.setColorAt(0, new THREE.Color(1, 1, 1));
+    const pg = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1); pg.index = q.index; pg.setAttribute('position', q.attributes.position); pg.setAttribute('uv', q.attributes.uv);
+    for (const n of ['iP', 'iC', 'iK', 'iV']) { const at = new THREE.InstancedBufferAttribute(new Float32Array(P_MAX * 4), 4); at.setUsage(THREE.DynamicDrawUsage); pg.setAttribute(n, at); }
+    pg.instanceCount = 0;
+    pMesh = new THREE.Mesh(pg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { uL: { value: 1 } },
+      vertexShader: `attribute vec4 iP, iC, iK, iV; varying vec2 vU; varying vec4 vC; varying vec2 vK;
+        void main(){ vU = uv - 0.5; vC = iC; vK = iK.yz; vec4 mv = viewMatrix * vec4(iP.xyz, 1.0); vec2 q = position.xy; float c = cos(iK.x), s = sin(iK.x);
+          if (iK.y > 0.5) { vec2 v = (viewMatrix * vec4(iV.xyz, 0.0)).xy; float l = length(v); vec2 d = l > 0.01 ? v / l : vec2(0.0, 1.0); q = d * q.y * (1.0 + l * 0.22) + vec2(-d.y, d.x) * q.x * 0.5; }
+          else q = vec2(c * q.x - s * q.y, s * q.x + c * q.y); mv.xy += q * iP.w; gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: `uniform float uL; varying vec2 vU; varying vec4 vC; varying vec2 vK;
+        float h(vec2 p){ return fract(sin(dot(p, vec2(12.7, 78.2))) * 43758.5); } float ns(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+        void main(){ float d = length(vU) * 2.0; if (d > 1.0) discard; vec3 c; float a;
+          if (vK.x > 0.5) { float k = exp(-d * d * 5.0) + exp(-d * d * 28.0) * 1.6; c = vC.rgb * k * 3.2 * vC.a; a = 0.0; }
+          else { float n = ns(vU * 4.0 + vK.y) * 0.6 + ns(vU * 9.0 + vK.y * 2.0) * 0.4; a = smoothstep(1.0, 0.15, d + (n - 0.5) * 0.7) * vC.a * 0.75; c = vC.rgb * uL * (0.65 + 0.5 * (vU.y + 0.5) + 0.25 * n) * a; }
+          gl_FragColor = vec4(c, a);
+          #include <tonemapping_fragment>
+          #include <encodings_fragment>
+        }` }));
+    pMesh.frustumCulled = false; pMesh.renderOrder = 6; pMesh.userData.noCol = true;
     scene.add(pMesh);
   }
+  const DUST = new Set(['#d9c6a5', '#e9dcc0', '#8fd13c']);
   function burst(x, y, z, color, n = 10, spd = 5, size = 0.16, o = {}) {
-    _c.set(color);
+    _c.set(color); const dust = o.dust != null ? o.dust : o.grav === 0 || o.flat || DUST.has(color);
     for (let i = 0; i < n && parts.length < P_MAX; i++) {
       const a = Math.random() * Math.PI * 2, el = (o.flat ? 0.1 : 0.2 + Math.random() * 0.9), sp = spd * (0.4 + Math.random() * 0.8);
       parts.push({ x, y, z, vx: Math.cos(a) * sp * Math.cos(el), vy: Math.sin(el) * sp * (o.up || 1), vz: Math.sin(a) * sp * Math.cos(el), t: 0, max: (o.life || 0.5) * (0.6 + Math.random() * 0.8),
-        size: size * (0.6 + Math.random() * 0.8), r: _c.r, g: _c.g, b: _c.b, grav: o.grav != null ? o.grav : 9, rot: Math.random() * 6 });
+        kind: dust ? 0 : 1, size: size * (dust ? 3.6 : 1.5) * (0.6 + Math.random() * 0.8), r: _c.r, g: _c.g, b: _c.b, grav: o.grav != null ? o.grav : 9, rot: Math.random() * 6 });
     }
   }
   function add(obj, life, upd) { scene.add(obj); const f = { obj, t: 0, life, upd }; fxList.push(f); return f; }
@@ -214,13 +241,17 @@ const Actors = (() => {
     g.add(flat, wall); g.position.set(x, y, z);
     add(g, life, (f, k) => { const s = 0.3 + k * r; flat.scale.set(s, s, 1); wall.scale.set(s, 1, s); m1.opacity = 0.85 * (1 - k * 0.7); m2.opacity = 0.35 * (1 - k); });
   }
-  function swing(x, y, z, ang, reach) {
-    const m = tmp(new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    const o = new THREE.Mesh(gcache('swing', () => new THREE.RingGeometry(0.35, 1, 24, 1, -1.1, 2.2)), m);
-    o.rotation.order = 'YXZ';
-    o.rotation.set(-Math.PI / 2, -ang, 0);
-    o.position.set(x, y, z);
-    add(o, 0.18, (f, k) => { m.opacity = 0.75 * (1 - k); o.scale.setScalar(reach * (0.85 + k * 0.25)); });
+  const arcGeo = () => gcache('arc', () => {
+    const N = 40, P = [], C = [], I = []; for (let i = 0; i <= N; i++) { const u = i / N, a = -1.45 + u * 2.6, w = Math.pow(u, 0.8) * (1 - Math.pow(u, 14)); for (let j = 0; j < 4; j++) { const r = [1 - 0.42 * w, 1 - 0.16 * w, 1 - 0.02 * w, 1 + 0.03 * w][j], v = [0, 0.55, 1, 0][j] * Math.pow(u, 1.6); P.push(Math.cos(a) * r, Math.sin(a) * r, 0); C.push(v, v, v); } if (i < N) for (let j = 0; j < 3; j++) { const b = i * 4 + j; I.push(b, b + 1, b + 4, b + 1, b + 5, b + 4); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); return g;
+  });
+  // kind: 0 오른쪽 위 → 왼쪽 아래, 1 되돌려 치기, 2 위에서 아래로
+  function swing(x, y, z, ang, reach, kind = 0) {
+    const m = tmp(new THREE.MeshBasicMaterial({ color: kind === 2 ? '#ffe9b0' : '#e8f4ff', vertexColors: true, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    const o = new THREE.Mesh(arcGeo(), m), g = new THREE.Group(); g.add(o); g.position.set(x, y, z); g.rotation.order = 'YXZ';
+    g.rotation.y = -ang; const t = new THREE.Group(); g.add(t); t.add(o);
+    if (kind === 2) { t.rotation.x = 0; o.rotation.z = 0; t.scale.y = -1; } else { t.rotation.set(-Math.PI / 2 + (kind ? 0.12 : -0.3), 0, 0); if (kind) t.scale.y = -1; }
+    add(g, kind === 2 ? 0.3 : 0.24, (f, k) => { const e = 1 - Math.pow(1 - k, 2.2); o.rotation.z = lerp(-0.9, 0.55, e); m.opacity = 1.15 * (1 - k) * (1 - k); g.scale.setScalar(reach * (0.82 + e * 0.2)); });
   }
   function flash(x, y, z, color, size = 3, life = 0.25) {
     const s = glow(color, size, 1);
@@ -237,17 +268,17 @@ const Actors = (() => {
       p.vy -= p.grav * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
       p.vx *= 0.97; p.vz *= 0.97;
     }
+    const at = pMesh.geometry.attributes, A = at.iP.array, C = at.iC.array, K = at.iK.array, Ve = at.iV.array;
     for (const p of parts) {
-      const k = 1 - p.t / p.max, s = p.size * k;
-      _q.setFromAxisAngle(_v.set(0.3, 1, 0.2).normalize(), p.rot + p.t * 6);
-      _m4.compose(_v.set(p.x, p.y, p.z), _q, _s.set(s, s, s));
-      pMesh.setMatrixAt(n, _m4);
-      pMesh.setColorAt(n, _c.setRGB(p.r, p.g, p.b));
+      const u = p.t / p.max, o = n * 4, d = p.kind === 0;
+      A[o] = p.x; A[o + 1] = p.y; A[o + 2] = p.z; A[o + 3] = d ? p.size * (0.55 + u * 0.9) : p.size * (1 - u * 0.75);
+      C[o] = p.r; C[o + 1] = p.g; C[o + 2] = p.b; C[o + 3] = d ? Math.min(1, u * 8) * (1 - u) * (1 - u * 0.3) : 1 - u * u;
+      K[o] = p.rot + p.t * 0.8; K[o + 1] = p.kind; K[o + 2] = p.rot * 5; Ve[o] = p.vx; Ve[o + 1] = p.vy; Ve[o + 2] = p.vz;
       n++;
     }
-    pMesh.count = n;
-    pMesh.instanceMatrix.needsUpdate = true;
-    if (pMesh.instanceColor) pMesh.instanceColor.needsUpdate = true;
+    pMesh.geometry.instanceCount = n; pMesh.visible = n > 0;
+    if (n) for (const q in at) if (at[q].isInstancedBufferAttribute) { at[q].updateRange.count = n * 4; at[q].needsUpdate = true; }
+    pMesh.material.uniforms.uL.value = 0.25 + 1.6 * Math.max(0, light - 0.45);
     for (let i = fxList.length - 1; i >= 0; i--) {
       const f = fxList[i];
       f.t += dt;

@@ -27,7 +27,7 @@ const Decor3D = (() => {
     if (K.nearRes(x, z, r)) return false;
     if (K.blocked(x, z, Math.min(r, 1.5))) return false;
     for (let k = 0; k < 8; k++) { const a = k / 8 * PI * 2; if (K.blocked(x + Math.cos(a) * r * 0.75, z + Math.sin(a) * r * 0.75, r * 0.35)) return false; }
-    for (const Rg of K.REGIONS) if (Rg.id !== 'town' && Math.hypot(x - Rg.x, z - Rg.z) < 21 + r) return false;
+    if (!o.arena) for (const Rg of K.REGIONS) if (Rg.id !== 'town' && Math.hypot(x - Rg.x, z - Rg.z) < 21 + r) return false;
     if (o.region && K.regionAt(x, z).id !== o.region) return false;
     if (!o.inTown && Math.hypot(x, z) < 17 + r) return false;
     return true;
@@ -1200,6 +1200,12 @@ const Decor3D = (() => {
   // ---------- 들판: 연두색 테니스공 ----------
   function tennisBall(x, z, ry) {
     const g = new THREE.Group(), R = 1.35;
+    // 작은 테니스장: 초록 코트 · 흰 줄 · 네트 · 심판 의자
+    { const W = 8.2, D = 12.6, y0 = K.heightAt(x, z); K.pad(x, z, W / 2, D / 2, ry, y0 + 0.1, 1.2); const c = B().mat('concrete').add(G.box, '#3f7d5a', 0, -0.35, 0, 0, 0, 0, W, 0.9, D).add(G.box, '#356d4e', 0, 0.02, 0, 0, 0, 0, W + 0.5, 0.12, D + 0.5); c.mat('none');
+      for (const q of [-1, 1]) c.add(G.box, '#eef2ee', q * 3.4, 0.105, 0, 0, 0, 0, 0.09, 0.016, 11.2).add(G.box, '#eef2ee', q * 2.55, 0.105, 0, 0, 0, 0, 0.09, 0.016, 11.2).add(G.box, '#eef2ee', 0, 0.105, q * 5.56, 0, 0, 0, 6.89, 0.016, 0.09).add(G.box, '#eef2ee', 0, 0.105, q * 3.1, 0, 0, 0, 5.0, 0.016, 0.09);
+      c.mat('metal'); for (const q of [-1, 1]) c.add(G.cyl8, '#4a5560', q * 4.0, 0.6, 0, 0, 0, 0, 0.05, 1.1, 0.05); c.add(G.box, '#f4f6f4', 0, 1.06, 0, 0, 0, 0, 8.0, 0.09, 0.05); c.mat('none'); for (let k = 0; k <= 40; k++) c.add(G.box, '#2c3a34', -4 + k * 0.2, 0.62, 0, 0, 0, 0, 0.018, 0.84, 0.018); for (let k = 0; k < 5; k++) c.add(G.box, '#2c3a34', 0, 0.26 + k * 0.17, 0, 0, 0, 0, 8.0, 0.018, 0.018);
+      c.mat('wood'); for (const [a, b] of [[-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3], [0.3, 0.3]]) c.add(G.box, '#7b5433', 4.75 + a, 0.9, b, 0, 0, 0, 0.07, 1.8, 0.07); c.add(G.box, '#8a6140', 4.75, 1.8, 0, 0, 0, 0, 0.75, 0.08, 0.75).add(G.box, '#8a6140', 5.08, 2.15, 0, 0, 0, 0, 0.07, 0.7, 0.75); for (let k = 0; k < 4; k++) c.add(G.box, '#6b4a2b', 4.45, 0.35 + k * 0.4, 0, 0, 0, 0, 0.06, 0.06, 0.66);
+      const cm = c.mesh(); cm.castShadow = true; const cg = new THREE.Group(); cg.add(cm); cg.position.set(0, 0.0, -3.0); g.add(cg); wall(x + Math.sin(ry) * -3.0, z + Math.cos(ry) * -3.0, ry, 7.6, 0.22); }
     // 보풀 느낌: 결 텍스처
     const fuzz = canvasTex(256, 128, (c, w, h) => { c.fillStyle = '#c6e04a'; c.fillRect(0, 0, w, h); for (let k = 0; k < 2600; k++) { const v = 150 + (k * 37) % 70; c.fillStyle = `rgba(${v + 40},${v + 70},${60},0.35)`; c.fillRect((k * 53) % w, (k * 29) % h, 2, 2); } });
     const ball = new THREE.Mesh(new THREE.SphereGeometry(R, 48, 32), new THREE.MeshStandardMaterial({ map: fuzz, roughness: 1, color: '#ffffff' }));
@@ -1470,7 +1476,7 @@ const Decor3D = (() => {
     for (let k = 0; k < 8; k++) b.add(G.box, k % 2 ? '#ffffff' : '#2f9e44', -1.35 + k * 0.42, 2.95, 0.25, -0.22, 0, 0, 0.42, 0.05, 1.3);
     for (const sx of [-1.6, 1.55]) b.add(G.cyl6, '#868e96', sx, 1.45, 0.82, 0, 0, 0, 0.04, 2.9, 0.04);
     g.add(b.mesh());
-    const glass = new THREE.Mesh(G.box, K.glassMat); glass.scale.set(1.12, 0.02, 0.66); glass.position.set(1.05, 0.85, 0.05); g.add(glass);
+    const glass = new THREE.Mesh(G.box, K.glassMat); glass.scale.set(1.12, 0.02, 0.66); glass.position.set(1.05, 0.915, 0.05); g.add(glass);
     const sign = label('뭉탱 편의점 · 1+1은 당연히 누려야 할 권리', 3.0, { bg: 'rgba(47,158,68,.96)', fg: '#ffffff', size: 48, glow: 0.4 }); sign.position.set(0, 3.25, 0.92); sign.rotation.x = -0.2; sign.scale.setScalar(0.85); g.add(sign);
     for (const [px, py] of [[-1.2, 1.36], [-0.3, 1.78], [-1.0, 2.2]]) { const t = label('1+1', 0.28, { bg: 'rgba(255,212,59,1)', fg: '#c92a2a', size: 44 }); t.position.set(px, py, -0.03); g.add(t); }
     const t2 = label('당누!', 0.6, { bg: 'rgba(255,212,59,1)', fg: '#c92a2a', size: 50 }); t2.position.set(-0.7, 0.5, 0.42); g.add(t2);
@@ -1508,7 +1514,7 @@ const Decor3D = (() => {
 
   // ---------- 동인천 가는 길: 쏘울 드링크 자판기 ----------
   function vending(x, z, ry) {
-    const g = new THREE.Group();
+    const g = new THREE.Group(); { const S = K.BY_ID.station; if (Math.hypot(x - S.x, z - S.z) < 24) { x = S.x + 9.4; z = S.z + 9.45; ry = PI; } }
     const b = B();
     const one = (ox, col, top) => {
       b.add(G.box, col, ox, 0.98, 0, 0, 0, 0, 0.95, 1.96, 0.78).add(G.box, '#212529', ox, 0.05, 0, 0, 0, 0, 0.97, 0.1, 0.8)
@@ -1523,7 +1529,7 @@ const Decor3D = (() => {
     one(-0.5, '#c92a2a', ['#ffd43b', '#ff922b', '#f8f9fa']);
     one(0.5, '#1c7ed6', ['#69db7c', '#d8b468', '#f8f9fa']);
     g.add(b.mesh());
-    for (const ox of [-0.6, 0.4]) { const gl = new THREE.Mesh(G.box, K.glassMat); gl.scale.set(0.66, 1.07, 0.02); gl.position.set(ox, 1.2, 0.55); g.add(gl); }
+    for (const ox of [-0.6, 0.4]) { const gl = new THREE.Mesh(G.box, K.glassMat); gl.scale.set(0.63, 1.03, 0.02); gl.position.set(ox, 1.2, 0.575); g.add(gl); }
     const s1 = label('쏘울 드링크', 0.9, { bg: 'rgba(255,255,255,1)', fg: '#c92a2a', size: 52, glow: 0.7 }); s1.position.set(-0.5, 1.83, 0.395); g.add(s1);
     const s2 = label('겨울배 주스', 0.9, { bg: 'rgba(255,255,255,1)', fg: '#1c7ed6', size: 52, glow: 0.7 }); s2.position.set(0.5, 1.83, 0.395); g.add(s2);
     const [wx, wz] = local(x, z, ry, 0, 0.6); glowAt(g, 0, 1.4, 0.6, 2.0, wx, wz);
@@ -1887,7 +1893,7 @@ const Decor3D = (() => {
     tag('machCamOnRoad', machCamOnRoad);
     // 이번 판 추가: 헉 기념비 · 테니스공 · 해변 · 보물 상자
     at(hukMonument, -22, 6, 2.4, { inTown: true });
-    at(tennisBall, 34, 30, 2.0, {});
+    at(tennisBall, 40, 30, 7.2, { slope: 1.0 });
     at(sandCastle, Bc.x + 8, Bc.z - 22, 1.9, { region: 'beach', slope: 0.5 }, Bc.x + 30, Bc.z);
     at(waterTemp, Bc.x + 1, Bc.z - 28, 1.0, { region: 'beach', minH: 0.3 }, Bc.x - 12, Bc.z - 22);
     for (const [px, pz, c] of [[Bc.x - 12, Bc.z - 20, '#e64980'], [Bc.x - 22, Bc.z + 10, '#1c7ed6'], [Bc.x + 4, Bc.z + 30, '#f59f00']]) at(function parasolSet(x, z, ry) { parasol(x, z, ry, c); }, px, pz, 2.0, { region: 'beach' }, Bc.x + 22, Bc.z + 4);
@@ -1902,10 +1908,10 @@ const Decor3D = (() => {
     // 비밀경제 · 승부예측 · 편의점 · 라디오 · 자판기 · 오케스트라 · 풍경 생물
     at(stockBoard, C.x + 2, C.z - 28, 2.6, { region: 'city', road: true }, C.x, C.z);
     at(predictBoard, -24, -16, 1.6, { inTown: true }, 0, 0);
-    at(martStand, 14, 110, 2.2, {}, 0, 110);
-    at(vending, -12, 118, 1.4, {}, 0, 118);
-    at(orchestra, 26, 132, 3.4, {}, 0, 140);
-    at(brokenRadio, -46, 40, 1.4, {}, 0, 0);
+    at(martStand, S.x - 19, S.z - 3, 2.2, { arena: true, road: true }, S.x, S.z - 4);
+    at(vending, S.x + 9.5, S.z + 7.6, 1.2, { arena: true, road: true, wallSide: true }, S.x + 9.5, S.z - 20);
+    at(orchestra, S.x + 19, S.z + 1, 3.2, { arena: true, road: true }, S.x, S.z - 4);
+    at(brokenRadio, L.x + 6, L.z + 23, 1.3, { region: 'lab' }, L.x, L.z);
     tag('life', life);
     // 늪 · 설원 보강: 선발대 캠프 · 스트레스 측정기 · 겨울배 과수원 · 얼음 결정
     at(camp, W.x - 4, W.z - 35, 4.2, { region: 'swamp', slope: 0.7 }, W.x, W.z);
@@ -1914,5 +1920,38 @@ const Decor3D = (() => {
     [[Sn.x + 24, Sn.z - 2], [Sn.x - 28, Sn.z - 6], [Sn.x - 6, Sn.z - 28], [Sn.x + 14, Sn.z + 28], [Sn.x + 30, Sn.z + 22]].forEach(([px, pz], k) =>
       at(function crystals(x, z, ry) { iceCrystals(x, z, ry, k); }, px, pz, 1.3, { region: 'snow' }, Sn.x, Sn.z));
   }
-  return { build, placed };
+
+  // ---------- 44번 버스 (앞은 +z, 문은 -x 쪽) ----------
+  function makeBus() {
+    const g = new THREE.Group(), body = '#2b66a6', PI2 = PI * 2;
+    const sh = new THREE.Shape(), z0 = -5.15, z1 = 5.15, y0 = 0.46, y1 = 3.02, rr = 0.34, wz = [3.15, -2.75], ar = 0.6;
+    sh.moveTo(z0 + 0.12, y0); for (const w of [wz[1], wz[0]]) { sh.lineTo(w - ar, y0); sh.absarc(w, 0.5, ar, PI, 0, true); } sh.lineTo(z1 - 0.12, y0); sh.quadraticCurveTo(z1, y0, z1, y0 + 0.16);
+    sh.lineTo(z1, 1.25); sh.quadraticCurveTo(z1 - 0.03, 2.2, z1 - 0.2, y1 - rr); sh.quadraticCurveTo(z1 - 0.28, y1, z1 - 0.75, y1); sh.lineTo(z0 + rr, y1); sh.quadraticCurveTo(z0, y1, z0, y1 - rr); sh.lineTo(z0, y0 + 0.12); sh.quadraticCurveTo(z0, y0, z0 + 0.12, y0);
+    const eg = new THREE.ExtrudeGeometry(sh, { depth: 2.28, bevelEnabled: true, bevelSize: 0.07, bevelThickness: 0.09, bevelSegments: 4, curveSegments: 14 }); eg.translate(0, 0, -1.14); eg.rotateY(-PI / 2);
+    const b = B({ ao: false, zfix: false }).mat('none').addM(eg, body, K.mat4(0, 0, 0, 0, 0, 0, 1, 1, 1), null, 35), gl = B({ ao: false, mat: 'none', zfix: false });
+    for (const q of [-1, 1]) {
+      const X = q * 1.235; b.add(G.box, '#eef1f4', X, 1.36, -0.1, 0, 0, 0, 0.03, 0.2, 9.7).add(G.box, '#f2b134', X, 1.21, -0.1, 0, 0, 0, 0.032, 0.05, 9.7);
+      gl.add(G.box, '#fff', X, 2.08, -0.35, 0, 0, 0, 0.04, 0.98, 9.0); for (let k = 0; k <= 6; k++) b.add(G.box, '#1d2a36', X * 1.006, 2.08, -4.75 + k * 1.48, 0, 0, 0, 0.05, 1.0, 0.09); b.add(G.box, '#1d2a36', X * 1.004, 2.6, -0.35, 0, 0, 0, 0.05, 0.08, 9.05).add(G.box, '#1d2a36', X * 1.004, 1.57, -0.35, 0, 0, 0, 0.05, 0.08, 9.05).add(G.box, '#1d2a36', X * 1.005, 2.36, -0.35, 0, 0, 0, 0.045, 0.035, 9.0);
+      for (const w of wz) b.addM(new THREE.TorusGeometry(ar + 0.02, 0.05, 8, 24, PI), '#1b2026', K.mat4(X, 0.5, w, 0, PI / 2, 0, 1, 1, 1));
+      b.add(G.box, '#20262c', q * 1.2, 0.5, 0.2, 0, 0, 0, 0.06, 0.14, 4.5).add(G.box, '#c92a2a', q * 0.95, 1.0, -5.23, 0, 0, 0, 0.26, 0.42, 0.05).add(G.box, '#ff9f1c', q * 0.95, 1.36, -5.23, 0, 0, 0, 0.26, 0.2, 0.05).add(G.cyl8, '#20262c', q * 1.33, 2.62, 5.2, 0, 0, q * 1.2, 0.03, 0.4, 0.03).add(G.box, '#20262c', q * 1.5, 2.25, 5.25, 0, 0, 0, 0.2, 0.52, 0.1);
+      b.add(G.sph, '#dfe6ea', q * 0.86, 0.98, 5.17, 0, 0, 0, 0.21, 0.16, 0.1).add(G.sph, '#ffb03a', q * 1.1, 0.98, 5.12, 0, 0, 0, 0.09, 0.12, 0.1);
+    }
+    // 문 두 개 (앞 · 가운데)
+    for (const z of [4.02, 0.38]) { b.add(G.box, '#16202a', -1.25, 1.5, z, 0, 0, 0, 0.05, 2.02, 1.16); for (const e of [-0.28, 0.28]) { b.add(G.box, '#a9b6c0', -1.268, 1.5, z + e, 0, 0, 0, 0.05, 1.96, 0.52); gl.add(G.box, '#fff', -1.287, 1.62, z + e, 0, 0, 0, 0.04, 1.6, 0.4); } b.add(G.box, '#f2b134', -1.27, 0.5, z, 0, 0, 0, 0.1, 0.06, 1.1); }
+    gl.add(G.box, '#fff', 0, 1.98, 5.165, -0.1, 0, 0, 2.16, 1.3, 0.06).add(G.box, '#fff', 0, 2.1, -5.215, 0, 0, 0, 1.9, 0.86, 0.05);
+    b.add(G.box, '#1b2026', 0, 0.56, 5.2, 0, 0, 0, 2.3, 0.26, 0.16).add(G.box, '#1b2026', 0, 0.56, -5.2, 0, 0, 0, 2.3, 0.26, 0.12).add(G.box, '#f4f5f6', 0, 0.8, 5.24, 0, 0, 0, 0.62, 0.2, 0.03).add(G.box, '#11161b', 0, 2.8, 5.0, -0.16, 0, 0, 2.0, 0.34, 0.12);
+    for (const z of [-2.6, 1.4]) b.add(G.box, '#dfe4e8', 0, 3.2, z, 0, 0, 0, 1.6, 0.26, 1.9).add(G.box, '#59646d', 0, 3.34, z, 0, 0, 0, 1.2, 0.03, 1.4);
+    for (const z of [-0.2]) b.add(G.box, '#20262c', 0, 0.62, z, 0, 0, 0, 2.1, 0.3, 9.6);
+    g.add(b.mesh()); const gm = new THREE.Mesh(gl.geo(), K.winMat); g.add(gm);
+    const T = (t, w, o, x, y, z, ry, rx = 0) => { const m = label(t, w, o); m.position.set(x, y, z); m.rotation.set(rx, ry, 0); g.add(m); return m; };
+    T('44  동인천역 ↔ 뭉탱이월드', 1.9, { bg: 'rgba(8,10,12,1)', fg: '#ffa31a', size: 64, glow: 0.95 }, 0, 2.8, 5.08, 0, -0.16); T('44', 0.72, { bg: 'rgba(8,10,12,1)', fg: '#ffa31a', size: 90, glow: 0.95 }, 0, 2.77, -5.23, PI);
+    for (const q of [-1, 1]) { const ad = K.zzalPlane(q > 0 ? 'mungtaengi' : 'movingman', 2.1, 0.62, { glow: 0.12 }); ad.position.set(q * 1.265, 0.92, -0.95); ad.rotation.y = q * PI / 2; g.add(ad); T('44번', 0.9, { fg: '#ffffff', size: 90, glow: 0.2 }, q * 1.262, 0.94, -4.1, q * PI / 2); }
+    T('뭉탱이로 타지 말고 한 줄 서기', 1.0, { bg: 'rgba(255,255,255,1)', fg: '#c92a2a', size: 46, glow: 0.2 }, 1.262, 0.9, 1.35, PI / 2);
+    // 바퀴 (굴러감)
+    const wheels = wz.map(z => { const w = B({ ao: false, zfix: false }).mat('none'); for (const q of [-1, 1]) { w.add(G.cyl20, '#17181b', q * 1.02, 0, 0, 0, 0, PI / 2, 0.49, 0.3, 0.49).add(G.cyl20, '#aab3ba', q * 1.165, 0, 0, 0, 0, PI / 2, 0.29, 0.03, 0.29).add(G.cyl12, '#6b757d', q * 1.185, 0, 0, 0, 0, PI / 2, 0.11, 0.04, 0.11); for (let k = 0; k < 8; k++) { const a = k / 8 * PI2; w.add(G.cyl6, '#5a646c', q * 1.185, Math.cos(a) * 0.2, Math.sin(a) * 0.2, 0, 0, PI / 2, 0.028, 0.03, 0.028); } } const m = w.mesh(); m.position.set(0, 0.5, z); g.add(m); return m; });
+    const hl = new THREE.Mesh(G.box, new THREE.MeshBasicMaterial({ color: '#fff3cf' })); hl.visible = false; g.add(hl);
+    g.userData.noCol = true; g.visible = false; K.scene.add(g);
+    return { g, wheels };
+  }
+  return { build, placed, makeBus };
 })();

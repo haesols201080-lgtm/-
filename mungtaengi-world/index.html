@@ -18,24 +18,40 @@
 
     <div id="hud" class="ingame">
       <div class="hud-main">
-        <canvas id="hudface" width="64" height="64"></canvas>
+        <div class="hud-face"><canvas id="hudface" width="128" height="128"></canvas><b id="lv">1</b></div>
         <div class="hud-stats">
-          <div class="hud-row"><b id="lv">Lv.1</b><span id="gold" class="gold">10,000원</span><span class="pieces" title="뭉탱이 조각">조각 <b id="pieces">0/5</b></span><span id="clock">낮</span></div>
-          <div id="hpbar" class="bar hp"><i></i><span></span></div>
+          <div class="hud-row"><b class="hud-name">케저씨</b><span id="title2"></span></div>
+          <div id="hpbar" class="bar hp"><u></u><i></i><span></span></div>
           <div id="mpbar" class="bar mp"><i></i><span></span></div>
           <div id="expbar" class="bar exp"><i></i></div>
+          <div class="hud-row low"><span id="gold" class="gold">10,000원</span><span class="pieces" title="뭉탱이 조각"><span class="pc"></span><span class="pc"></span><span class="pc"></span><span class="pc"></span><span class="pc"></span><b id="pieces">0/5</b></span></div>
         </div>
-      </div>
-      <div class="hud-keys">
-        <span id="sk1" class="key">1 빨개맨</span><span id="sk2" class="key">2 실험맨</span><span id="sk3" class="key">3 오메가</span>
-        <span class="key">Space 점프</span><span class="key">Shift 대시</span>
-        <span class="key">4 치킨 <b id="it4">0</b></span><span class="key">5 진정제 <b id="it5">0</b></span><span class="key">6 쏘울 <b id="it6">0</b></span>
       </div>
       <div id="rev"></div>
     </div>
     <canvas id="minimap" class="ingame" width="300" height="300"></canvas>
-    <div id="mission" class="ingame hidden"></div>
-    <div id="bossbar" class="hidden"><span class="bn"></span><div class="bb"><i></i></div></div>
+    <div id="mapinfo" class="ingame"><span id="clock">낮</span><b id="place">뭉탱이 마을</b></div>
+    <div id="tracker" class="ingame"><div id="quest"><i></i><div><b class="qt"></b><span class="qo"></span></div><em class="qd"></em></div><div id="side"></div><div id="mission" class="hidden"></div></div>
+    <div id="skills" class="ingame">
+      <div class="slot" data-s="1"><canvas width="96" height="96"></canvas><i></i><kbd>1</kbd><small>빨개맨</small></div>
+      <div class="slot" data-s="2"><canvas width="96" height="96"></canvas><i></i><kbd>2</kbd><small>실험맨</small></div>
+      <div class="slot" data-s="3"><canvas width="96" height="96"></canvas><i></i><kbd>3</kbd><small>오메가</small></div>
+      <div class="slot dash" data-s="dash"><canvas width="96" height="96"></canvas><i></i><kbd>Shift</kbd><small>대시</small></div>
+      <div class="gap"></div>
+      <div class="slot item" data-s="4"><canvas width="96" height="96"></canvas><kbd>4</kbd><b id="it4">0</b></div>
+      <div class="slot item" data-s="5"><canvas width="96" height="96"></canvas><kbd>5</kbd><b id="it5">0</b></div>
+      <div class="slot item" data-s="6"><canvas width="96" height="96"></canvas><kbd>6</kbd><b id="it6">0</b></div>
+    </div>
+    <div id="combo" class="ingame"></div>
+    <div id="bossbar" class="hidden"><span class="bn"></span><div class="bb"><u></u><i></i></div></div>
+    <div class="lbox top"></div><div class="lbox bot"></div>
+    <div id="news" class="hidden"></div>
+    <div id="hint" class="hidden"></div>
+    <div id="bosstitle" class="hidden"></div>
+    <div id="reward" class="hidden"></div>
+    <div id="card" class="hidden"></div>
+    <div id="sub" class="hidden"></div>
+    <button id="skip">건너뛰기</button>
 
     <div id="banner" class="hidden"></div>
     <div id="toast" class="hidden"></div>
@@ -57,19 +73,21 @@
     <div id="fade"></div>
 
     <div id="title">
-      <div class="title-box">
-        <div id="titleimg"></div>
-        <h1>뭉탱이 월드</h1>
-        <p class="sub">케인 밈과 짤로 만든 3D 판타지 오픈월드 팬게임</p>
+      <div class="t-shade"></div>
+      <div class="t-left">
+        <p class="t-pre">웰컴 투 더</p>
+        <h1>뭉탱이<br>월드</h1>
+        <p class="sub">케인 밈으로 만든 판타지 오픈월드</p>
         <div id="loading"><div id="loadbar"><i></i></div><p id="loadtxt">짤 불러오는 중...</p></div>
         <div class="title-btns">
-          <button id="newgame" class="btn big">새로 시작</button>
-          <button id="continue" class="btn big">이어하기</button>
-          <button id="zzalbtn" class="btn">짤 관리</button>
-          <button id="helpbtn" class="btn">조작법</button>
+          <button id="continue" class="tbtn">이어하기</button>
+          <button id="newgame" class="tbtn">새로 시작</button>
+          <button id="helpbtn" class="tbtn">조작법</button>
+          <button id="zzalbtn" class="tbtn">짤 관리</button>
         </div>
-        <p class="disclaimer">비공식 팬게임. 짤은 네이버 이미지 검색으로 모은 케인 방송 짤이고, 「짤 관리」에서 원하는 짤로 바꾸거나 더 넣을 수 있어.</p>
       </div>
+      <div id="titleimg"></div>
+      <p class="disclaimer">비공식 팬게임. 짤은 네이버 이미지 검색으로 모은 케인 방송 짤이고, 「짤 관리」에서 원하는 짤로 바꾸거나 더 넣을 수 있어.</p>
     </div>
     <div id="ad" class="hidden"></div>
     <div id="modal" class="hidden"></div>
@@ -90,6 +108,7 @@
 <script src="js/faces.js"></script>
 <script src="js/human.js"></script>
 <script src="js/actors3d.js"></script>
+<script src="js/bgm.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/game.js"></script>
 </body>

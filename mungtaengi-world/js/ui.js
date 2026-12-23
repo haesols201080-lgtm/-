@@ -27,12 +27,24 @@ const UI = (() => {
     o.connect(g); g.connect(a.destination);
     o.start(t0); o.stop(t0 + dur + 0.03);
   }
+  // 잡음 소리: 바람 가르는 소리 · 타격 · 발소리
+  let nbuf = null;
+  function noise(dur, f0, f1, vol, q = 0.8, delay = 0, type = 'bandpass', att = 0.004) {
+    if (!st.sound) return; const a = audio(); if (!a) return;
+    if (!nbuf) { nbuf = a.createBuffer(1, a.sampleRate, a.sampleRate); const d = nbuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    const t0 = a.currentTime + delay, n = a.createBufferSource(), b = a.createBiquadFilter(), g = a.createGain();
+    n.buffer = nbuf; b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f0, t0); b.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(vol, t0 + att); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    n.connect(b); b.connect(g); g.connect(a.destination); n.start(t0, Math.random() * 0.4); n.stop(t0 + dur + 0.03);
+  }
   const SFX = {
-    hit: () => tone(220, 0.08, 'square', 0.04, 0.5),
-    crit: () => { tone(660, 0.08, 'square', 0.05); tone(990, 0.12, 'square', 0.05, 1, 0.06); },
-    hurt: () => tone(150, 0.18, 'sawtooth', 0.05, 0.5),
+    swing: () => noise(0.17, 700, 2600, 0.12, 1.3, 0, 'bandpass', 0.05), swing2: () => { noise(0.26, 420, 1900, 0.17, 1.1, 0, 'bandpass', 0.08); },
+    hit: () => { tone(170, 0.13, 'sine', 0.2, 0.32); noise(0.07, 2400, 700, 0.16, 0.7); noise(0.03, 5200, 3000, 0.08, 0.7); },
+    crit: () => { tone(190, 0.22, 'sine', 0.26, 0.24); noise(0.14, 3000, 500, 0.24, 0.6); tone(1760, 0.18, 'triangle', 0.05, 0.96, 0.02); },
+    hurt: () => { tone(140, 0.22, 'sine', 0.22, 0.4); noise(0.12, 900, 260, 0.18, 0.8); },
+    step: () => noise(0.075, 520 + Math.random() * 260, 240, 0.045, 0.9), step2: () => noise(0.05, 1500 + Math.random() * 500, 700, 0.035, 1.4),
     coin: () => { tone(988, 0.05, 'square', 0.03); tone(1319, 0.09, 'square', 0.03, 1, 0.05); },
-    dash: () => tone(380, 0.1, 'triangle', 0.04, 2),
+    dash: () => { noise(0.24, 500, 3200, 0.15, 0.9, 0, 'bandpass', 0.04); },
     level: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.13, 'square', 0.05, 1, i * 0.08)),
     dona: () => { tone(880, 0.16, 'sine', 0.08); tone(1175, 0.28, 'sine', 0.08, 1, 0.16); },
     boss: () => [196, 185, 175, 165].forEach((f, i) => tone(f, 0.26, 'sawtooth', 0.05, 1, i * 0.2)),
@@ -44,11 +56,16 @@ const UI = (() => {
     no: () => tone(180, 0.32, 'square', 0.05, 0.7),
     blip: () => tone(760, 0.025, 'square', 0.015),
     soul: () => [523, 587, 659, 784, 659, 587, 523, 784].forEach((f, i) => tone(f, 0.2, 'triangle', 0.05, 1, i * 0.17)),
-    boom: () => tone(90, 0.4, 'sawtooth', 0.07, 0.4),
+    boom: () => { tone(105, 0.55, 'sine', 0.32, 0.3); noise(0.5, 1400, 90, 0.26, 0.5, 0, 'lowpass'); },
     shoot: () => tone(520, 0.06, 'square', 0.025, 0.6),
+    quest: () => [523, 698, 880].forEach((f, i) => tone(f, 0.28, 'triangle', 0.06, 1, i * 0.11)),
+    fall: () => { tone(900, 1.3, 'triangle', 0.09, 0.12); tone(300, 0.5, 'square', 0.03, 0.4); },
+    bus: () => { tone(70, 1.6, 'sawtooth', 0.05, 1.3); tone(415, 0.3, 'square', 0.04, 1, 0.7); tone(415, 0.45, 'square', 0.04, 1, 1.1); },
+    mach: () => tone(200, 0.35, 'sawtooth', 0.06, 9),
+    fly: () => { tone(110, 3.2, 'sawtooth', 0.05, 5); [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.5, 'triangle', 0.05, 1, 0.8 + i * 0.25)); },
     jump: () => tone(420, 0.12, 'triangle', 0.035, 1.8),
-    land: () => tone(140, 0.08, 'triangle', 0.04, 0.6),
-    slam: () => { tone(110, 0.35, 'sawtooth', 0.07, 0.35); tone(70, 0.4, 'square', 0.04, 0.5, 0.03); },
+    land: () => { noise(0.1, 700, 200, 0.09, 0.8); tone(110, 0.09, 'sine', 0.08, 0.6); },
+    slam: () => { tone(120, 0.45, 'sine', 0.34, 0.27); noise(0.38, 2200, 110, 0.28, 0.5, 0, 'lowpass'); },
   };
   const sfx = n => { try { SFX[n] && SFX[n](); } catch (_) { } };
 
@@ -136,6 +153,43 @@ const UI = (() => {
     clearTimeout(cutin.t); cutin.t = setTimeout(() => c.classList.add('hidden'), ms);
   }
 
+  // ---------- 연출 화면: 자막 · 검은 화면 글 · 보스 이름 · 보상 · 속보 · 도움말 ----------
+  function scene(on, next, skip) { st.scene = on ? { next, skip } : null; document.body.classList.toggle('cine', !!on); if (!on) card(null); }
+  const skipScene = () => st.scene && st.scene.skip();
+  function sub(name, text, ms, color) {
+    const el = $('#sub'); clearTimeout(sub.t);
+    if (!name && !text) { el.classList.add('hidden'); return; }
+    el.innerHTML = '<b></b><span></span>'; el.firstChild.textContent = name || ''; el.firstChild.style.color = color || ''; el.lastChild.textContent = text;
+    el.classList.remove('hidden', 'show'); void el.offsetWidth; el.classList.add('show');
+    if (ms) sub.t = setTimeout(() => el.classList.add('hidden'), ms);
+  }
+  function card(lines, o = {}) {
+    const el = $('#card');
+    if (!lines) { el.classList.add('out'); clearTimeout(card.t); card.t = setTimeout(() => el.classList.add('hidden'), 700); return; }
+    clearTimeout(card.t); el.className = o.cls || ''; el.innerHTML = '';
+    for (const [t, c] of lines) { const d = document.createElement('div'); d.className = c || ''; d.textContent = t; el.appendChild(d); }
+    return el;
+  }
+  function bossTitle(key, name, sub2, ms = 3200) {
+    const el = $('#bosstitle'); if (!name) { clearTimeout(bossTitle.t); el.classList.add('hidden'); return; } el.innerHTML = '<div class="bt-pic"></div><div class="bt-t"><small></small><b></b></div>';
+    if (key) el.querySelector('.bt-pic').appendChild(ZZAL.imgEl(key)); el.querySelector('b').textContent = name; el.querySelector('small').textContent = sub2 || '';
+    el.classList.remove('hidden', 'show'); void el.offsetWidth; el.classList.add('show'); clearTimeout(bossTitle.t); bossTitle.t = setTimeout(() => el.classList.add('hidden'), ms);
+  }
+  function reward(key, title, text, ms = 4200) {
+    const el = $('#reward'); el.innerHTML = '<div class="rw-pic"></div><div><small>새 능력</small><b></b><p></p></div>';
+    el.querySelector('.rw-pic').appendChild(ZZAL.imgEl(key)); el.querySelector('b').textContent = title; el.querySelector('p').textContent = text;
+    el.classList.remove('hidden', 'show'); void el.offsetWidth; el.classList.add('show'); sfx('level'); clearTimeout(reward.t); reward.t = setTimeout(() => el.classList.add('hidden'), ms);
+  }
+  function news(text, ms = 6500) {
+    const el = $('#news'); el.innerHTML = '<b>뭉탱일보 속보</b><span></span>'; el.lastChild.textContent = text;
+    el.classList.remove('hidden', 'show'); void el.offsetWidth; el.classList.add('show'); clearTimeout(news.t); news.t = setTimeout(() => el.classList.add('hidden'), ms);
+  }
+  function hint(keysArr, text, ms = 6500) {
+    const el = $('#hint'); el.innerHTML = ''; for (const k of keysArr) { const b = document.createElement('kbd'); b.textContent = k; el.appendChild(b); }
+    const s = document.createElement('span'); s.textContent = text; el.appendChild(s);
+    el.classList.remove('hidden', 'show'); void el.offsetWidth; el.classList.add('show'); clearTimeout(hint.t); hint.t = setTimeout(() => el.classList.add('hidden'), ms);
+  }
+
   // ---------- 대화창 ----------
   function dialog(lines) {
     return new Promise(resolve => {
@@ -192,7 +246,7 @@ const UI = (() => {
     closeDialog(k);
   }
   function advance() {
-    const d = st.dialog; if (!d) return;
+    const d = st.dialog; if (!d) { if (st.scene) st.scene.next(); return; }
     if (d.typing) { finishTyping(); return; }
     if (d.lines[d.i].choices) return;
     if (d.i < d.lines.length - 1) { d.i++; showLine(); }
@@ -291,11 +345,12 @@ const UI = (() => {
   function init() {
     chatEl = $('#chatlog');
     $('#dialog').addEventListener('click', advance);
+    $('#skip').addEventListener('click', e => { e.stopPropagation(); skipScene(); });
   }
 
   return {
     st, init, sfx, say, chat, burst, kane, sys, randNick, toast, banner, react, cutin,
-    dialog, advance, choose, get dialogOpen() { return !!st.dialog; }, modal, closeModal,
+    dialog, advance, choose, get dialogOpen() { return !!st.dialog || !!st.scene; }, scene, skipScene, sub, card, bossTitle, reward, news, hint, modal, closeModal,
     get modalOpen() { return !!st.modal; }, donation, ad, get adOpen() { return st.ad; },
     adSkip: () => st.adSkip && st.adSkip(), pick, audio, get hukCount() { return hukN; },
   };

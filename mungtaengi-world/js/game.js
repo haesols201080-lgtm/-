@@ -84,13 +84,14 @@
       subT: 60 + rnd() * 40, seatT: 75 + rnd() * 45, title: '',
       deathAt: [], muteT: 0, muteBreak: 0, campLoot: false, campCd: 0, stressCd: 0, gaeheon: 0, ringCd: 0,
       stockCd: 0, martCd: 0, orchCd: 0, pred: null,
+      met: {}, perks: {}, hints: {}, hq: 0, ended: false, lastBoss: null, busIn: false, busWave: false, hidePlayer: false, pose: null, q: null,
     };
   }
   function newPlayer() {
     const [x, z] = World3D.spots.spawn;
     return { x, z, y: hAt(x, z), vy: 0, grounded: true, r: 0.55, cr: 0.42, dir: { x: 0, z: -1 }, ang: Math.PI, scale: 1,
       hp: 100, maxHp: 100, mp: 60, maxMp: 60, lv: 1, exp: 0, gold: 10000, atk: 12,
-      atkCd: 0, swing: -1, dashT: 0, dashCd: 0, dashDir: { x: 0, z: -1 }, inv: 0, hurtT: 0, combo: 0, comboT: 0,
+      atkCd: 0, swing: -1, dashT: 0, dashCd: 0, dashDir: { x: 0, z: -1 }, inv: 0, hurtT: 0, combo: 0, comboT: 0, step: 0, stepT: 0, kind: 0,
       redT: 0, redTick: 0, bigT: 0, smallT: 0, omegaT: 0, beamDir: { x: 0, z: -1 }, beamTick: 0, bow: 0, bowT: 0,
       moving: false, speed: 0, lowWarned: false, calmHint: false, critT: 0, quiet: 0, slam: false, kofT: 0, dakT: 0, jukT: 0, ringT: 0 };
   }
@@ -102,7 +103,8 @@
     const d = { v: 3, p: { x: p.x, z: p.z, hp: p.hp, maxHp: p.maxHp, mp: p.mp, maxMp: p.maxMp, lv: p.lv, exp: p.exp, gold: p.gold, atk: p.atk },
       pieces: S.pieces, bossesDown: S.bossesDown, items: S.items, hasPet: S.hasPet, skills: S.skills, seen: S.seen, clock: S.clock,
       stats: S.stats, won: S.won, soulDay: S.soulDay, noinLoss: S.noinLoss, skibiya: S.skibiya,
-      chests: S.chests, stickBroke: S.stickBroke, tennisOk: S.tennisOk, hukGift: S.hukGift, campLoot: S.campLoot, gaeheon: S.gaeheon, pred: S.pred };
+      chests: S.chests, stickBroke: S.stickBroke, tennisOk: S.tennisOk, hukGift: S.hukGift, campLoot: S.campLoot, gaeheon: S.gaeheon, pred: S.pred,
+      met: S.met, perks: S.perks, hints: S.hints, hq: S.hq, ended: S.ended };
     try { localStorage.setItem(SAVE, JSON.stringify(d)); } catch (_) { }
   }
   function loadSave() {
@@ -130,7 +132,8 @@
     if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'tab'].includes(k)) e.preventDefault();
     if (UI.adOpen) { if (k === 'enter' || k === ' ' || k === 'escape') UI.adSkip(); return; }
     if (UI.dialogOpen) {
-      if (['e', ' ', 'enter', 'j', 'f'].includes(k)) UI.advance();
+      if (k === 'escape' && UI.st.scene) UI.skipScene();
+      else if (['e', ' ', 'enter', 'j', 'f'].includes(k)) { if (!e.repeat) UI.advance(); }
       if (['1', '2', '3', '4'].includes(k)) UI.choose(+k - 1);
       return;
     }
@@ -182,6 +185,7 @@
   const endDrag = e => {
     if (!drag || e.pointerId !== drag.id) return;
     const d = drag; drag = null;
+    if (UI.st.scene && d.moved <= 8) { UI.advance(); return; }
     if (d.type === 'mouse' && d.moved <= 5 && d.btn === 0 && S && S.mode === 'play' && !blocking()) attack(aimAt(e.clientX, e.clientY));
   };
   cv.addEventListener('pointerup', endDrag);
@@ -258,10 +262,11 @@
       see('bankrupt');
     }
   }
+  const koP = () => (S.perks.kogoemul ? 1500 : 3000);
   function koPenalty(count) {
     if (S.blessT > 0) { pf('뭉신의 가호! 코 면제', '#f783ac', 15); return; }
-    S.stats.ko += count;
-    addGold(-3000 * count, '코 ' + count + '개');
+    S.stats.ko += count; S.stats.koWon = (S.stats.koWon != null ? S.stats.koWon : (S.stats.ko - count) * 3000) + koP() * count;
+    addGold(-koP() * count, '코 ' + count + '개');
     UI.sfx('ko');
     UI.burst('ko', 2);
   }
@@ -287,7 +292,7 @@
     mukai: () => openGacha(), heumman: () => openQuiz(), kehyeop: () => talkKehyeop(), hantang: () => talkHantang(), sorry: () => talkSorry(),
     soul: () => talkSoul(), oldkane: () => talkOldkane(), bankrupt: () => talkBankrupt(),
   };
-  const npcActors = {};
+  const npcActors = {}, tankActors = [];
   let standeeObj = null;
   function npcBase(id) {
     const [x, z] = World3D.spots[id];
@@ -302,6 +307,11 @@
       a.root.position.set(b.x, b.y, b.z);
       a.root.rotation.y = b.ang0;
       npcActors[id] = a;
+    }
+    // 연구소 수조 속 실험체
+    if (!tankActors.length) for (const t of World3D.tanks) {
+      const a = Actors.make({ key: t.key, top: 'tee', shirt: '#dfe9e4', pants: '#c9d6cf', shoe: '#dfe9e4', scale: 0.98 });
+      a.root.position.set(t.x, hAt(t.x, t.z) + 0.95, t.z); a.root.rotation.y = Math.PI * 0.05 * (t.k - 1.5); tankActors.push(a);
     }
   }
   function setupNPCs() {
@@ -321,6 +331,7 @@
       if (t.id === 'predict' && t.board) { t.board.bet = S.pred ? (S.pred.win ? '케저씨 승리' : '케저씨 패배') : null; t.board.msg = ''; t.board.dirty = true; }
       S.npcs.push({ id: t.id, key: null, name: t.name, x: t.x, z: t.z, y: hAt(t.x, t.z), rr: t.rr || 1, talk: PROP_TALK[t.id], invisible: true, prop: true, h: t.h || 2.4, ref: t });
     }
+    queueActors.forEach((q, i) => S.npcs.push({ id: 'queue', key: null, name: '정류장 사람', x: q.x, z: q.z, y: gAt(q.x, q.z), actor2: q, hide: () => !q.on, invisible: true, quiet: true, h: 2.0, talk: () => UI.dialog([{ name: '정류장 사람', text: pick(DATA.story.queue) }]) }));
     if (standeeObj) standeeObj.visible = !!S.won;
     if (S.won) addStandee();
   }
@@ -335,7 +346,8 @@
   function nearestNPC(range = 3.2) {
     let best = null, bd = range;
     for (const n of S.npcs) {
-      const d = Math.hypot(n.x - p.x, n.z - p.z) - (n.rr || 0);
+      if (n.hide && n.hide()) continue;
+      const d = Math.hypot(n.x - p.x, n.z - p.z) - (n.rr || 0) + (n.quiet ? 0.6 : 0);
       if (d < bd) { bd = d; best = n; }
     }
     return best;
@@ -866,23 +878,26 @@
     if (S.barkT <= 0) {
       S.barkT = 3.5 + rnd() * 3;
       const near = S.npcs.filter(n => n.actor && DATA.npcBarks[n.id] && !n.bark && CAM.talk !== n && Math.hypot(n.x - p.x, n.z - p.z) < 13);
-      if (near.length) { const n = pick(near); n.bark = { text: pick(DATA.npcBarks[n.id]), t: 0 }; }
+      if (near.length) { const n = pick(near); n.bark = { text: rnd() < 0.4 && S.met.kehwang ? pick(S.won ? DATA.story.wonRumor : DATA.story.rumor[Math.min(5, S.pieces)]) : pick(DATA.npcBarks[n.id]), t: 0 }; }
     }
     for (const n of S.npcs) if (n.bark) { n.bark.t += dt; if (n.bark.t > 3.4) n.bark = null; }
   }
 
   async function talkKetki() {
-    const touch = isTouch();
+    if (S.met.ketki) {
+      const q = S.q || quest();
+      await UI.dialog([say('ketki', S.won ? '44번 버스 타고 집에 간다며? 가기 전에 한판 더!' : `지금은 "${q.obj}"! 화면 오른쪽 위에 적혀 있어.`),
+        say('ketki', '도네 닉네임이나 메시지에 "코"가 있으면 하나당 ' + koP().toLocaleString('ko-KR') + '원씩 빠지는 거 알지? 빚지면 케숙이네 가게에서 밴이야.')]);
+      return;
+    }
     await UI.dialog([
-      say('ketki', '안녕! 난 전학생 케트키야. 여긴 케인 짤로 만들어진 뭉탱이 월드야.'),
-      touch ? say('ketki', '왼쪽 아래를 누르고 끌면 이동, 화면 빈 곳을 끌면 시점이 돌아가.')
-        : say('ketki', '이동은 WASD나 방향키, 마우스로 화면을 끌면 시점이 돌아가고 휠로 줌이 돼. C를 누르면 카메라가 등 뒤로 와.'),
-      touch ? say('ketki', '오른쪽 큰 버튼이 공격, 그 옆이 점프랑 대시야. 점프한 채로 공격하면 내려찍기!')
-        : say('ketki', '공격은 J나 클릭, 스페이스는 점프, Shift는 대시! 점프한 채로 공격하면 내려찍기야. 보스가 쏘는 낮은 탄은 점프로 넘어.'),
-      say('ketki', 'E로 대화, 1·2·3은 스킬, 4·5·6은 아이템(치킨·진정제·쏘울 드링크), M은 지도, G는 도감, Esc는 메뉴야.'),
-      say('ketki', '오른쪽은 방송 채팅창이야. 가끔 도네가 들어오는데... 닉네임이나 메시지에 "코"가 있으면 하나당 3000원씩 빠져.'),
-      say('ketki', '돈이 마이너스가 되면 케숙이네 가게에서 밴당하니까 조심해! 먼저 북쪽 궁전의 케황한테 가봐.'),
+      say('ketki', '하늘에서 뿌웅 하고 떨어지길래 놀랐잖아! 난 전학생 케트키. 케인이랑 치트키를 합쳐서 케트키야.'),
+      say('player', '아니 나 방송 중이었는데? 집에 가야 돼. 방음부스에 불도 안 끄고 왔어.', '케저씨'),
+      say('ketki', '집에 가려면 동인천역에서 44번 버스를 타야 하는데... 요즘 그 버스가 안 서.'),
+      say('player', '버스가 왜 안 서?', '케저씨'),
+      say('ketki', '정류장에 뭉탱이가 없거든. 자세한 건 저기 북쪽 궁전의 케황한테 물어봐! 노란 표시만 따라가면 돼.'),
     ]);
+    S.met.ketki = 1; UI.sfx('quest'); save();
   }
   const BOSS_WHERE = { chunjat: '북서쪽 춘잣의 숲', kogoemul: '북동쪽 코괴물 사막', halla: '북쪽 할아방탱이 설원',
     dragon: '남동쪽 은평구', jangyeom: '남서쪽 장염 늪' };
@@ -897,15 +912,18 @@
       return;
     }
     const lines = [];
-    if (S.pieces === 0) {
+    if (!S.met.kehwang) {
       lines.push(say('kehwang', '짐이 케황이니라. 이 왕관은... 신경 쓰지 마라.'));
-      lines.push(say('kehwang', '남쪽 동인천역에 무빙맨이 나타나 세상을 뭉탱이로 만들려 하고 있다.'));
-      lines.push(say('movingman', '그냥 뭉탱이로 있단 말이야.', '무빙맨'));
-      lines.push(say('kehwang', '다섯 지역의 보스를 쓰러뜨리고 뭉탱이 조각 5개를 모아 오너라.'));
-      lines.push(say('kehwang', '조각이 3개 모이면 오메가 케인의 힘이 깨어날 것이다. 서쪽 오메가 연구소에도 들러 보거라.'));
-    } else lines.push(say('kehwang', `벌써 ${S.pieces}개나 모았구나! 근본이로다.`));
-    lines.push(say('kehwang', '남은 보스: ' + left.map(b => DATA.bosses[b].name + '(' + BOSS_WHERE[b] + ')').join(', ')));
+      lines.push(say('kehwang', '동인천역 정류장은 본디 한 줄 서기가 아니었다. 다들 그냥 뭉탱이로 있다가, 44번 버스가 오면 눈치껏 탔느니라.'));
+      lines.push(say('movingman', '그냥 뭉탱이로 있단 말이야.', '그날의 무빙맨'));
+      lines.push(say('kehwang', '헌데 무빙맨이 지 혼자! 새치기를 했다. 그 바람에 뭉탱이가 다섯 조각으로 깨져 온 섬에 흩어졌고, 사람이 없으니 버스도 서지 않는다.'));
+      lines.push(say('player', '그럼 저 집에 못 가요?', '케저씨'));
+      lines.push(say('kehwang', '조각을 주운 놈들이 하나씩 끌어안고 내놓질 않느니라. 다섯 조각을 되찾으면 정류장에 다시 뭉탱이가 생길 것이다.'));
+      lines.push(say('kehwang', '첫 조각은 북서쪽 춘잣의 숲에 있다. 가거라, 선발대에게 영광을!'));
+    } else lines.push(say('kehwang', S.pieces ? `벌써 ${S.pieces}개나 모았구나! 근본이로다. 정류장에 사람이 ${S.pieces}명 돌아왔다더라.` : '아직 여기 있느냐? 북서쪽 숲이니라.'));
+    if (S.met.kehwang) lines.push(say('kehwang', '남은 조각: ' + left.map(b => DATA.bosses[b].name + '(' + BOSS_WHERE[b] + ')').join(', ')));
     await UI.dialog(lines);
+    if (!S.met.kehwang) { S.met.kehwang = S.met.ketki = 1; UI.sfx('quest'); UI.news(DATA.story.news[nextBoss()] || DATA.story.news.station); setTimeout(() => { if (S.mode === 'play') hint('map'); }, 1500); save(); }
   }
   async function talkInn() {
     const c = await UI.dialog([say('sleep', '어서 와... 한숨 자고 갈래? 숙박은 공짜야.', '여관 주인'),
@@ -988,6 +1006,7 @@
     } else UI.burst(['ㅋㅋㅋㅋ', '냉정 ㄷㄷ'], 2);
   }
   async function talkHantang() {
+    if (S.hq === 0 || S.hq === 2) { await hantangQuest(); return; }
     const c = await UI.dialog([say('hantang', '안녕! 나는 한탕이야. ALTI에서 왔어!', '한탕이'),
       { key: 'hantang', name: '한탕이', text: '무슨 얘기 할래?', choices: ['한탕이 귀엽다', '너 NFT로 한탕 했다며?', '한탕이 인형 어디서 팔아?'] }]);
     if (c === 0) {
@@ -1011,16 +1030,21 @@
     }
   }
   async function talkBusstop() {
-    if (S.won) { await UI.dialog([{ text: '버스가 떠났다. 오늘 방송은 끝났다.', name: '동인천역' }]); return; }
+    const nm = '동인천역 버스정류장';
     if (S.boss && S.boss.d.final) return;
-    if (S.pieces < 5) {
-      await UI.dialog([{ name: '동인천역 버스정류장', text: `버스가 안 온다... 뭉탱이 조각이 모자라다. (${S.pieces}/5)` },
-        say('movingman', '그냥 뭉탱이로 있단 말이야.', '어디선가 들리는 목소리')]);
+    if (S.won) {
+      const c = await UI.dialog([{ name: '44번 버스', text: S.ended ? '44번 버스가 또 서 있다. 유리창에 손자국이 가득하다.' : '문이 열렸다. 이걸 타면 집에 갈 수 있다.' }, { key: 'player', name: '케저씨', text: S.ended ? '한 번 더 탈까?' : '이제 집에 가자. 방음부스 불도 꺼야 되고.', choices: ['탄다', '아직 더 놀래'] }]);
+      if (c === 0) rideHome();
       return;
     }
-    const c = await UI.dialog([{ name: '동인천역 버스정류장', text: '뭉탱이 조각 5개가 빛나기 시작한다...' },
-      { key: 'movingman', name: '무빙맨', text: '그냥 뭉탱이로 있단 말이야.', choices: ['싸운다', '아직은...'] }]);
-    if (c === 0) spawnBoss('movingman');
+    if (S.pieces < 5) {
+      await UI.dialog([{ name: nm, text: S.pieces ? `뭉탱이로 서 있는 사람이 ${S.pieces}명. 버스가 서려면 다섯 명은 있어야 할 것 같다.` : '아무도 없다. 44번 버스가 그냥 지나가 버린다...' },
+        S.pieces ? { name: '정류장 사람', text: pick(DATA.story.queue) } : say('movingman', '그냥 뭉탱이로 있단 말이야.', '어디선가 들리는 목소리')]);
+      return;
+    }
+    const c = await UI.dialog([{ name: nm, text: '다섯 명이 모였다. 이제 누가 봐도 뭉탱이다. 멀리서 버스 소리가 들린다...', choices: ['버스를 기다린다', '아직은...'] }]);
+    if (c !== 0) return;
+    if (S.bossesDown.movingman) { if (S.met.bus) { parkBus(); finalFight('gatpa'); } else busArrives(); } else meetMovingman();
   }
   async function talkKehyeop() {
     if (S.mission) {
@@ -1327,6 +1351,7 @@
           g.strokeText(t, x, y + size / 26); g.fillStyle = down ? '#8ce99a' : '#ff8787'; g.fillText(t, x, y + size / 26);
         }
       }
+      const qq = quest(); if (qq.t) { const x = mx(qq.t[0]), y = mx(qq.t[1]); flagPath(g, x, y - 20, 18); g.fillStyle = '#ffcf33'; g.strokeStyle = '#2b2000'; g.lineWidth = 4; g.fill(); g.stroke(); }
       // 케저씨 (화살표)
       g.save(); g.translate(mx(p.x), mx(p.z)); g.rotate(Math.atan2(p.dir.z, p.dir.x));
       g.fillStyle = '#ff2d55'; g.strokeStyle = '#fff'; g.lineWidth = 3;
@@ -1334,7 +1359,7 @@
       g.restore();
       box.appendChild(c);
       const info = document.createElement('p');
-      info.textContent = `뭉탱이 조각 ${S.pieces}/5 · 빨간 화살표가 케저씨`;
+      info.textContent = `${quest().title} · ${quest().obj}`;
       box.appendChild(info);
       const cl = document.createElement('button'); cl.className = 'btn close'; cl.textContent = '닫기 (M)'; cl.onclick = close;
       box.appendChild(cl);
@@ -1352,6 +1377,7 @@
         ['지도 (M)', () => openMap()],
         ['짤 관리 (짤 바꾸기·추가)', () => openZzalManager()],
         ['소리: ' + (UI.st.sound ? '켜짐' : '꺼짐'), () => { UI.st.sound = !UI.st.sound; prefsSave(); openMenu(); }],
+        ['음악: ' + (BGM.on ? '켜짐' : '꺼짐'), () => { BGM.setOn(!BGM.on); prefsSave(); openMenu(); }],
         ['도네 읽어주기(TTS): ' + (UI.st.tts ? '켜짐' : '꺼짐'), () => { UI.st.tts = !UI.st.tts; if (!UI.st.tts && window.speechSynthesis) speechSynthesis.cancel(); prefsSave(); openMenu(); }],
         ['그래픽: ' + (pr >= maxPR - 0.01 ? '고화질' : '가볍게'), () => { pr = pr >= maxPR - 0.01 ? Math.max(0.75, maxPR * 0.6) : maxPR; resize(); openMenu(); }],
         ['조작법', () => openHelp()],
@@ -1384,9 +1410,19 @@
   function openZzalManager() {
     UI.modal((box, close) => ZZAL.buildManager(box, close), { cls: 'zm' });
   }
-  function prefsSave() { try { localStorage.setItem('mungtaengi-world-prefs', JSON.stringify({ sound: UI.st.sound, tts: UI.st.tts })); } catch (_) { } }
+  function prefsSave() { try { localStorage.setItem('mungtaengi-world-prefs', JSON.stringify({ sound: UI.st.sound, tts: UI.st.tts, bgm: BGM.on })); } catch (_) { } }
+  // 지금 있는 곳에 맞는 음악
+  let musicT = 0;
+  function music(dt) {
+    if ((musicT -= dt) > 0) return; musicT = 0.4;
+    const play = S && S.mode !== 'title'; BGM.night = !!(play && S.night && !S.boss && !cine);
+    BGM.play(!play ? 'title' : S.riding || (S.credits && UI.modalOpen) ? 'ending' : S.boss ? (S.boss.d.final ? 'final' : 'boss') : cine && !S.met.intro ? 'title' : World3D.BY_ID[S.region] ? S.region : 'wild');
+  }
+  const wake = () => { const a = UI.audio(); if (a) BGM.start(a); };
+  window.addEventListener('pointerdown', wake, true); window.addEventListener('keydown', wake, true);
+  document.addEventListener('visibilitychange', () => { const a = BGM.ctx; if (a) document.hidden ? a.suspend() : a.resume(); });
   function prefsLoad() {
-    try { const d = JSON.parse(localStorage.getItem('mungtaengi-world-prefs') || 'null'); if (d) { UI.st.sound = d.sound !== false; UI.st.tts = d.tts !== false; } } catch (_) { }
+    try { const d = JSON.parse(localStorage.getItem('mungtaengi-world-prefs') || 'null'); if (d) { UI.st.sound = d.sound !== false; UI.st.tts = d.tts !== false; BGM.on = d.bgm !== false; } } catch (_) { }
   }
 
   // ---------- 몬스터 ----------
@@ -1473,9 +1509,9 @@
     const sx = dx / n, sz = dz / n;
     for (let i = 0; i < n; i++) {
       const nx = e.x + sx;
-      if (!World3D.blocked(nx, e.z, r, ignoreProps) && !(e.noTown && World3D.regionAt(nx, e.z).id === 'town')) e.x = nx; else hit = true;
+      if (!World3D.blocked(nx, e.z, r, ignoreProps) && !busHit(nx, e.z, r) && !(e.noTown && World3D.regionAt(nx, e.z).id === 'town')) e.x = nx; else hit = true;
       const nz = e.z + sz;
-      if (!World3D.blocked(e.x, nz, r, ignoreProps) && !(e.noTown && World3D.regionAt(e.x, nz).id === 'town')) e.z = nz; else hit = true;
+      if (!World3D.blocked(e.x, nz, r, ignoreProps) && !busHit(e.x, nz, r) && !(e.noTown && World3D.regionAt(e.x, nz).id === 'town')) e.z = nz; else hit = true;
     }
     return hit;
   }
@@ -1595,7 +1631,8 @@
     const R = World3D.BY_ID[DATA.bosses[id].region];
     return [R.x, R.z];
   }
-  function spawnBoss(id, at) {
+  let lagHp = 1;
+  function spawnBoss(id, at, quiet) {
     const b = DATA.bosses[id];
     const [hx, hz] = at || bossHome(id);
     const look = BOSS_LOOK[id] || {};
@@ -1609,15 +1646,15 @@
     S.mons.push(m);
     S.boss = m;
     see(b.face);
-    UI.cutin(b.face, b.name, b.intro, '#ff3b3b', 2000);
+    if (!quiet) UI.cutin(b.face, b.name, b.intro, '#ff3b3b', 2000);
     UI.kane(`자! ${b.name}${josa(b.name, '을', '를')}! 할 거예요`, 1300);
     setTitle('[케인] 할일함');
-    UI.sfx('boss');
+    if (!quiet) UI.sfx('boss');
     UI.burst('boss', 10, 1600);
     S.viewers += 3000 + Math.floor(rnd() * 3000);
-    $('#bossbar').classList.remove('hidden');
-    $('#bossbar .bn').textContent = b.name;
-    if (id === 'gatpa') {
+    if (!quiet) $('#bossbar').classList.remove('hidden');
+    $('#bossbar .bn').textContent = b.name; lagHp = 1;
+    if (id === 'gatpa' && !quiet) {
       S.reversed = true;
       setTimeout(() => UI.toast('조작이 반대로! (갓파게슝의 영도)', 2600), 800);
     }
@@ -1646,7 +1683,7 @@
     for (const id of DATA.pieceBosses) {
       if (S.bossesDown[id]) continue;
       const [hx, hz] = bossHome(id);
-      if (Math.hypot(p.x - hx, p.z - hz) < 17.5) { spawnBoss(id); return; }
+      if (Math.hypot(p.x - hx, p.z - hz) < 17.5) { if (S.met[id]) spawnBoss(id); else meetBoss(id); return; }
     }
   }
   function after(sec, fn) { S.timers.push({ t: sec, fn }); }
@@ -1923,16 +1960,18 @@
     Actors.shock(b.x, g, b.z, 12, 0.8, '#ffe066');
     giveThanks();
     if (DATA.pieceBosses.includes(b.id)) {
-      addPick('piece', b.x, g, b.z, 1);
+      addPick('piece', b.x, g, b.z, 1); S.lastBoss = b.id;
+      UI.sub(b.name, DATA.story.boss[b.id][3], 3600, '#ff9d9d');
       UI.cutin(b.face, b.name + ' 격파!', '뭉탱이 조각이 떨어졌다', '#f59f00', 1800);
     } else if (b.id === 'movingman') {
-      UI.cutin('movingman', '무빙맨 격파...?', '뭉탱이가... 유리게슝?!', '#7048e8', 1800);
-      const at = [b.x, b.z];
-      setTimeout(() => { if (S.mode === 'play') spawnBoss('gatpa', at); }, 2200);
+      UI.cutin('movingman', '무빙맨 격파!', '유링게숭 아이그냥', '#7048e8', 1800);
+      UI.sub('무빙맨', '유링게숭... 아이그냥... 줄 설게요...', 3000, '#ff9d9d');
+      const S0 = S; setTimeout(() => { if (S === S0 && S.mode === 'play' && !S.boss && !S.won) busArrives(); }, 3000);
     } else if (b.id === 'gatpa') {
       S.reversed = false;
-      S.won = true;
-      setTimeout(showEnding, 1800);
+      S.won = true; parkBus();
+      UI.cutin('gatpa', '갓파게슝 격파!', '유리창 다 닦아 놓고 가!', '#f59f00', 1900);
+      const S0 = S; setTimeout(() => { if (S === S0) { UI.sub('정류장 사람들', '44번 출발합니다! 얼른 타세요!', 4500); setupNPCs(); } }, 2300);
     }
     save();
   }
@@ -1940,7 +1979,7 @@
     S.pieces++;
     see('mungtaengi');
     UI.sfx('piece');
-    UI.cutin('mungtaengi', `뭉탱이 조각 ${S.pieces}/5`, S.pieces >= 5 ? '동인천역으로 가자!' : '그냥 뭉탱이로 있단 말이야.', '#f59f00', 2000);
+    UI.cutin('mungtaengi', `뭉탱이 조각 ${S.pieces}/5`, S.pieces >= 5 ? '이제 누가 봐도 뭉탱이다' : `동인천역 정류장에 사람이 ${S.pieces}명 돌아왔다`, '#f59f00', 2000);
     UI.burst('piece', 5);
     Actors.flash(p.x, p.y + 1.2, p.z, '#ffd43b', 6, 0.6);
     if (S.pieces === 3 && !S.skills[3]) {
@@ -1952,11 +1991,11 @@
         UI.sfx('laser');
       }, 2300);
     }
-    if (S.pieces >= 5) setTimeout(() => UI.toast('남쪽 동인천역 버스정류장으로 가자!', 3000), 2300);
+    afterPiece();
     save();
   }
   function showEnding() {
-    addStandee();
+    addStandee(); S.credits = true;
     UI.burst(['ㅊㅊㅊㅊㅊ', '엔딩 ㄷㄷ', '근본', 'ㅁㅌㅇ', '봤냐맨이야', '헉', '오늘 방송 근본'], 14, 2500);
     UI.kane(`오늘 방송 끝! ${won(S.stats.dona)} 했네~ 끝.`, 1500);
     UI.kane('오늘 장사 끝! 300명 빼고 다 나가!', 4200);
@@ -1966,10 +2005,10 @@
       box.appendChild(ZZAL.imgEl('ending', 'end-img'));
       const t = document.createElement('div'); t.className = 'end-text';
       const mins = Math.round(S.stats.playTime / 60);
-      t.innerHTML = `<h2>뭉탱이 월드에 평화가 찾아왔다!</h2>
-        <p>무빙맨과 갓파게슝을 물리쳤다. 이제 아무도 뭉탱이로 있지 않아도 된다.</p>
+      t.innerHTML = `<h2>다녀왔습니다~</h2>
+        <p>44번 버스는 동인천을 지나 방음부스 앞에 섰다. 방송은 켜져 있었고, 채팅창에는 아직 뭉탱이가 있었다.</p>
         <ul><li>레벨 ${p.lv} · 잡은 몬스터 ${S.stats.kills}마리 · 쓰러진 횟수 ${S.stats.deaths}번</li>
-        <li>받은 도네 ${won(S.stats.dona)} · 코 ${S.stats.ko}개 (-${won(S.stats.ko * 3000)})</li>
+        <li>받은 도네 ${won(S.stats.dona)} · 코 ${S.stats.ko}개 (-${won(S.stats.koWon != null ? S.stats.koWon : S.stats.ko * 3000)})</li>
         <li>모은 짤 ${Object.keys(S.seen).length}개 · 플레이 ${mins}분</li></ul>
         <p class="kane-line">케인: 오늘 방송 끝! ${won(S.stats.dona)} 했네~ 끝.</p>
         <p>♪ 작별의 노래 (청소기 색소폰 ver.) ♪ · 오늘 장사 끝! 300명 빼고 다 나가!</p>`;
@@ -1978,6 +2017,265 @@
       b.onclick = close;
       box.appendChild(b);
     }, { cls: 'ending' });
+  }
+
+  // =====================================================================
+  //  이야기: 컷신 · 퀘스트 · 보스 보상 · 44번 버스
+  // =====================================================================
+  let cine = null, bus = null;
+  const queueActors = [];
+  const ez = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  function playCine(beats, end) {
+    for (const k in keys) keys[k] = false;
+    joy.x = joy.y = 0;
+    cine = { beats, i: -1, t: 0, end };
+    UI.scene(true, nextBeat, () => { let n = 0; while (cine && n++ < 40) nextBeat(true); });
+    nextBeat();
+  }
+  function nextBeat(skip) {
+    const c = cine; if (!c) return;
+    const old = c.beats[c.i]; if (old && old.off) old.off(skip === true);
+    c.i++; c.t = 0;
+    const b = c.beats[c.i];
+    if (!b) { cine = null; UI.scene(false); UI.sub(null); CAM.blend = 0.9; S.pose = null; c.end && c.end(); return; }
+    UI.sub(null);
+    b.on && b.on(skip === true);
+    if (b.sub && skip !== true) UI.sub(b.sub[0], b.sub[1], 0, b.sub[2]);
+  }
+  function tickCine(dt) {
+    const c = cine; if (!c) return;
+    c.t += dt;
+    const b = c.beats[c.i], k = Math.min(1, c.t / b.d);
+    b.tick && b.tick(k, dt, c.t);
+    if (cine === c && c.t >= b.d) nextBeat();
+  }
+  function cineCam(dt) {
+    const c = cine, b = c.beats[c.i]; if (!b) return;
+    if (b.cam) { const k = Math.min(1, c.t / b.d); b.cam(k, CAM.pos, CAM.look); const g = Math.max(hAt(CAM.pos.x, CAM.pos.z), 0) + 0.35; if (CAM.pos.y < g) CAM.pos.y = g; }
+    camera.position.copy(CAM.pos);
+    if (S.shake > 0) { const s = S.shake * 0.014; camera.position.x += (rnd() - 0.5) * s; camera.position.y += (rnd() - 0.5) * s; S.shake = Math.max(0, S.shake - dt * 30); }
+    camera.lookAt(CAM.look);
+    CAM.tx = p.x; CAM.tz = p.z; CAM.ty = p.y + 1.45; CAM.init = true;
+  }
+  // 두 사람을 비스듬히 잡는 카메라: e 를 중심으로 ang 방향에서 dist 만큼 · 높이 h, 시선은 머리 높이 hy
+  const shot = (ex, ey, ez2, ang, dist, h, hy) => (k, P, L) => { P.set(ex + Math.sin(ang) * dist, ey + h, ez2 + Math.cos(ang) * dist); L.set(ex, ey + hy, ez2); };
+
+  // ---------- 프롤로그 ----------
+  function prologue() {
+    const [sx, sz] = World3D.spots.spawn, g = gAt(sx, sz), L = DATA.story.curve11;
+    let n = 0, cardEl = null;
+    p.x = sx; p.z = sz; p.ang = 0; p.dir = { x: 0, z: 1 }; p.grounded = false;
+    const ground = () => { p.y = g; p.vy = 0; p.grounded = true; };
+    playCine([
+      { d: 2.9, on: () => { UI.card([['2021년 9월 21일, 추석', 'big'], ['케저씨는 점프킹을 하고 있었다.', '']]); p.y = g + 90; } },
+      { d: 2.4, on: () => { UI.card([['거의 다 올라왔다.', 'big'], ['그런데 도네가 왔다.', '']]); } },
+      { d: 6.2, on: s => { if (!s) cardEl = UI.card([['변화구 1연속', 'cnt'], [L[0], 'dona']]); }, tick: k => {
+        const want = Math.min(11, 1 + Math.floor(Math.pow(k * 1.04, 1.5) * 10.9));
+        while (n < want) { n++; if (cardEl && cardEl.children[1]) { cardEl.children[0].textContent = `변화구 ${n}연속`; cardEl.children[1].textContent = L[n - 1]; cardEl.children[1].className = 'dona pop' + (n % 2); } UI.sfx(n === 11 ? 'boom' : 'dona'); UI.chat(UI.randNick(), L[n - 1], { cls: 'dona' }); S.shake = 6; }
+      } },
+      { d: 1.5, on: s => { if (s) return; UI.card([['뿌웅~', 'huge']]); UI.sfx('fall'); } },
+      { d: 4.6, on: s => { UI.card(null); if (!s) { UI.banner('뭉탱이 월드', '웰컴 투 더 뭉탱이월드!'); } p.y = g + 90; S.pose = { fall: 1 }; },
+        tick: (k, dt) => { p.y = g + 90 - 76 * Math.pow(k, 1.5); p.ang += dt * 1.6; },
+        cam: (k, P, T) => { const a = 0.5 + k * 1.1, d = lerp(5.4, 7.5, k); P.set(sx + Math.sin(a) * d, p.y + lerp(4.2, 6.2, k), sz + Math.cos(a) * d); T.set(sx - Math.sin(a) * 2, p.y - lerp(1.5, 5, k), sz - Math.cos(a) * 2); } },
+      { d: 1.5, on: () => { S.pose = { fall: 1 }; }, tick: (k, dt) => { if (k < 0.32) { p.y = g + 14 * (1 - k / 0.32); p.ang += dt * 3; } else if (!p.grounded) { ground(); p.ang = Math.PI * 0.08; S.pose = { crash: 1 }; UI.sfx('slam'); S.shake = 18; Actors.shock(sx, g, sz, 6, 0.6, '#ffffff'); Actors.burst(sx, g + 0.2, sz, '#e9dcc0', 46, 9, 0.24, { up: 0.6 }); UI.burst(['헉', '떨어졌다 ㅋㅋㅋ', '점프킹 끝났네', '뭉탱이월드 ㅋㅋㅋ', '헉'], 6, 1200); } },
+        cam: (k, P, T) => { P.set(sx + 1.6, g + 1.0, sz + 5.4); T.set(sx, Math.min(p.y, g + 5) + 0.6, sz); } },
+      { d: 3.2, sub: ['케저씨', '아이고난... 분명 점프킹 하고 있었는데. 여긴 또 어디야?'], on: () => { ground(); p.ang = Math.PI * 0.08; S.pose = { crash: 1 }; }, tick: k => { S.pose = { crash: 1 - ez((k - 0.15) / 0.5) }; },
+        cam: (k, P, T) => { P.set(sx + lerp(1.6, 1.2, ez(k)), g + lerp(1.0, 1.75, ez(k)), sz + lerp(5.0, 3.1, ez(k))); T.set(sx, g + lerp(0.7, 1.42, ez(k)), sz); } },
+      { d: 3.6, sub: ['???', '뭉탱이 월드에 온 걸 환영해! 이쪽이야, 이쪽!', '#ffe066'], on: () => { S.pose = null; },
+        cam: (k, P, T) => { const e = ez(k); P.set(sx + lerp(1.0, 2.6, e), g + lerp(2.0, 3.1, e), sz + lerp(3.6, 6.6, e)); T.set(lerp(sx, -1.4, e), g + lerp(1.4, 3.6, e), lerp(sz, -14, e)); } },
+    ], () => {
+      ground(); p.ang = Math.PI; p.dir = { x: 0, z: -1 }; CAM.yaw = 0; CAM.pitch = 0.3;
+      S.met.intro = 1; UI.sfx('quest'); save();
+      setTimeout(() => { if (S.mode === 'play') hint('move'); }, 900);
+    });
+  }
+
+  // ---------- 도움말 (처음 필요할 때 한 번씩) ----------
+  const HINTS = {
+    move: [['W', 'A', 'S', 'D'], '이동 · 마우스로 끌면 시점 회전', '왼쪽을 끌면 이동 · 빈 곳을 끌면 시점 회전'],
+    fight: [['클릭', 'J'], '공격 · Shift 로 대시하면 안 맞아', '공격 버튼으로 때리고, 대시하면 안 맞아'],
+    slam: [['Space', '클릭'], '점프 중에 공격하면 내려찍기', '점프 중에 공격하면 내려찍기'],
+    jump: [['Space'], '바닥을 스치는 공격은 점프로 넘어', '바닥을 스치는 공격은 점프로 넘어'],
+    skill: [['1'], '빨개맨 · 몸이 빨개지면서 주변을 태워', '1번 버튼은 빨개맨 · 주변을 태워'],
+    map: [['M'], '지도 · 노란 깃발이 다음 목적지', '메뉴에서 지도를 볼 수 있어'],
+  };
+  function hint(id) {
+    if (S.hints[id]) return; S.hints[id] = 1;
+    const h = HINTS[id]; UI.hint(isTouch() ? [] : h[0], isTouch() ? h[2] : h[1]);
+  }
+
+  // ---------- 퀘스트 ----------
+  const nextBoss = () => { const l = DATA.pieceBosses.filter(b => !S.bossesDown[b]); return l.find(b => DATA.bosses[b].region === S.region) || l[0] || null; };
+  function quest() {
+    const q = (title, obj, t) => ({ title, obj, t });
+    if (S.won) return S.ended ? q('뭉탱이 월드', '자유롭게 돌아다니기', null) : q('집으로', '44번 버스에 타기', World3D.spots.busstop);
+    if (S.boss) return q(S.boss.d.final ? '44번 버스' : `흩어진 뭉탱이 ${S.pieces}/5`, `${S.boss.name} 쓰러뜨리기`, null);
+    const pk = S.picks.find(k => k.kind === 'piece'); if (pk) return q(`흩어진 뭉탱이 ${S.pieces}/5`, '떨어진 뭉탱이 조각 줍기', [pk.x, pk.z]);
+    if (S.pieces >= 5) return q('44번 버스', '동인천역 버스정류장으로 가기', World3D.spots.busstop);
+    if (!S.met.ketki) return q('여긴 어디?', '손 흔드는 케트키와 이야기하기', World3D.spots.ketki);
+    if (!S.met.kehwang) return q('여긴 어디?', '북쪽 궁전의 케황 만나기', World3D.spots.kehwang);
+    const id = nextBoss(); if (!id) return q('44번 버스', '동인천역으로 가기', World3D.spots.busstop);
+    return q(`흩어진 뭉탱이 ${S.pieces}/5`, `${BOSS_WHERE[id]}에서 ${DATA.bosses[id].name} 쓰러뜨리기`, bossHome(id));
+  }
+  function sideQuests() {
+    const o = [];
+    if (S.hq === 1) o.push('한탕이의 오해: 은평구의 용에게서 계약서 되찾기');
+    if (S.hq === 2) o.push('한탕이의 오해: 한탕이에게 계약서 갖다주기');
+    return o;
+  }
+  let questKey = '';
+  function questTick() {
+    const q = S.q = quest(), key = q.title + q.obj;
+    if (key !== questKey) {
+      questKey = key; const e = $('#quest'); e.querySelector('.qt').textContent = q.title; e.querySelector('.qo').textContent = q.obj;
+      e.classList.remove('new'); void e.offsetWidth; e.classList.add('new');
+    }
+    const d = q.t ? Math.round(Math.hypot(q.t[0] - p.x, q.t[1] - p.z)) : 0, ds = q.t && d > 4 ? d + 'm' : '';
+    const de = $('#quest .qd'); if (de._v !== ds) { de._v = ds; de.textContent = ds; }
+    const sd = sideQuests().join('\n'), se = $('#side'); if (se._v !== sd) { se._v = sd; se.innerHTML = ''; for (const t of sideQuests()) { const x = document.createElement('div'); x.textContent = t; se.appendChild(x); } }
+  }
+
+  // ---------- 보스 만남 · 보상 ----------
+  function meetBoss(id, at) {
+    const st = DATA.story.boss[id], m = spawnBoss(id, at, true), dx = p.x - m.x, dz = p.z - m.z, a = Math.atan2(dx, dz), sc = m.scale;
+    const g = hAt(m.x, m.z); let landed = false; m.air = 26; m.y = g + 26; m.ang = a; p.dir = { x: -dx / (Math.hypot(dx, dz) || 1), z: -dz / (Math.hypot(dx, dz) || 1) }; p.ang = Math.atan2(p.dir.x, p.dir.z); p.moving = false; p.speed = 0;
+    const land = () => { if (landed) return; landed = true; m.air = 0; m.y = g; m.st = 'idle'; m.stT = 0; landFx(m, false); };
+    const pa2 = a + Math.PI, bx = p.x, bz = p.z;
+    playCine([
+      { d: 1.45, on: () => UI.sfx('boss'), tick: k => { const f = Math.max(0, 1 - Math.max(0, k - 0.12) / 0.56); if (!landed) { m.air = 26 * f * f; m.y = g + m.air; if (f <= 0) land(); } },
+        cam: (k, P, L) => { P.set(bx + Math.sin(a + 0.35) * 4.2, p.y + 1.5, bz + Math.cos(a + 0.35) * 4.2); L.set(m.x, g + 1.2 * sc + Math.min(m.air, 7) * 0.7, m.z); } },
+      { d: 3.4, sub: [m.name, st[1], '#ff9d9d'], on: s => { land(); m.castT = 1.1; if (!s) UI.bossTitle(m.face, m.name, st[0], 60000); UI.burst('boss', 8, 1400); }, off: () => UI.bossTitle(null),
+        cam: (k, P, L) => { const e = ez(k), an = a + lerp(0.62, 0.28, e), d = lerp(4.6, 3.7, e) * sc; P.set(m.x + Math.sin(an) * d, g + (m.hover || 0) + lerp(0.75, 1.25, e) * sc, m.z + Math.cos(an) * d); L.set(m.x - Math.cos(an) * 0.55 * sc, g + (m.hover || 0) + 1.32 * sc, m.z + Math.sin(an) * 0.55 * sc); } },
+      { d: 2.6, sub: ['케저씨', st[2]], cam: (k, P, L) => { const an = pa2 - 0.5 + k * 0.12; P.set(bx + Math.sin(an) * 2.7, p.y + 1.62, bz + Math.cos(an) * 2.7); L.set(bx, p.y + 1.42, bz); } },
+    ], () => {
+      land(); S.met[id] = 1; m.cd = 1.4; m.castT = 0; $('#bossbar').classList.remove('hidden'); CAM.yaw = Math.atan2(p.x - m.x, p.z - m.z); CAM.pitch = 0.3;
+      if (id === 'chunjat') setTimeout(() => S.boss && hint('fight'), 400);
+      if (id === 'halla') setTimeout(() => S.boss && hint('jump'), 400);
+      if (id === 'gatpa') startReverse();
+    });
+    return m;
+  }
+  function startReverse() { S.reversed = true; setTimeout(() => UI.toast('조작이 반대로! (갓파게슝의 영도)', 2600), 500); }
+  function grantPerk(id, quiet) {
+    const k = DATA.story.perk[id]; if (!k || S.perks[id]) return;
+    S.perks[id] = 1;
+    if (id === 'halla') { p.maxHp += 40; p.hp = p.maxHp; }
+    if (id === 'dragon') { p.atk += 5; S.hq = Math.max(S.hq, 2); see('contract'); }
+    if (!quiet) UI.reward(id === 'dragon' ? 'contract' : id === 'halla' ? pu('pear', 'halla') : id, k[0], k[1]);
+  }
+  // 조각을 주운 뒤: 능력 → 정류장에 한 명 돌아옴 → 다음 단서
+  function afterPiece() {
+    const S0 = S, miss = DATA.pieceBosses.filter(b => S.bossesDown[b] && !S.perks[b]), id = miss.includes(S.lastBoss) ? S.lastBoss : miss[0]; S.lastBoss = null;
+    const ok = f => () => { if (S === S0 && S.mode === 'play') f(); };
+    if (id) setTimeout(ok(() => grantPerk(id)), S.pieces === 3 ? 4700 : 2200);
+    setTimeout(ok(() => {
+      const nb = nextBoss(); UI.news(DATA.story.news[S.pieces >= 5 ? 'station' : nb] || DATA.story.news.station); UI.sfx('quest');
+      UI.burst(S.pieces >= 5 ? ['44번 온다 ㄷㄷ', '집에 가자', '동인천역 ㄱㄱ', '헉'] : ['뭉탱일보 ㅋㅋ', '다음 거기네 ㄱㄱ', `정류장에 ${S.pieces}명 됐대`], 3, 1800);
+      hint('map');
+    }), S.pieces === 3 ? 9200 : 6800);
+    if (id && S.pieces === 1) setTimeout(ok(() => UI.sub('케저씨', '춘잣... 아, 이거 움직이기 전에 자꾸 입에 붙네.', 3800)), 7600);
+  }
+
+  // ---------- 정류장: 뭉탱이로 서 있는 사람들 · 44번 버스 ----------
+  const QPOS = [[-2.9, 0.5, 0.2], [-1.9, -0.25, -0.3], [2.5, 0.35, 0.1], [3.3, -0.35, 0.5], [-3.5, -0.75, -0.1]];
+  function placeQueue() {
+    if (queueActors.length) return;
+    const [bx, bz] = World3D.spots.busstop, keys2 = [3, 11, 19, 33, 41];
+    QPOS.forEach(([ox, oz, da], i) => {
+      const x = bx + ox, z = bz + oz, a = Actors.make(Object.assign({ key: 'pool:' + keys2[i] }, WILD_LOOKS[(i * 3 + 1) % WILD_LOOKS.length]));
+      a.root.position.set(x, gAt(x, z), z); a.root.rotation.y = Math.PI + da; a.root.visible = false;
+      queueActors.push({ a, x, z, ang0: Math.PI + da, hop: 0 });
+    });
+  }
+  function syncQueue(dt) {
+    const n = S.won ? 5 : S.pieces, wave = S.busWave;
+    queueActors.forEach((q, i) => {
+      const on = i < n; q.on = on; if (!on) { q.a.root.visible = false; return; }
+      q.a.root.visible = true;
+      const d = Math.hypot(p.x - q.x, p.z - q.z), want = d < 5 && !cine ? Math.atan2(p.x - q.x, p.z - q.z) : q.ang0; q.a.root.rotation.y += angDiff(want, q.a.root.rotation.y) * Math.min(1, dt * 4);
+      Actors.pose(q.a, dt, { t: RT, cheer: wave });
+    });
+  }
+  // 길을 따라 들어와서 정류장 앞(동쪽 보고)에 섬
+  let busPath = null;
+  function busAt(k) {
+    if (!busPath) {
+      const R = World3D.BY_ID.station, m = R.mid, l = Math.hypot(R.x - m[0], R.z - m[1]), ux = (R.x - m[0]) / l, uz = (R.z - m[1]) / l, [bx, bz] = World3D.spots.busstop;
+      const c = (d) => V(R.x - ux * d, 0, R.z - uz * d);
+      busPath = new THREE.CatmullRomCurve3([c(62), c(48), c(34), c(23).add(V(-0.5, 0, 0)), V(bx - 5.4, 0, bz - 3.5), V(bx, 0, bz - 2.6)], false, 'centripetal');
+    }
+    const q = busPath.getPointAt(clamp(k, 0, 1)), t = busPath.getTangentAt(clamp(k, 0, 1)); return { x: q.x, z: q.z, ang: Math.atan2(t.x, t.z) };
+  }
+  function putBus(x, y, z, ang, pitch = 0, roll = 0) { bus.g.visible = true; bus.g.position.set(x, y, z); bus.g.rotation.set(pitch, ang, roll, 'YXZ'); }
+  function busGround(b) {
+    const f = 3.15, r = -2.75, s = Math.sin(b.ang), c = Math.cos(b.ang), hf = hAt(b.x + s * f, b.z + c * f), hr = hAt(b.x + s * r, b.z + c * r);
+    putBus(b.x, (hf * -r + hr * f) / (f - r), b.z, b.ang, -Math.atan2(hf - hr, f - r));
+  }
+  function parkBus() { if (!bus) return; busGround(Object.assign(busAt(1), { ang: Math.PI / 2 })); S.busIn = true; }
+  const busHit = (x, z, r) => { if (!S || !S.busIn || !bus) return false; const [bx, bz] = [bus.g.position.x, bus.g.position.z]; return Math.abs(x - bx) < 5.25 + r && Math.abs(z - bz) < 1.24 + r; };
+  // 무빙맨 → 버스 도착 → 갓파게슝이 유리창에
+  function busArrives() {
+    const st = { a: null }, [bx, bz] = World3D.spots.busstop;
+    p.x = bx + 1.5; p.z = bz + 0.4; p.y = gAt(p.x, p.z); p.vy = 0; p.grounded = true; p.dir = { x: -0.6, z: -0.8 }; p.ang = Math.atan2(-0.6, -0.8); p.moving = false; p.speed = 0;
+    const look = Object.assign({ key: 'gatpa', scale: 1.25 }, BOSS_LOOK.gatpa, { acc: ['halo'] }); const g = () => { if (!st.a) st.a = Actors.make(look); return st.a; };
+    const cling = dt => { const a = g(), s = Math.sin(bus.g.rotation.y), c = Math.cos(bus.g.rotation.y), ox = 1.55, oz = 1.2; a.root.position.set(bus.g.position.x + c * ox + s * oz, bus.g.position.y + 0.62, bus.g.position.z - s * ox + c * oz); a.root.rotation.y = bus.g.rotation.y - Math.PI / 2 + Math.PI; Actors.pose(a, dt, { t: RT, mill: 1 }); };
+    playCine([
+      { d: 2.6, sub: ['정류장 사람들', '어? 저거 44번 버스 아니야?'], on: () => { UI.burst(['44번 ㄷㄷ', '버스 온다', '헉', '집에 가자'], 6, 1800); UI.sfx('bus'); S.busWave = true; }, tick: (k, dt) => { const b = busAt(0.24 + k * 0.36); busGround(b); bus.wheels.forEach(w => w.rotation.x += dt * 16); cling(dt); },
+        cam: (k, P, L) => { P.set(bx - lerp(6.6, 6.0, k), gAt(bx, bz) + 1.95, bz + 2.0); L.copy(bus.g.position).lerp(V(bx, gAt(bx, bz) + 1.3, bz), 0.42); L.y = gAt(bx, bz) + 1.75; } },
+      { d: 3.4, tick: (k, dt) => { const e = 0.6 + 0.4 * (1 - Math.pow(1 - k, 2)); busGround(busAt(e)); bus.wheels.forEach(w => w.rotation.x += dt * 14 * (1 - k)); cling(dt); }, sub: ['???', 'ㄹㄹㄹㄹ! 어딜 그냥 가! 차 세워 차!', '#ff9d9d'],
+        cam: (k, P, L) => { const q = bus.g.position, r = bus.g.rotation.y - 0.55 * (1 - k * 0.5); P.set(q.x + Math.cos(r) * 6.4 + Math.sin(r) * 2.4, q.y + 2.0, q.z - Math.sin(r) * 6.4 + Math.cos(r) * 2.4); L.copy(q); L.y += 1.55; } },
+      { d: 2.8, sub: ['케저씨', '차 지나가는데 유리에 달라붙어서 팔을 저러고 있어! 이거 소래포구 그 사람이잖아!'], on: () => { parkBus(); UI.burst('boss', 8, 1400); }, tick: (k, dt) => cling(dt),
+        cam: (k, P, L) => { P.set(bx + lerp(3.8, 3.0, k), gAt(bx, bz) + 2.3, bz - 7.4); L.set(bx + 1.0, gAt(bx, bz) + 1.9, bz - 3.6); } },
+    ], () => { parkBus(); S.busWave = false; if (st.a) Actors.dispose(st.a); S.met.bus = 1; save(); finalFight('gatpa'); });
+  }
+  // 마지막 싸움터: 버스와 정류장이 옆으로 보이는 광장 서쪽
+  function finalFight(id) { const [bx, bz] = World3D.spots.busstop; p.x = bx - 14.5; p.z = bz + 3.2; p.y = gAt(p.x, p.z); p.vy = 0; meetBoss(id, [bx - 13.5, bz - 7.8]); }
+  function meetMovingman() {
+    const [bx, bz] = World3D.spots.busstop;
+    playCine([
+      { d: 2.8, sub: ['정류장 사람들', '다섯 명이면 이제 뭉탱이지! 44번 곧 온대!'], on: () => { S.busWave = true; p.x = bx; p.z = bz - 2.4; p.y = gAt(p.x, p.z); p.ang = Math.PI; p.dir = { x: 0, z: -1 }; UI.sfx('quest'); }, cam: (k, P, L) => { P.set(bx + lerp(5.5, 4.2, k), gAt(bx, bz) + 2.1, bz - lerp(6.4, 5.6, k)); L.set(bx - 0.4, gAt(bx, bz) + 1.1, bz); } },
+      { d: 2.6, sub: ['???', '지 혼자!', '#ff9d9d'], on: () => { S.busWave = false; UI.sfx('mach'); S.shake = 10; Actors.burst(bx, gAt(bx, bz) + 0.6, bz - 3, '#ffffff', 40, 10, 0.2, { flat: true }); UI.burst(['헉', '새치기 ㄷㄷ', '마하9 ㄷㄷ', '지 혼자!'], 6, 900); }, cam: (k, P, L) => { P.set(bx + 4.2, gAt(bx, bz) + 2.1, bz - 5.6); L.set(bx - 0.4 - k * 2, gAt(bx, bz) + 1.1, bz - k * 4); } },
+    ], () => finalFight('movingman'));
+  }
+  // 엔딩: 버스가 떠오르고, 갓파게슝은 아직 유리창에
+  function rideHome() {
+    const st = { a: null }, [bx, bz] = World3D.spots.busstop, y0 = gAt(bx, bz); parkBus(); const b0 = busAt(1), clock0 = S.clock;
+    S.clock = Math.floor(S.clock / DAY) * DAY + DAY * 0.545;
+    const cling = dt => { if (!st.a) st.a = Actors.make(Object.assign({ key: 'gatpa', scale: 1.0 }, BOSS_LOOK.gatpa, { acc: ['halo'] })); const a = st.a, q = bus.g, m = V(1.5, 0.75, -1.4).applyEuler(q.rotation).add(q.position); a.root.position.copy(m); a.root.rotation.y = q.rotation.y + Math.PI / 2; Actors.pose(a, dt, { t: RT, mill: 1 }); };
+    playCine([
+      { d: 3.2, sub: ['케저씨', '자, 줄 서시고~ 한 분씩! ...그냥 뭉탱이로 타!'], on: () => { p.x = bx; p.z = bz + 0.2; p.y = y0; p.dir = { x: 0, z: -1 }; p.ang = Math.PI; UI.burst(['ㅊㅊㅊㅊㅊ', '집에 간다 ㄷㄷ', '44번 근본', '헉'], 8, 2000); S.busWave = true; }, cam: (k, P, L) => { P.set(bx - lerp(5.8, 4.6, ez(k)), y0 + 1.8, bz + 3.4); L.set(bx + 0.4, y0 + 1.3, bz - 0.6); } },
+      { d: 3.0, on: () => { S.hidePlayer = true; S.riding = true; UI.sfx('bus'); }, tick: (k, dt) => { const x = b0.x + 9 * k * k; busGround({ x, z: b0.z, ang: Math.PI / 2 }); bus.wheels.forEach(w => w.rotation.x += dt * 26 * k); cling(dt); }, sub: ['갓파게슝', 'ㄹㄹㄹㄹ! 다음에 또 오시면 게슝 두 마리!', '#ff9d9d'],
+        cam: (k, P, L) => { P.set(bx + 4.5, y0 + 2.2, bz - 9.5); L.set(b0.x + 9 * k * k + 1, y0 + 1.6, b0.z); } },
+      { d: 6.0, on: () => { UI.sfx('fly'); if (!cine) return; UI.kane('오늘 방송 끝!', 2500); }, tick: (k, dt) => { const e = k * k; putBus(b0.x + 9 + 46 * e, y0 + 44 * Math.pow(e, 0.8), b0.z - 78 * e * e, Math.PI / 2 + 1.15 * k * k, -0.5 * Math.sin(Math.min(1, k * 2) * Math.PI / 2), -0.16 * k + Math.sin(RT * 2) * 0.05); bus.wheels.forEach(w => w.rotation.x += dt * 30); cling(dt); if (rnd() < 0.7) Actors.burst(bus.g.position.x - 4, bus.g.position.y + 0.5, bus.g.position.z, '#ffd8a8', 2, 2, 0.35, { grav: 0, life: 0.9 }); },
+        cam: (k, P, L) => { P.set(bx + 1, y0 + lerp(2.4, 3.6, k), bz - 6.5); L.copy(bus.g.position); L.y += 1.2; } },
+      { d: 3.4, on: s => { if (!s) UI.card([['그날 이후 44번 버스는', ''], ['뭉탱이로 기다리는 사람들 앞에 꼭 선다.', 'big']], { cls: 'white' }); } },
+    ], () => {
+      UI.card(null); if (st.a) Actors.dispose(st.a); S.busWave = false; S.hidePlayer = false; S.riding = false; S.clock = clock0; S.ended = true; parkBus();
+      const [x, z] = World3D.spots.spawn; p.x = x; p.z = z; p.y = gAt(x, z); CAM.init = false; CAM.blend = 0; CAM.yaw = 0; save(); showEnding();
+    });
+  }
+
+  // ---------- 한탕이의 오해 ----------
+  async function hantangQuest() {
+    if (S.hq === 0) {
+      await UI.dialog([say('hantang', '코인으로 한탕 했다는 소문... 그거 오해야! 헉...', '한탕이'), say('hantang', '계약서만 깐다면 이 오해를 전부 풀 수 있어!', '한탕이'),
+        say('hantangdoll', '한탕아, 난 널 믿어. 할 수 있다고.', '두탕이'), say('hantang', '근데 그 계약서를 은평구의 용이 깔고 앉아서 안 내놔... 네가 좀 찾아와 줄래?', '한탕이')]);
+      S.hq = 1; UI.toast('부탁을 받았다: 한탕이의 오해', 2400); UI.sfx('quest'); save(); return true;
+    }
+    if (S.hq === 2) {
+      await UI.dialog([say('player', '이거 맞지? 용이 방석으로 쓰고 있더라.', '케저씨'), say('hantang', '헉! 헉헉! 이거야!!', '한탕이')]);
+      see('contract'); UI.cutin('contract', '계약서 깠다구!!', '코인 같은 거 없었다니까!', '#ff8a00', 2300); UI.sfx('boom'); S.shake = 12; UI.burst('hantang', 14, 1800); await sleep(2100);
+      S.hq = 3;
+      if (!S.hasPet) {
+        await UI.dialog([say('hantang', '여기 봐, 계약서에 한탕이라고 안 써 있잖아! 이제 떳떳하게 살 수 있어.', '한탕이'), say('hantangdoll', '내가 뭐랬어. 할 수 있다고 했지?', '두탕이'), say('hantang', '고마우니까 55,900원짜리 한탕이 인형 그냥 줄게. 원래 2분 만에 다 팔린 거야!', '한탕이')]);
+        S.hasPet = true; makePet(); UI.reward('hantangdoll', '한탕이 인형', '따라다니면서 돈을 주워 준다 · 헉');
+      } else {
+        await UI.dialog([say('hantang', '인형은 벌써 있네? 그럼 인형값 55,900원 돌려줄게!', '한탕이')]); addGold(55900, '한탕이');
+      }
+      UI.burst(['계약서 깠다구 ㅋㅋㅋ', '오해 풀렸다', '한탕이 근본', 'ㅊㅊㅊ'], 6); save(); return true;
+    }
+    return false;
   }
 
   // ---------- 줍는 것 ----------
@@ -2018,26 +2316,29 @@
       if (!p.slam) { p.slam = true; p.vy = -22; p.swing = 0; p.atkCd = 0.35; UI.sfx('dash'); }
       return;
     }
-    p.atkCd = 0.3; p.swing = 0;
+    p.kind = p.stepT > 0 ? (p.kind + 1) % 3 : 0; p.stepT = 0.75;
+    const fin = p.kind === 2; p.atkCd = fin ? 0.44 : 0.27; p.swing = 0; p.swDur = fin ? 0.32 : 0.23;
     let dir = aimDir || p.dir;
     if (!aimDir && (keys.w || keys.a || keys.s || keys.d || keys.arrowup || keys.arrowdown || keys.arrowleft || keys.arrowright || joy.x || joy.y)) dir = p.dir;
     dir = autoAim(dir);
     p.dir = { x: dir.x, z: dir.z };
     p.ang = Math.atan2(dir.x, dir.z);
-    const range = 3.0 * (p.bigT > 0 ? 1.4 : 1) * (p.smallT > 0 ? 0.85 : 1);
+    const range = (fin ? 3.7 : 3.0) * (p.bigT > 0 ? 1.4 : 1) * (p.smallT > 0 ? 0.85 : 1);
     let any = false;
     for (const m of S.mons.slice()) {
       const dx = m.x - p.x, dz = m.z - p.z, d = Math.hypot(dx, dz);
       if (d > range + m.rad) continue;
       if (Math.abs(m.y - p.y) > 2.2 + (m.boss ? m.scale * 1.5 : 0)) continue;
       if (d > m.rad + 0.5 && (dx * dir.x + dz * dir.z) / d < Math.cos(1.2)) continue;
-      damageMon(m, p.atk + atkBonus() + ringAtk(), dx / (d || 1), dz / (d || 1));
+      damageMon(m, (p.atk + atkBonus() + ringAtk()) * (fin ? 1.6 : 1), dx / (d || 1) * (fin ? 2.4 : 1), dz / (d || 1) * (fin ? 2.4 : 1));
       any = true;
     }
+    if (fin) { S.shake = Math.max(S.shake, any ? 7 : 3); Actors.shock(p.x + dir.x * 1.6, p.y, p.z + dir.z * 1.6, range * 0.7, 0.28, '#ffffff'); }
+    if (!p.moving) moveEnt(p, dir.x * (fin ? 0.7 : 0.35), dir.z * (fin ? 0.7 : 0.35));
     const sorry = S.npcs.find(n => n.id === 'sorry');
     if (sorry && Math.hypot(sorry.x - p.x, sorry.z - p.z) < range + 0.5) hitSorry(sorry);
-    Actors.swing(p.x, p.y + 0.95 * p.scale, p.z, Math.atan2(dir.z, dir.x), range);
-    if (any) S.hitstop = Math.max(S.hitstop, 0.045);
+    Actors.swing(p.x, p.y + 1.05 * p.scale, p.z, Math.atan2(dir.z, dir.x), range, p.kind); UI.sfx(fin ? 'swing2' : 'swing');
+    if (any) S.hitstop = Math.max(S.hitstop, fin ? 0.09 : 0.05);
     else if (S.whiffCd <= 0 && S.mons.some(m => Math.hypot(m.x - p.x, m.z - p.z) < range + m.rad + 2.5)) {
       // 바로 옆에 적이 있는데 헛스윙
       S.whiffCd = 14;
@@ -2117,7 +2418,7 @@
   function dash() {
     if (!S || S.mode !== 'play' || p.dashCd > 0) return;
     const d = p.moving ? p.dir : { x: p.dir.x, z: p.dir.z };
-    p.dashT = 0.17; p.dashCd = 0.75; p.dashDir = { x: d.x, z: d.z };
+    p.dashT = S.perks.chunjat ? 0.24 : 0.17; p.dashMax = p.dashCd = S.perks.chunjat ? 0.42 : 0.75; if (S.perks.chunjat && rnd() < 0.3) pf('춘잣!', '#8ce99a', 14, 0.6); p.dashDir = { x: d.x, z: d.z };
     UI.sfx('dash');
     Actors.burst(p.x, p.y + 0.3, p.z, '#ffffff', 8, 3, 0.16, { grav: 0, life: 0.35 });
   }
@@ -2326,10 +2627,10 @@
     const ko0 = (text.match(/코/g) || []).length + (text.match(/왕코/g) || []).length;
     const ko = S.blessT > 0 ? 0 : ko0;
     if (ko0 && !ko) UI.burst(['뭉신의 가호 ㄷㄷ', '코 면제 ㅋㅋ', '뭉-멘'], 2);
-    const net = amount - ko * 3000;
+    const net = amount - ko * koP();
     let kaneLine;
     const fill = s => s.replace('{nick}', nick).replace('{amt}', amount.toLocaleString('ko-KR')).replace('{ko}', ko)
-      .replace('{minus}', (ko * 3000).toLocaleString('ko-KR')).replace('{net}', Math.max(0, net).toLocaleString('ko-KR')).replace('{neg}', Math.abs(net).toLocaleString('ko-KR'));
+      .replace('{minus}', (ko * koP()).toLocaleString('ko-KR')).replace('{net}', Math.max(0, net).toLocaleString('ko-KR')).replace('{neg}', Math.abs(net).toLocaleString('ko-KR'));
     if (inBoss) kaneLine = fill(DATA.kaneIngame);
     else if (kind === 'curve') kaneLine = pick(DATA.kaneCurve);
     else if (ko > 0 && net < 0) kaneLine = fill(pick(DATA.kaneKoNeg));
@@ -2350,7 +2651,7 @@
     UI.kane(kaneLine, 1800);
     if (moe) { UI.burst(['모에모에 뀽 ㄷㄷ', '뀽', '방송의 기준이 무너졌다', 'ㅋㅋㅋㅋㅋㅋ', '클립 땄다'], 5, 2200); p.bow = 30; p.bowT = 1.6; }
     if (inBoss) { S.pendingThanks += net; return; }
-    if (ko > 0) { S.stats.ko += ko; UI.sfx('ko'); UI.burst('ko', 3); }
+    if (ko > 0) { S.stats.koWon = (S.stats.koWon != null ? S.stats.koWon : S.stats.ko * 3000) + koP() * ko; S.stats.ko += ko; UI.sfx('ko'); UI.burst('ko', 3); }
     addGold(net, ko ? '(코 ' + ko + '개)' : '도네');
     if (kind === 'big' && net >= 30000) {
       p.bow = Math.min(90, Math.floor(net / 1000)); p.bowT = 2.6;
@@ -2425,6 +2726,8 @@
     }
     // 몬스터
     spawnTick(dt);
+    if (!S.hints.fight && S.mons.some(m => !m.boss && Math.hypot(m.x - p.x, m.z - p.z) < 11)) hint('fight');
+    else if (!S.hints.slam && S.stats.kills >= 5) hint('slam'); else if (!S.hints.skill && S.stats.kills >= 9) hint('skill');
     bossCheck();
     for (const m of S.mons.slice()) updMon(m, dt);
     // 펫
@@ -2497,7 +2800,7 @@
     }
     S.waves = S.waves.filter(w => w.t < w.life);
     // 줍기
-    const mag = S.pet ? 10.5 : 3.4;
+    const mag = S.pet || S.perks.kogoemul ? 10.5 : 3.4;
     for (const k of S.picks) {
       k.t += dt;
       const g = hAt(k.x, k.z);
@@ -2565,7 +2868,7 @@
     if (p.dashT > 0) {
       p.dashT -= dt; moveEnt(p, p.dashDir.x * 24.5 * dt, p.dashDir.z * 24.5 * dt);
       if (rnd() < 0.7) Actors.burst(p.x, p.y + 0.15, p.z, '#ffffff', 1, 1, 0.14, { grav: 0, life: 0.3 });
-    } else if (p.moving) { moveEnt(p, p.dir.x * spd * ml * dt, p.dir.z * spd * ml * dt); p.speed = spd * ml; }
+    } else if (p.moving) { moveEnt(p, p.dir.x * spd * ml * dt, p.dir.z * spd * ml * dt); p.speed = spd * ml; if (p.grounded && (p.stepAcc = (p.stepAcc || 0) + spd * ml * dt) > 2.1) { p.stepAcc = 0; UI.sfx(['city', 'station', 'lab', 'town'].includes(S.region) ? 'step2' : 'step'); } }
     // 몸 돌리기
     const want = Math.atan2(p.dir.x, p.dir.z);
     p.ang += angDiff(want, p.ang) * Math.min(1, dt * 14);
@@ -2585,12 +2888,13 @@
         p.vy = 0;
       }
     }
-    if (p.swing >= 0) { p.swing += dt / 0.22; if (p.swing > 1) p.swing = -1; }
-    p.atkCd -= dt; p.dashCd -= dt; p.inv -= dt; p.hurtT -= dt; p.critT -= dt; p.bowT -= dt;
+    if (p.swing >= 0) { p.swing += dt / (p.swDur || 0.23); if (p.swing > 1) p.swing = -1; }
+    p.atkCd -= dt; p.stepT -= dt; p.dashCd -= dt; p.inv -= dt; p.hurtT -= dt; p.critT -= dt; p.bowT -= dt;
     p.redT -= dt; p.bigT -= dt; p.smallT -= dt;
     p.comboT -= dt; if (p.comboT <= 0) p.combo = 0;
     p.mp = Math.min(p.maxMp, p.mp + dt * 4);
     p.quiet += dt;
+    if (S.perks.jangyeom) p.hp = Math.min(p.maxHp, p.hp + dt * 1.1);
     if (p.quiet > 5) p.hp = Math.min(p.maxHp, p.hp + dt * 1.5);
     if (p.hp > p.maxHp * 0.5) p.lowWarned = false;
     p.scale = lerp(p.scale, p.bigT > 0 ? 1.5 : p.smallT > 0 ? 0.65 : 1, Math.min(1, dt * 8));
@@ -2630,12 +2934,13 @@
     root.position.set(p.x, p.y, p.z);
     root.rotation.y = p.ang;
     root.scale.setScalar(p.scale);
-    root.visible = !(p.inv > 0 && p.dashT <= 0 && S.mode === 'play' && Math.floor(RT * 20) % 2 === 0);
+    root.visible = !S.hidePlayer && !(p.inv > 0 && p.dashT <= 0 && S.mode === 'play' && Math.floor(RT * 20) % 2 === 0);
     Actors.setFace(pa, playerFace());
     pa.shirt.color.copy(p.redT > 0 ? _redC : _white);
     const bowK = p.bowT > 0 ? Math.min(1, p.bowT, (2.6 - p.bowT) * 3) : 0;
-    Actors.pose(pa, dt, { t: RT, moving: p.moving && p.grounded && p.dashT <= 0, speed: p.speed / 7.5, swing: p.swing, jump: p.grounded ? 0 : 1,
-      bow: bowK * p.bow * Math.PI / 180, lean: p.dashT > 0 ? 0.5 : 0, hit: p.hurtT > 0.5 ? 1 : 0, hurt: Math.max(0, p.hurtT) });
+    Actors.pose(pa, dt, Object.assign({ t: RT, moving: p.moving && p.grounded && p.dashT <= 0 && !blocking(), speed: p.speed / 7.5, swing: p.swing, kind: p.kind, jump: p.grounded ? 0 : 1,
+      bow: bowK * p.bow * Math.PI / 180, lean: p.dashT > 0 ? 0.5 : 0, hit: p.hurtT > 0.5 ? 1 : 0, hurt: Math.max(0, p.hurtT) }, S.pose));
+    syncQueue(dt);
     // 빨개맨 오라
     if (p.redT > 0) {
       if (!S.aura) S.aura = Actors.aura('#ff3b3b', 3.9);
@@ -2682,7 +2987,7 @@
       if (!n.actor) continue;
       const a = n.actor;
       const d = Math.hypot(p.x - n.x, p.z - n.z);
-      const want = (d < 6 || CAM.talk === n) ? Math.atan2(p.x - n.x, p.z - n.z) : n.ang0;
+      const want = (d < 6 || CAM.talk === n || (cine && n.id === 'ketki')) ? Math.atan2(p.x - n.x, p.z - n.z) : n.ang0;
       n.ang += angDiff(want, n.ang) * Math.min(1, dt * 5);
       a.root.rotation.y = n.ang;
       const o = { t: RT };
@@ -2691,8 +2996,10 @@
       else if (n.id === 'bankrupt') o.slump = true;
       else if (n.id === 'inn') o.bow = 0.12 + Math.sin(RT * 0.8) * 0.06;
       else if (n.id === 'hantang' && CAM.talk === n) o.cheer = true;
+      else if (n.id === 'ketki' && !S.met.ketki && CAM.talk !== n) o.wave = 1;
       Actors.pose(a, dt, o);
     }
+    for (const a of tankActors) Actors.pose(a, dt, { t: RT, float: 1 });
     // 펫
     if (S.pet) {
       const pt = S.pet, a = pt.actor;
@@ -2732,6 +3039,7 @@
     return 99;
   }
   function updateCamera(dt) {
+    if (cine) { cineCam(dt); return; }
     const talkN = CAM.talk && blocking() ? CAM.talk : null;
     if (!talkN) CAM.talk = null;
     const pos = _cp, look = _cl;
@@ -2771,7 +3079,8 @@
       look.set(CAM.tx, CAM.ty, CAM.tz);
     }
     if (!CAM.init) { CAM.pos.copy(pos); CAM.look.copy(look); CAM.init = true; }
-    const kk = talkN ? 1 - Math.exp(-dt * 4) : 1 - Math.exp(-dt * 22);
+    if (CAM.blend > 0) CAM.blend -= dt;
+    const kk = talkN ? 1 - Math.exp(-dt * 4) : 1 - Math.exp(-dt * (CAM.blend > 0 ? lerp(22, 4, CAM.blend / 0.9) : 22));
     CAM.pos.lerp(pos, kk); CAM.look.lerp(look, kk);
     camera.position.copy(CAM.pos);
     if (S.shake > 0) { const s = S.shake * 0.014; camera.position.x += (rnd() - 0.5) * s; camera.position.y += (rnd() - 0.5) * s; camera.position.z += (rnd() - 0.5) * s; }
@@ -2786,6 +3095,7 @@
     focus.x = 0; focus.z = 0;
     const day = World3D.setDay((0.12 + titleT / 150) % 1);
     Actors.setLight(1 - day.n * 0.45);
+    for (const a of tankActors) Actors.pose(a, dt, { t: RT, float: 1 });
     for (const id in npcActors) Actors.pose(npcActors[id], dt, { t: RT, bow: id === 'sorry' ? 0.5 + Math.sin(RT * 1.6) * 0.45 : 0, play: id === 'soul', slump: id === 'bankrupt' });
   }
 
@@ -2826,7 +3136,8 @@
       const d = Math.hypot(n.x - cx, n.z - cz);
       if (d > 26) continue;
       const q = proj(n.x, headOf(n) + 0.1, n.z);
-      if (q) label(q[0], q[1], n.name, '#ffe066', clamp(130 / d, 10, 16), clamp((26 - d) / 6, 0, 1));
+      if (q) label(q[0], q[1], n.name, '#ffe9b0', clamp(130 / d, 10, 15), clamp((26 - d) / 6, 0, 1));
+      if (q && ((n.id === 'hantang' && (S.hq === 0 || S.hq === 2) && S.met.kehwang) || (n.id === 'ketki' && !S.met.ketki) || (n.id === 'kehwang' && S.met.ketki && !S.met.kehwang))) label(q[0], q[1] - 20, n.id === 'hantang' && S.hq === 2 ? '?' : '!', '#ffcf33', clamp(330 / d, 20, 34), 1);
       if (q && n.bark && d < 20) bubble(q[0], q[1] - 22, n.bark.text, clamp(Math.min(n.bark.t * 6, (3.4 - n.bark.t) * 3), 0, 1));
     }
     for (const m of S.mons) {
@@ -2861,6 +3172,7 @@
       const pop = f.t < 0.12 ? 1 + (0.12 - f.t) * 3 : 1;
       label(q[0], q[1] - f.t * 46, f.text, f.color, f.size * pop, a);
     }
+    if (!talk) drawQuestMark();
     // 맞았을 때 · 피 없을 때 붉은 가장자리
     const low = p.hp < p.maxHp * 0.25 ? 0.25 + Math.sin(RT * 6) * 0.12 : 0;
     const hit = p.hurtT > 0.35 ? (p.hurtT - 0.35) / 0.35 * 0.5 : 0;
@@ -2875,37 +3187,66 @@
   // ---------- HUD ----------
   const hudCv = $('#hudface'), hudG = hudCv.getContext('2d');
   const mm = $('#minimap'), mmG = mm.getContext('2d');
-  let lastFace = '';
+  let lastFace = '', slotsOk = false, lagT = 0;
+  const SLOT = { 1: { icon: 'red', mp: 30 }, 2: { icon: 'experiment', mp: 25 }, 3: { icon: 'omega', mp: 55 }, dash: { icon: 'movingman' }, 4: { item: 'chicken' }, 5: { item: 'calm' }, 6: { item: 'soul' } };
+  function drawSlots() {
+    slotsOk = true;
+    for (const e of document.querySelectorAll('#skills .slot')) {
+      const o = SLOT[e.dataset.s], g = e.querySelector('canvas').getContext('2d'); g.clearRect(0, 0, 96, 96);
+      const key = o.icon || iconKey(DATA.shop.find(i => i.id === o.item).icon); ZZAL.drawHead(g, key, 48, 48, 46, { hi: true, ring: 'transparent' });
+    }
+  }
   function hud() {
     const set = (sel, v) => { const e = $(sel); if (e && e._v !== v) { e._v = v; e.textContent = v; } };
     const bar = (sel, f) => { const e = $(sel); const v = Math.round(clamp(f, 0, 1) * 1000) / 10 + '%'; if (e._v !== v) { e._v = v; e.style.width = v; } };
     const need = Math.round(25 * Math.pow(p.lv, 1.45));
-    bar('#hpbar i', p.hp / p.maxHp); bar('#mpbar i', p.mp / p.maxMp); bar('#expbar i', p.exp / need);
-    set('#hpbar span', `HP ${Math.ceil(p.hp)} / ${p.maxHp}`);
-    set('#mpbar span', `MP ${Math.floor(p.mp)} / ${p.maxMp}`);
-    set('#lv', 'Lv.' + p.lv);
+    bar('#hpbar i', p.hp / p.maxHp); bar('#hpbar u', p.hp / p.maxHp); bar('#mpbar i', p.mp / p.maxMp); bar('#expbar i', p.exp / need);
+    set('#hpbar span', `${Math.ceil(p.hp)} / ${p.maxHp}`);
+    set('#mpbar span', `${Math.floor(p.mp)} / ${p.maxMp}`);
+    set('#lv', p.lv);
     set('#gold', won(p.gold));
     $('#gold').classList.toggle('neg', p.gold < 0);
     set('#pieces', `${S.pieces}/5`);
+    document.querySelectorAll('.pieces .pc').forEach((e, i) => e.classList.toggle('on', i < S.pieces));
     set('#it4', S.items.chicken); set('#it5', S.items.calm); set('#it6', S.items.soul);
-    $('#sk2').classList.toggle('locked', !S.skills[2]);
-    $('#sk3').classList.toggle('locked', !S.skills[3]);
-    $('#sk1').classList.toggle('active', p.redT > 0);
-    set('#clock', S.night ? '밤' : '낮');
+    if (!slotsOk) drawSlots();
+    for (const e of document.querySelectorAll('#skills .slot')) {
+      const k = e.dataset.s, o = SLOT[k], lock = (k === '2' && !S.skills[2]) || (k === '3' && !S.skills[3]);
+      e.classList.toggle('locked', lock); e.classList.toggle('off', o.mp ? !lock && p.mp < o.mp : o.item ? !S.items[o.item] : false); e.classList.toggle('active', k === '1' && p.redT > 0);
+      if (k === 'dash') { const c = clamp(p.dashCd / (p.dashMax || 0.75), 0, 1), v = Math.round(c * 100) + '%'; const i = e.querySelector('i'); if (i._v !== v) { i._v = v; i.style.height = v; } }
+      else if (o.mp) { const c = lock ? 0 : clamp(1 - p.mp / o.mp, 0, 1), v = Math.round(c * 100) + '%'; const i = e.querySelector('i'); if (i._v !== v) { i._v = v; i.style.height = v; } }
+    }
+    set('#clock', S.night ? '밤' : '낮'); set('#place', (World3D.BY_ID[S.region] || {}).name || '들판');
+    set('#title2', S.title ? S.title.replace('[케인] ', '') : '');
     set('#rev', S.reversed ? '조작 반전!' : '');
     const f = playerFace();
-    if (f !== lastFace) { lastFace = f; hudG.clearRect(0, 0, 64, 64); ZZAL.drawHead(hudG, f, 32, 32, 29); }
-    if (S.boss) bar('#bossbar i', S.boss.hp / S.boss.maxHp);
+    if (f !== lastFace) { lastFace = f; hudG.clearRect(0, 0, 128, 128); ZZAL.drawHead(hudG, f, 64, 64, 60, { hi: true, ring: 'transparent' }); }
+    if (S.boss) { const v = S.boss.hp / S.boss.maxHp; bar('#bossbar i', v); bar('#bossbar u', v); $('#bossbar').classList.toggle('rage', !!S.boss.rage); }
+    const cb = $('#combo'), ct = p.combo >= 3 ? p.combo : 0; if (cb._v !== ct) { cb._v = ct; cb.innerHTML = ct ? `<b>${ct}</b><span>${ct >= 20 ? '컴까기 장인' : ct >= 12 ? '왕 진시구다~' : ct >= 8 ? '봤냐맨이야' : ct >= 5 ? '오옹 나이스' : '연타'}</span>` : ''; if (ct) { cb.classList.remove('hit'); void cb.offsetWidth; cb.classList.add('hit'); } }
+    questTick();
     const mi = $('#mission');
     if (S.mission) {
       mi.classList.remove('hidden');
-      set('#mission', `미션: ${S.mission.label} ${S.mission.got}/${S.mission.need} · ${Math.ceil(S.mission.time)}초 · ${won(S.mission.reward)}`);
+      set('#mission', `미션 · ${S.mission.label} ${S.mission.got}/${S.mission.need} · ${Math.ceil(S.mission.time)}초 · ${won(S.mission.reward)}`);
     } else mi.classList.add('hidden');
+  }
+  const flagPath = (g, x, y, r) => { g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r * 0.8, y); g.lineTo(x, y + r); g.lineTo(x - r * 0.8, y); g.closePath(); };
+  // 화면 위 목적지 표시: 화면 밖이면 가장자리에 화살표
+  function drawQuestMark() {
+    const q = S.q; if (!q || !q.t || cine) return;
+    const [x, z] = q.t, d = Math.hypot(x - p.x, z - p.z); if (d < 5) return;
+    _pv.set(x, Math.max(hAt(x, z), 0) + (d < 40 ? 3.6 : 6), z).applyMatrix4(camera.matrixWorldInverse); const behind = _pv.z > -0.3; _pv.applyMatrix4(camera.projectionMatrix);
+    let sx = _pv.x, sy = _pv.y; if (behind) { sx = -sx; sy = -Math.abs(sy) - 0.3; const l = Math.max(Math.abs(sx), Math.abs(sy), 0.001); if (l < 1) { sx /= l; sy /= l; } }
+    const mx = 1 - 70 / SW * 2, myT = 1 - 120 / SH * 2, myB = 1 - 150 / SH * 2; let off = behind; if (Math.abs(sx) > mx || sy > myT || sy < -myB) { const k = Math.min(mx / Math.max(Math.abs(sx), 1e-4), (sy > 0 ? myT : myB) / Math.max(Math.abs(sy), 1e-4)); if (k < 1) { sx *= k; sy *= k; off = true; } }
+    const X = (sx + 1) / 2 * SW, Y = (1 - sy) / 2 * SH + Math.sin(RT * 3) * 2;
+    og.save(); og.globalAlpha = 0.95; og.shadowColor = 'rgba(0,0,0,.6)'; og.shadowBlur = 6; flagPath(og, X, Y, 11); og.fillStyle = '#ffcf33'; og.fill(); og.shadowBlur = 0; og.lineWidth = 2; og.strokeStyle = '#3a2a00'; og.stroke(); flagPath(og, X, Y, 4.5); og.fillStyle = '#3a2a00'; og.fill();
+    if (off) { const a = Math.atan2(Y - SH / 2, X - SW / 2); og.translate(X + Math.cos(a) * 20, Y + Math.sin(a) * 20); og.rotate(a); og.beginPath(); og.moveTo(8, 0); og.lineTo(-4, -6); og.lineTo(-4, 6); og.closePath(); og.fillStyle = '#ffcf33'; og.fill(); }
+    og.restore(); label(X, Y + 27, Math.round(d) + 'm', '#fff3c4', 12);
   }
   function drawMinimap() {
     const w = mm.width, span = 90, s = w / span, H2 = World3D.HALF;
     mmG.setTransform(1, 0, 0, 1, 0, 0);
-    mmG.fillStyle = '#2f7fc4'; mmG.fillRect(0, 0, w, w);
+    mmG.fillStyle = '#2a5f86'; mmG.fillRect(0, 0, w, w);
     mmG.save();
     mmG.translate(w / 2, w / 2);
     mmG.rotate(CAM.yaw);
@@ -2924,11 +3265,10 @@
     for (const id of DATA.pieceBosses) {
       if (S.bossesDown[id]) continue;
       const [hx, hz] = bossHome(id);
-      mark(hx, hz, '#ff2d55', 8, true);
+      mark(hx, hz, 'rgba(255,45,85,.85)', 5.5, true);
     }
     if (S.boss) mark(S.boss.x, S.boss.z, '#ff2d55', 9, true);
-    if (S.pieces >= 5 && !S.won) { const R = World3D.BY_ID.station; mark(R.x, R.z, '#ffd43b', 9, true); }
-    for (const k of S.picks) if (k.kind === 'piece') mark(k.x, k.z, '#ffd43b', 7, true);
+    if (S.q && S.q.t) { let mx = (S.q.t[0] - p.x) * s, mz = (S.q.t[1] - p.z) * s; const d = Math.hypot(mx, mz); if (d > lim - 4) { mx = mx / d * (lim - 4); mz = mz / d * (lim - 4); } mmG.save(); mmG.translate(mx, mz); mmG.rotate(-CAM.yaw); flagPath(mmG, 0, 0, 13); mmG.fillStyle = '#ffcf33'; mmG.strokeStyle = '#2b2000'; mmG.lineWidth = 3; mmG.fill(); mmG.stroke(); mmG.restore(); }
     // 북쪽 표시
     mmG.save(); mmG.translate(0, -lim + 2); mmG.rotate(-CAM.yaw);
     mmG.font = '900 22px sans-serif'; mmG.textAlign = 'center'; mmG.textBaseline = 'middle';
@@ -2955,11 +3295,12 @@
         try { update(dt); } catch (err) { console.error(err); }
         const day = World3D.setDay((S.clock % DAY) / DAY);
         Actors.setLight(1 - day.n * 0.45);
-        try { syncActors(rdt); updateCamera(rdt); } catch (err) { console.error(err); }
+        try { tickCine(rdt); syncActors(rdt); updateCamera(rdt); } catch (err) { console.error(err); }
         focus.x = p.x; focus.z = p.z;
         _sf.set(p.x, p.y + 0.95 * p.scale, p.z);
-        World3D.setSeeThrough(camera.position, _sf, !CAM.talk);
+        World3D.setSeeThrough(camera.position, _sf, !CAM.talk && !cine);
       } else { titleCam(rdt); World3D.setSeeThrough(camera.position, camera.position, false); }
+      music(rdt);
       World3D.update(rdt, RT, camera, focus);
       Actors.update(rdt);
       GFX.render(renderer, scene, camera, RT);
@@ -2977,6 +3318,7 @@
 
   // ---------- 시작 · 타이틀 ----------
   function clearRun() {
+    if (cine) { cine = null; UI.scene(false); UI.sub(null); }
     if (!S) return;
     dropMons(() => true);
     dropShots(); dropTeles(); dropHazards();
@@ -2987,6 +3329,7 @@
     if (S.laser) Actors.remove(S.laser.g);
     endBossUI();
   }
+  const NOINTRO = /[?&]nointro/.test(location.search);
   function startGame(cont) {
     const sv = cont ? loadSave() : null;
     clearRun();
@@ -2998,12 +3341,14 @@
       const sp = sv.p || {};
       ['hp', 'maxHp', 'mp', 'maxMp', 'lv', 'exp', 'gold', 'atk'].forEach(k => { if (Number.isFinite(sp[k])) p[k] = sp[k]; });
       if (sv.v === 3 && Number.isFinite(sp.x) && Number.isFinite(sp.z) && !World3D.blocked(sp.x, sp.z, 0.5)) { p.x = sp.x; p.z = sp.z; p.y = gAt(p.x, p.z); }
-      S.pieces = sv.pieces || 0; S.bossesDown = sv.bossesDown || {}; S.items = Object.assign(S.items, sv.items || {});
+      S.pieces = sv.pieces || 0; S.bossesDown = sv.bossesDown || {}; S.pieces = Math.max(S.pieces, DATA.pieceBosses.filter(b => S.bossesDown[b]).length); /* 조각을 못 줍고 꺼도 잃지 않게 */ S.items = Object.assign(S.items, sv.items || {});
       S.hasPet = !!sv.hasPet; S.skills = Object.assign(S.skills, sv.skills || {}); S.seen = sv.seen || {};
       S.clock = sv.clock || S.clock; S.stats = Object.assign(S.stats, sv.stats || {}); S.won = !!sv.won; S.soulDay = sv.soulDay != null ? sv.soulDay : -1;
       S.noinLoss = sv.noinLoss || 0; S.skibiya = !!sv.skibiya;
       S.chests = Array.isArray(sv.chests) ? sv.chests : []; S.stickBroke = !!sv.stickBroke; S.tennisOk = !!sv.tennisOk; S.hukGift = !!sv.hukGift;
       S.campLoot = !!sv.campLoot; S.gaeheon = sv.gaeheon || 0; S.pred = sv.pred && typeof sv.pred.win === 'boolean' ? { win: sv.pred.win } : null;
+      S.met = sv.met || (S.pieces || Object.keys(S.bossesDown).length ? { intro: 1, ketki: 1, kehwang: 1 } : { intro: 1 }); S.met.intro = 1; S.perks = sv.perks || {}; S.hints = sv.hints || {}; S.hq = sv.hq || 0; S.ended = sv.ended != null ? !!sv.ended : S.won;
+      for (const id of DATA.pieceBosses) if (S.bossesDown[id] && S.pieces) grantPerk(id, true);
     } else {
       try { localStorage.removeItem(SAVE); } catch (_) { }
     }
@@ -3019,7 +3364,8 @@
     see('title'); see('player');
     UI.burst('start', 6, 2000);
     UI.kane(cont ? '자 조용~ 이어서 갑니다~' : '자 조용~ 뭉탱이 월드 시작합니다~', 600);
-    if (!cont) setTimeout(() => UI.toast('옆에 있는 케트키한테 말 걸어봐 ' + (isTouch() ? '[대화]' : '(E)'), 3200), 1500);
+    questKey = ''; bus.g.visible = false; if (S.won) parkBus();
+    if (!cont && !NOINTRO) prologue();
     save();
   }
   function toTitle() {
@@ -3050,10 +3396,11 @@
     _cp = new THREE.Vector3(); _cl = new THREE.Vector3(); _pv = new THREE.Vector3();
     CAM.pos = new THREE.Vector3(); CAM.look = new THREE.Vector3();
     try {
+      Human.preload([...new Set(NPCS.map(n => n[1]).concat(Object.values(DATA.bosses).map(b => b.face), ['player', 'smile', 'cry', 'red', 'omega', 'mungtaengi', 'kearga', 'yellow', 'raccoon', 'coker', 'kodrip', 'experiment']))]);
       World3D.build(scene, { mobile, seed: 20240601, renderer });
       Actors.init(scene, mobile);
       Actors.setView(camera);
-      placeNPCActors();
+      placeNPCActors(); placeQueue(); bus = Decor3D.makeBus();
     } catch (e) { console.error(e); txt.textContent = '월드를 만들다가 문제가 생겼어: ' + e.message; return; }
     resize();
     ready = true;
@@ -3079,11 +3426,11 @@
     $('#continue').onclick = () => startGame(true);
     $('#zzalbtn').onclick = () => openZzalManager();
     $('#helpbtn').onclick = () => openHelp();
-    ZZAL.onChange(() => { const t2 = $('#titleimg'); if (t2) { t2.innerHTML = ''; t2.appendChild(ZZAL.imgEl('title')); } lastFace = ''; });
+    ZZAL.onChange(() => { const t2 = $('#titleimg'); if (t2) { t2.innerHTML = ''; t2.appendChild(ZZAL.imgEl('title')); } lastFace = ''; slotsOk = false; });
     window.__MTW = { LOOKS: { NPCS, MON_LOOK, BOSS_LOOK, WILD_LOOKS },
       get S() { return S; }, get p() { return p; }, get CAM() { return CAM; }, get camera() { return camera; }, get renderer() { return renderer; }, get scene() { return scene; },
-      get pr() { return pr; }, startGame, spawnBoss, makeDonation, openGallery, openShop, openQuiz, openGacha, openMap, World3D, Actors, skill, attack, jump, dash, interact,
-      kill: m => kill(m), tp: (x, z) => { p.x = x; p.z = z; p.y = gAt(x, z); p.vy = 0; p.grounded = true; CAM.init = false; },
+      get pr() { return pr; }, startGame, spawnBoss, makeDonation, openGallery, openShop, openQuiz, openGacha, openMap, World3D, Actors, skill, attack, jump, dash, interact, moveEnt, save,
+      kill: m => kill(m), meetBoss, busArrives, rideHome, prologue, get bus() { return bus; }, get cine() { return cine; }, quest, getPiece, tp: (x, z) => { p.x = x; p.z = z; p.y = gAt(x, z); p.vy = 0; p.grounded = true; CAM.init = false; },
       setClock: ph => { S.clock = Math.floor(S.clock / DAY) * DAY + ph * DAY; },
     };
   }
