@@ -644,62 +644,62 @@ const World3D = (() => {
   }
   function zResolve(gs) {
     if (gs.length < 2) return;
-    const cells = new Map(), info = [];
+    // 삼각형마다 번호를 붙이고, 칸 열쇠는 숫자 하나로 (문자열보다 훨씬 빠름. 칸이 겹쳐도 아래에서 정확히 다시 잼)
+    const base = new Int32Array(gs.length + 1); for (let pi = 0; pi < gs.length; pi++) base[pi + 1] = base[pi] + ((gs[pi].attributes.position.array.length / 9) | 0);
+    const NT = base[gs.length], inf = new Float32Array(NT * 4), bb = new Float32Array(NT * 6), own = new Int32Array(NT), cells = new Map(), HX = 32768;
     for (let pi = 0; pi < gs.length; pi++) {
-      const a = gs[pi].attributes.position.array, nt = (a.length / 9) | 0, inf = new Float32Array(nt * 4);
-      info.push(inf);
+      const a = gs[pi].attributes.position.array, nt = base[pi + 1] - base[pi];
       for (let t = 0; t < nt; t++) {
-        const o = t * 9;
+        const o = t * 9, g = base[pi] + t; own[g] = pi;
         const ux = a[o + 3] - a[o], uy = a[o + 4] - a[o + 1], uz = a[o + 5] - a[o + 2], vx = a[o + 6] - a[o], vy = a[o + 7] - a[o + 1], vz = a[o + 8] - a[o + 2];
         let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
         const L = Math.hypot(nx, ny, nz);
-        if (L < 1e-5) { inf[t * 4 + 3] = NaN; continue; }
+        if (L < 1e-5) { inf[g * 4 + 3] = NaN; continue; }
         nx /= L; ny /= L; nz /= L;
         const d = nx * a[o] + ny * a[o + 1] + nz * a[o + 2];
-        inf[t * 4] = nx; inf[t * 4 + 1] = ny; inf[t * 4 + 2] = nz; inf[t * 4 + 3] = d;
-        const nk = Math.round(nx * 40) * 6561 + Math.round(ny * 40) * 81 + Math.round(nz * 40), db = Math.floor(d / ZF.q);
-        const x0 = Math.floor(Math.min(a[o], a[o + 3], a[o + 6]) / ZF.cs), x1 = Math.floor(Math.max(a[o], a[o + 3], a[o + 6]) / ZF.cs);
-        const y0 = Math.floor(Math.min(a[o + 1], a[o + 4], a[o + 7]) / ZF.cs), y1 = Math.floor(Math.max(a[o + 1], a[o + 4], a[o + 7]) / ZF.cs);
-        const z0 = Math.floor(Math.min(a[o + 2], a[o + 5], a[o + 8]) / ZF.cs), z1 = Math.floor(Math.max(a[o + 2], a[o + 5], a[o + 8]) / ZF.cs);
+        inf[g * 4] = nx; inf[g * 4 + 1] = ny; inf[g * 4 + 2] = nz; inf[g * 4 + 3] = d;
+        const X0 = Math.min(a[o], a[o + 3], a[o + 6]), X1 = Math.max(a[o], a[o + 3], a[o + 6]), Y0 = Math.min(a[o + 1], a[o + 4], a[o + 7]), Y1 = Math.max(a[o + 1], a[o + 4], a[o + 7]), Z0 = Math.min(a[o + 2], a[o + 5], a[o + 8]), Z1 = Math.max(a[o + 2], a[o + 5], a[o + 8]);
+        bb[g * 6] = X0 - 0.014; bb[g * 6 + 1] = X1 + 0.014; bb[g * 6 + 2] = Y0 - 0.014; bb[g * 6 + 3] = Y1 + 0.014; bb[g * 6 + 4] = Z0 - 0.014; bb[g * 6 + 5] = Z1 + 0.014;
+        const nk = (Math.round(nx * 40) + 40) * 6561 + (Math.round(ny * 40) + 40) * 81 + Math.round(nz * 40) + 40, k0 = (nk * 262144 + (Math.floor(d / ZF.q) & 262143)) * HX;
+        const x0 = Math.floor(X0 / ZF.cs), x1 = Math.floor(X1 / ZF.cs), y0 = Math.floor(Y0 / ZF.cs), y1 = Math.floor(Y1 / ZF.cs), z0 = Math.floor(Z0 / ZF.cs), z1 = Math.floor(Z1 / ZF.cs);
         if ((x1 - x0 + 1) * (y1 - y0 + 1) * (z1 - z0 + 1) > 300) continue;
         for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) {
-          const k = nk + '|' + db + '|' + x + ',' + y + ',' + z;
-          let arr = cells.get(k); if (!arr) cells.set(k, arr = []);
-          arr.push(pi, t);
+          const k = k0 + ((x * 73 + y * 1621 + z * 9973) & 32767), arr = cells.get(k);
+          if (arr) arr.push(g); else cells.set(k, [g]);
         }
       }
     }
     const conf = new Map(), seen = new Set();
     const test = (A, Bl) => {
-      for (let i = 0; i < A.length; i += 2) for (let j = A === Bl ? i + 2 : 0; j < Bl.length; j += 2) {
-        const pa = A[i], pb = Bl[j];
-        if (pa === pb) continue;
-        const ta = A[i + 1], tb = Bl[j + 1];
-        const key = pa < pb ? pa + ':' + ta + ':' + pb + ':' + tb : pb + ':' + tb + ':' + pa + ':' + ta;
-        if (seen.has(key)) continue; seen.add(key);
-        const ia = info[pa], ib = info[pb];
-        const nx = ia[ta * 4], ny = ia[ta * 4 + 1], nz = ia[ta * 4 + 2];
-        if (nx * ib[tb * 4] + ny * ib[tb * 4 + 1] + nz * ib[tb * 4 + 2] < 0.999) continue;
-        if (Math.abs(ia[ta * 4 + 3] - ib[tb * 4 + 3]) > 0.3) continue;
-        // 실제 떨어진 거리: 한쪽 꼭짓점들이 다른 쪽 평면에서 얼마나 떨어졌나 (살짝 기운 면은 원점 거리만으로는 틀림)
-        const hi = Math.max(pa, pb), lo = Math.min(pa, pb), th = hi === pa ? ta : tb, tl = hi === pa ? tb : ta;
-        const ah = gs[hi].attributes.position.array, al = gs[lo].attributes.position.array, il = info[lo], ih = info[hi];
-        let gmin = 1e9, gmax = -1e9, g2 = 0;
-        for (let k = 0; k < 3; k++) {
-          const o = th * 9 + k * 3, dist = il[tl * 4] * ah[o] + il[tl * 4 + 1] * ah[o + 1] + il[tl * 4 + 2] * ah[o + 2] - il[tl * 4 + 3];
-          gmin = Math.min(gmin, dist); gmax = Math.max(gmax, dist);
-          const o2 = tl * 9 + k * 3; g2 = Math.max(g2, Math.abs(ih[th * 4] * al[o2] + ih[th * 4 + 1] * al[o2 + 1] + ih[th * 4 + 2] * al[o2 + 2] - ih[th * 4 + 3]));
+      const same = A === Bl;
+      for (let i = 0; i < A.length; i++) { const ga = A[i], pa = own[ga], a4 = ga * 4, a6 = ga * 6, nx = inf[a4], ny = inf[a4 + 1], nz = inf[a4 + 2], da = inf[a4 + 3], ax0 = bb[a6], ax1 = bb[a6 + 1], ay0 = bb[a6 + 2], ay1 = bb[a6 + 3], az0 = bb[a6 + 4], az1 = bb[a6 + 5];
+        for (let j = same ? i + 1 : 0; j < Bl.length; j++) {
+          const gb = Bl[j], pb = own[gb], b6 = gb * 6;
+          if (pa === pb || bb[b6] > ax1 || bb[b6 + 1] < ax0 || bb[b6 + 2] > ay1 || bb[b6 + 3] < ay0 || bb[b6 + 4] > az1 || bb[b6 + 5] < az0) continue;
+          const b4 = gb * 4;
+          if (nx * inf[b4] + ny * inf[b4 + 1] + nz * inf[b4 + 2] < 0.999) continue;
+          if (Math.abs(da - inf[b4 + 3]) > 0.3) continue;
+          const key = ga < gb ? ga * NT + gb : gb * NT + ga;
+          if (seen.has(key)) continue; seen.add(key);
+          // 실제 떨어진 거리: 한쪽 꼭짓점들이 다른 쪽 평면에서 얼마나 떨어졌나 (살짝 기운 면은 원점 거리만으로는 틀림)
+          const hi = Math.max(pa, pb), lo = Math.min(pa, pb), h4 = (hi === pa ? ga : gb) * 4, l4 = (hi === pa ? gb : ga) * 4, th = h4 / 4 - base[hi], tl = l4 / 4 - base[lo];
+          const ah = gs[hi].attributes.position.array, al = gs[lo].attributes.position.array;
+          let gmin = 1e9, gmax = -1e9, g2 = 0;
+          for (let k = 0; k < 3; k++) {
+            const o = th * 9 + k * 3, dist = inf[l4] * ah[o] + inf[l4 + 1] * ah[o + 1] + inf[l4 + 2] * ah[o + 2] - inf[l4 + 3];
+            gmin = Math.min(gmin, dist); gmax = Math.max(gmax, dist);
+            const o2 = tl * 9 + k * 3; g2 = Math.max(g2, Math.abs(inf[h4] * al[o2] + inf[h4 + 1] * al[o2 + 1] + inf[h4 + 2] * al[o2 + 2] - inf[h4 + 3]));
+          }
+          if (Math.max(Math.abs(gmin), Math.abs(gmax), g2) > ZF.near) continue;
+          if (triOverlap(gs[pa].attributes.position.array, (ga - base[pa]) * 9, gs[pb].attributes.position.array, (gb - base[pb]) * 9, nx, ny, nz) < 4e-4) continue;
+          let c = conf.get(hi); if (!c) conf.set(hi, c = []);
+          c.push([lo, nx, ny, nz, 0, (gmin + gmax) / 2]);
         }
-        if (Math.max(Math.abs(gmin), Math.abs(gmax), g2) > ZF.near) continue;
-        if (triOverlap(gs[pa].attributes.position.array, ta * 9, gs[pb].attributes.position.array, tb * 9, nx, ny, nz) < 4e-4) continue;
-        let c = conf.get(hi); if (!c) conf.set(hi, c = []);
-        c.push([lo, nx, ny, nz, 0, (gmin + gmax) / 2]);
       }
     };
     for (const [k, A] of cells) {
-      test(A, A);
-      const sp = k.split('|');
-      for (const dbn of [+sp[1] + 1, +sp[1] + 2, +sp[1] + 3]) { const nb = cells.get(sp[0] + '|' + dbn + '|' + sp[2]); if (nb) test(A, nb); }
+      if (A.length > 1) test(A, A);
+      for (let q = 1; q <= 3; q++) { const nb = cells.get(k + q * HX); if (nb) test(A, nb); }
     }
     if (!conf.size) return 0;
     // 나중 조각부터 순서대로: 거의 같은 면이면 나중 것이 앞으로, 뒤에 있으려던 것은 확실히 뒤로
