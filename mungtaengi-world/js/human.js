@@ -211,10 +211,10 @@ const Human = (() => {
     });
   }
   // 두피를 덮는 안쪽 머리 (다발 사이로 살이 안 보이게)
-  function capGeo(style) {
-    return gc('c' + style, () => {
-      const st = STY[style], P = [], N = [], UV = [], C = [], I = [], W = st.mirror ? 72 : 40, H = st.mirror ? 15 : 12, H0 = 12;
-      for (let j = 0; j <= W; j++) { const [p, n] = hairPath(st, j / W * PI2, 0.5); for (let i = 0; i <= H; i++) { const f = Math.min(1, i / H0), q = at(p, f), m = at(n, f).normalize(); q.addScaledVector(m, 0.55 * (1 - sm(0.86, 1, f)) + 0.12); if (i > H0) { const u = (i - H0) / 3, vx = q.x - SK.C[0], vy = q.y - SK.C[1], vz = q.z - SK.C[2], L = Math.hypot(vx, vy, vz), e = E(SK, vx / L, vy / L, vz / L) * 0.9 / L; q.set(SK.C[0] + vx * lerp(1, e, u), SK.C[1] + vy * lerp(1, e, u) + u * 0.8, SK.C[2] + vz * lerp(1, e, u)); m.set(0, -1, 0).addScaledVector(n[n.length - 1], 0.4 * (1 - u)).normalize(); } P.push(...hp(q.x, q.y, q.z)); N.push(m.x, m.y, m.z); UV.push(j / W * 6, f); const c = i > H0 ? 0.3 : st.mirror ? 0.62 : 0.5; C.push(c, c, c); } }
+  function capGeo(style, lite) {
+    return gc('c' + style + (lite ? 'l' : ''), () => {
+      const st = STY[style], P = [], N = [], UV = [], C = [], I = [], W = lite ? 26 : st.mirror ? 72 : 40, H0 = lite ? 6 : 12, HX = lite ? 1 : 3, H = st.mirror ? H0 + HX : H0;
+      for (let j = 0; j <= W; j++) { const [p, n] = hairPath(st, j / W * PI2, 0.5); for (let i = 0; i <= H; i++) { const f = Math.min(1, i / H0), q = at(p, f), m = at(n, f).normalize(); q.addScaledVector(m, 0.55 * (1 - sm(0.86, 1, f)) + 0.12); if (i > H0) { const u = (i - H0) / HX, vx = q.x - SK.C[0], vy = q.y - SK.C[1], vz = q.z - SK.C[2], L = Math.hypot(vx, vy, vz), e = E(SK, vx / L, vy / L, vz / L) * 0.9 / L; q.set(SK.C[0] + vx * lerp(1, e, u), SK.C[1] + vy * lerp(1, e, u) + u * 0.8, SK.C[2] + vz * lerp(1, e, u)); m.set(0, -1, 0).addScaledVector(n[n.length - 1], 0.4 * (1 - u)).normalize(); } P.push(...hp(q.x, q.y, q.z)); N.push(m.x, m.y, m.z); UV.push(j / W * 6, f); const c = i > H0 ? 0.3 : st.mirror ? 0.62 : 0.5; C.push(c, c, c); } }
       for (let j = 0; j < W; j++) for (let i = 0; i < H; i++) { const a = j * (H + 1) + i, b = a + H + 1; I.push(a, a + 1, b, b, a + 1, b + 1); }
       return strandGeo({ P, N, UV, C, I });
     });

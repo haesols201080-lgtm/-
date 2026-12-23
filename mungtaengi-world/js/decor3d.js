@@ -311,8 +311,8 @@ const Decor3D = (() => {
       for (let k = 0; k < N; k++) {
         const p0 = P(k / N), p1 = P((k + 1) / N);
         const dx = p1[0] - p0[0], dy = p1[1] - p0[1], dz = p1[2] - p0[2], sl = Math.hypot(dx, dy, dz);
-        b.addM(G.box, '#f8f9fa', new THREE.Matrix4().lookAt(new THREE.Vector3(0, 0, 0), new THREE.Vector3(dx, dy, dz), new THREE.Vector3(0, 1, 0))
-          .setPosition((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, (p0[2] + p1[2]) / 2).multiply(new THREE.Matrix4().makeScale(0.03, 0.03, sl)));
+        b.addM(G.box, '#4a3b2e', new THREE.Matrix4().lookAt(new THREE.Vector3(0, 0, 0), new THREE.Vector3(dx, dy, dz), new THREE.Vector3(0, 1, 0))
+          .setPosition((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, (p0[2] + p1[2]) / 2).multiply(new THREE.Matrix4().makeScale(0.018, 0.018, sl)));
       }
       const nf = Math.max(2, Math.round(L / 1.9));
       for (let k = 0; k < nf; k++) { const p = P((k + 0.5) / nf); lant.push([p[0], p[1] - 0.36, p[2], fi++]); b.add(G.cyl6, '#3a2f28', p[0], p[1] - 0.08, p[2], 0, 0, 0, 0.012, 0.18, 0.012); }

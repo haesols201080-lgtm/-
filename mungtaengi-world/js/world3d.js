@@ -172,7 +172,7 @@ const World3D = (() => {
   function biomeCol(id, x, z, det, h, out) {
     let a, b, t = det;
     switch (id) {
-      case 'town': a = cc('tg1', '#73904b'); b = cc('tg2', '#5d8040'); break;
+      case 'town': a = cc('tg1', '#7a8a55'); b = cc('tg2', '#667a48'); break;
       case 'forest': a = cc('fg1', '#667b38'); b = cc('fg2', '#566b2e'); break;
       case 'desert': a = cc('dg1', '#efd697'); b = cc('dg2', '#dcbd76'); t = clamp(det * 1.4 - 0.2 + (h - 2) * 0.12, 0, 1); break;
       case 'snow': {
@@ -202,7 +202,7 @@ const World3D = (() => {
       }
       case 'station': a = cc('st1', '#7b7c84'); b = cc('st2', '#6e6f77'); break;
       case 'park': a = cc('pk1', '#c9566a'); b = cc('pk2', '#b8465c'); break;
-      default: a = cc('wg1', '#74924a'); b = cc('wg2', '#5b7f3d');
+      default: a = cc('wg1', '#7a8c52'); b = cc('wg2', '#637a44');
     }
     out.r = lerp(a.r, b.r, t); out.g = lerp(a.g, b.g, t); out.b = lerp(a.b, b.b, t);
   }
@@ -1416,7 +1416,7 @@ const World3D = (() => {
       return B({ ao: false, zfix: false, jitter: false }).addM(g, (x, y, z) => _gc.copy(GA).lerp(GB, smooth(0, 0.55, y)), mat4(0, 0, 0, 0, 0, 0, 1, 1, 1)).geo();
     };
     PD.tuft = { geo: tuftG(), shadow: false, h: 0.6, far: 90, sway: 'grass' };
-    PD.flower = { geo: (() => { const b = B({ ao: false, jitter: false, zfix: false, mat: 'none' }), pet = new THREE.SphereGeometry(1, 6, 3); for (const [fx, fz, fh, fs, ta] of [[0, 0, 0.3, 1, 0.2], [0.13, 0.08, 0.2, 0.8, 1.4], [-0.1, 0.12, 0.24, 0.85, 3.1]]) { b.add(G.cyl5, '#7fa257', fx * 0.8, fh / 2, fz * 0.8, 0, 0, 0, 0.007, fh, 0.007); for (let k = 0; k < 5; k++) { const a = k / 5 * PI2 + ta; b.add(pet, '#ffffff', fx + Math.cos(a) * 0.042 * fs, fh + 0.008, fz + Math.sin(a) * 0.042 * fs, 0, -a, 0.32, 0.036 * fs, 0.007, 0.024 * fs); } b.add(pet, '#ffd75e', fx, fh + 0.012, fz, 0, 0, 0, 0.018 * fs, 0.014, 0.018 * fs); for (const q of [0.6, 3.4]) b.add(pet, '#6f9a48', fx + Math.cos(q + ta) * 0.05, fh * 0.35, fz + Math.sin(q + ta) * 0.05, 0, -q - ta, 0.6, 0.06, 0.006, 0.018); } return b.geo(); })(), shadow: false, h: 0.5, far: 70, sway: 'grass' };
+    PD.flower = { geo: (() => { const b = B({ ao: false, jitter: false, zfix: false, mat: 'none' }), pet = new THREE.SphereGeometry(1, 5, 2); for (const [fx, fz, fh, fs, ta] of [[0, 0, 0.3, 1, 0.2], [0.13, 0.08, 0.2, 0.8, 1.4], [-0.1, 0.12, 0.24, 0.85, 3.1]]) { b.add(G.cyl5, '#7fa257', fx * 0.8, fh / 2, fz * 0.8, 0, 0, 0, 0.007, fh, 0.007); for (let k = 0; k < 5; k++) { const a = k / 5 * PI2 + ta; b.add(pet, '#ffffff', fx + Math.cos(a) * 0.042 * fs, fh + 0.008, fz + Math.sin(a) * 0.042 * fs, 0, -a, 0.32, 0.036 * fs, 0.007, 0.024 * fs); } b.add(pet, '#ffd75e', fx, fh + 0.012, fz, 0, 0, 0, 0.018 * fs, 0.014, 0.018 * fs); for (const q of [0.6, 3.4]) b.add(pet, '#6f9a48', fx + Math.cos(q + ta) * 0.05, fh * 0.35, fz + Math.sin(q + ta) * 0.05, 0, -q - ta, 0.6, 0.06, 0.006, 0.018); } return b.geo(); })(), shadow: false, h: 0.5, far: 70, sway: 'grass' };
     PD.lily = { geo: B({ ao: false }).add(G.cyl12, '#4f8a2f', 0, 0, 0, 0, 0, 0, 0.6, 0.04, 0.6).add(G.sph, '#f7a8c8', 0.2, 0.08, 0.1, 0, 0, 0, 0.12, 0.08, 0.12).geo(), shadow: false, h: 0.3, far: 140 };
     PD.crystal = { geo: B().add(G.oct, '#bfe6ff', 0, 0.9, 0, 0, 0.3, 0.1, 0.38, 1.1, 0.38).add(G.oct, '#d6f0ff', 0.4, 0.5, 0.2, 0, 0, -0.4, 0.22, 0.6, 0.22).geo(), col: 0.4, shadow: true, h: 2 };
     PD.dune = { geo: B({ ao: false }).add(G.sph, '#d9bc78', 0, -0.2, 0, 0, 0, 0, 1.4, 0.5, 0.9).geo(), shadow: false, h: 0.5 };
@@ -1464,16 +1464,19 @@ const World3D = (() => {
   // 가까운 나무·바위는 면이 많은 모델로 바꿔 그림 (먼 건 가벼운 모델 그대로)
   const LODS = [], ZERO_M = new THREE.Matrix4().makeScale(0, 0, 0);
   const LOD_CFG = { tree: [46, 40], tree2: [46, 36], pine: [44, 30], snowpine: [44, 24], bush: [30, 30], rock: [34, 24], boulder: [40, 16], palm: [50, 16], cactus: [40, 16], deadtree: [44, 24] };
+  // 작은 것일수록 가까이서만 그림 (m)
+  const FARS = { log: 85, stump: 65, mushroom: 85, nosecactus: 130, cactus: 150, cactus2: 120, opuntia: 110, agave: 65, fern: 55, broad: 50, root: 140, boulder: 150, rock: 120, barrel2: 80, bush: 130, lily: 70, crystal: 150, noserock: 140, drift: 80 };
   function buildInstances() {
+    for (const k in FARS) if (PD[k]) PD[k].far = Math.min(PD[k].far || 300, FARS[k]);
     const tc = new THREE.Color();
     for (const [type, list] of Object.entries(INST)) {
       const def = PD[type];
       const layers = [{ geo: def.geo, hi: def.hi, mat: def.sway === 'grass' ? VMAT_G : def.sway ? VMAT_T : MAT }];
       if (def.leaf) layers.push({ geo: def.leaf, hi: def.hiLeaf, mat: LMAT, leaf: true });
       const L = def.hi && LOD_CFG[type] ? { recs: [], curSet: new Set(), cur: [], r: LOD_CFG[type][0], cap: LOD_CFG[type][1], hi: [] } : null;
-      const buckets = new Map();
+      const buckets = new Map(), CS = (def.far || 300) <= 100 && list.length > 60 ? 32 : 64;
       for (const it of list) {
-        const k = Math.floor((it[0] + HALF) / 64) + ',' + Math.floor((it[2] + HALF) / 64);
+        const k = Math.floor((it[0] + HALF) / CS) + ',' + Math.floor((it[2] + HALF) / CS);
         if (!buckets.has(k)) buckets.set(k, []);
         buckets.get(k).push(it);
       }

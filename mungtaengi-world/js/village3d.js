@@ -143,7 +143,7 @@ const Village3D = (() => {
   const BLO = [['#e0506e', '#f4a3b3'], ['#f2c53b', '#fff0b8'], ['#f4f1ea', '#ffd75e'], ['#9a7be0', '#d6c8ff'], ['#e8792c', '#ffd0a0']];
   function blooms(A, u, v, out, w, R, seed) {
     const [c1, c2] = BLO[seed % 5], [d1] = BLO[(seed + 2) % 5]; for (let k = 0; k < Math.round(w * 13); k++) A('none', leafG(), k % 3 ? '#557f38' : '#6f9a48', u + (R() - 0.5) * w, v - 0.08, out + (R() - 0.5) * 0.2, (R() - 0.3) * 1.2, R() * 6.3, 0, 0.6, 0.55 + R() * 0.3, 0.6);
-    for (let k = 0; k < Math.round(w * 12); k++) { const x = u + (R() - 0.5) * w * 1.05, y = v + 0.05 + R() * 0.17, z = out + (R() - 0.4) * 0.26, s = 0.05 + R() * 0.025; A('none', petalG(), k % 4 === 3 ? d1 : k % 2 ? c1 : c2, x, y, z, 0.6 + R() * 0.8, R() * 1.2 - 0.6, R() * 6, s, s, s); A('none', G.sph, '#f7d154', x, y + 0.008, z + 0.012, 0, 0, 0, s * 0.26, s * 0.26, s * 0.26); }
+    for (let k = 0; k < Math.round(w * 12); k++) { const x = u + (R() - 0.5) * w * 1.05, y = v + 0.05 + R() * 0.17, z = out + (R() - 0.4) * 0.26, s = 0.05 + R() * 0.025; A('none', petalG(), k % 4 === 3 ? d1 : k % 2 ? c1 : c2, x, y, z, 0.6 + R() * 0.8, R() * 1.2 - 0.6, R() * 6, s, s, s); A('none', G.oct, '#f7d154', x, y + 0.008, z + 0.012, 0, 0, 0, s * 0.26, s * 0.26, s * 0.26); }
   }
   // ---------- 뭉탱이 머리카락을 지붕으로 쓴 이발소 ----------
   function barber(x, z, ry, o) {
@@ -172,7 +172,8 @@ const Village3D = (() => {
     if (o.name) { const tw = Math.min(w * 0.62, 0.62 + o.name.length * 0.3), tp = K.textPlane(o.name, tw, { fg: '#ffeec2', stroke: '#2c1a0c', size: 80, glow: 0.22 }), hh = tw * tp.geometry.parameters.height / tp.geometry.parameters.width, ty = o.ny || 2.42, tz = D2 + (o.nz || 0.3); b.mat('planks').add(G.box, '#6a4527', 0, ty, tz, 0, 0, 0, tw + 0.24, hh + 0.06, 0.08).mat('wood').add(G.box, '#4a301c', 0, ty + hh / 2 + 0.05, tz, 0, 0, 0, tw + 0.34, 0.07, 0.12).add(G.box, '#4a301c', 0, ty - hh / 2 - 0.05, tz, 0, 0, 0, tw + 0.34, 0.07, 0.12); for (const q of [-1, 1]) b.add(G.box, '#4a301c', q * (tw / 2 + 0.05), ty, tz - 0.14, 0, 0, 0, 0.07, 0.08, 0.3); tp.position.set(0, ty, tz + 0.05); g.add(tp); }
     { const X2 = -sx * 0.98, y = 1.95, z2 = D2 + 0.28; b.mat('metal').add(G.box, '#25262b', X2, y + 0.26, D2 + 0.16, 0, 0, 0, 0.04, 0.04, 0.3).add(G.cone8, '#25262b', X2, y + 0.19, z2, 0, 0, 0, 0.13, 0.12, 0.13).add(G.cyl8, '#25262b', X2, y - 0.17, z2, 0, 0, 0, 0.11, 0.04, 0.11); for (let k = 0; k < 4; k++) b.add(G.box, '#25262b', X2 + Math.cos(k * PI / 2 + PI / 4) * 0.1, y, z2 + Math.sin(k * PI / 2 + PI / 4) * 0.1, 0, 0, 0, 0.018, 0.32, 0.018); const lm = new THREE.Mesh(G.cyl8, K.lampMat); lm.scale.set(0.08, 0.26, 0.08); lm.position.set(X2, y, z2); g.add(lm); const gs = new THREE.Sprite(K.glowMat); gs.scale.set(2, 2, 1); gs.position.set(X2, y, z2 + 0.1); g.add(gs); const [lx, lz] = L2(X2, z2); K.lamps.push({ x: lx, z: lz, glow: gs }); }
     if (o.pic) { const f = K.frame(o.pic, 1.45, 1.45, {}); f.position.set(0, o.h > 4 ? 3.98 : 3.9, D2 + 0.12); g.add(f); }
-    yard(b, g, w / 2, D2, seed, o, R); g.add(b.mesh());
+    { const bf = B({ crease: 40 }), fg = new THREE.Group(); yard(bf, g, w / 2, D2, seed, o, R); fg.add(bf.mesh()); K.place(fg, x, z, ry, y0); K.cull(fg, 60); } // 앞마당 살림은 가까울 때만
+    g.add(b.mesh());
     K.place(g, x, z, ry, y0); K.obox(x, z, w, d, ry); K.reserve(x, z, Math.max(w, d) / 2 + 1.2); K.cull(g, 260); houses.push({ x, z, ry, w, d, y: y0, g, L2, name: o.name });
     if (o.name && o.say) { const [tx, tz] = L2(0, D2 + 0.9); K.talkSpots.push({ id: 'shop', name: o.name, x: tx, z: tz, rr: 0.5, h: 2.6, lines: o.say, gift: o.gift }); }
   }
@@ -344,5 +345,5 @@ const Village3D = (() => {
       let n = 0; for (let i = 0; i < houses.length && n < 16; i++) for (let j = i + 1; j < houses.length && n < 16; j++) { const a = houses[i], c = houses[j], L = Math.hypot(a.x - c.x, a.z - c.z); if (L > 11.5 || L < 7) continue; const p = a.L2(a.x === c.x ? 0 : 0, -a.d / 2 + 0.6), q = c.L2(0, -c.d / 2 + 0.6), P = []; let ok = true; for (let k = 0; k <= 8; k++) { const t = 0.3 + k / 8 * 0.4, x = lerp(p[0], q[0], t), z = lerp(p[1], q[1], t); if (K.roadAt(x, z) > 0.05 || K.nearRes(x, z, -1.1)) ok = false; P.push([x, z]); } if (ok) { dryWall(P); n++; } }
     });
   }
-  return { build, dress, houses, cottage, barber, thatchRoof, loft, IT, SYM, heap, dryWall, lathe, pearG, songG, capG2, petalG, leafG, jarG, potG, barrelG, get ready() { return !!K; } };
+  return { build, dress, houses, teeG, teeM, blooms, cupG, cottage, barber, thatchRoof, loft, IT, SYM, heap, dryWall, lathe, pearG, songG, capG2, petalG, leafG, jarG, potG, barrelG, get ready() { return !!K; } };
 })();

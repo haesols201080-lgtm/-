@@ -14,7 +14,7 @@ const Park3D = (() => {
 
   // ---------- 짤 머리 ----------
   // 원점 = 머리 한가운데, 크기 s 배 (s=1 이면 높이 약 0.42m)
-  const headParts = (key, lite) => { const st = Human.hairStyle(key), hm = Human.hairMat(Human.hairColor(key)); return [[Human.headGeo(key), Human.headMat(Human.faceTex(key))], [Human.hairGeo(st, lite), hm], [Human.capGeo(st), hm]].concat(Human.isMung(key) ? [[Human.glassGeo(lite), Human.glassMat()]] : []); };
+  const headParts = (key, lite) => { const st = Human.hairStyle(key), hm = Human.hairMat(Human.hairColor(key)); return [[Human.headGeo(key), Human.headMat(Human.faceTex(key))], [Human.hairGeo(st, lite), hm], [Human.capGeo(st, lite), hm]].concat(Human.isMung(key) ? [[Human.glassGeo(lite), Human.glassMat()]] : []); };
   function head(key, s, o = {}) {
     const g = new THREE.Group(), q = new THREE.Group(); q.position.set(0, -0.225, 0.02);
     headParts(key, o.lite).forEach(([geo, mat], i) => { const m = new THREE.Mesh(geo, mat); m.castShadow = i !== 1 && o.shadow !== false; m.receiveShadow = !o.big; q.add(m); if (o.big && i === 0) mat.emissiveIntensity = 0.3; });
@@ -444,18 +444,18 @@ const Park3D = (() => {
     K.talkSpots.push({ id: 'puung', name: '뿌웅 점프대', x, z, rr: 0.9, h: 1.9, pad: p });
   }
   function allPads(findSpot) {
-    const S = { town: [-13, 12.5, '뭉탱이 마을'], park: [CX + 9.5, CZ - 14, '놀이동산'] };
-    for (const id in S) { const [x, z, n] = S[id]; if (id === 'park') { pad(id, x, z, n); continue; } const q = findSpot(x, z, 2.2, { inTown: true, slope: 0.6 }); if (q) pad(id, q[0], q[1], n); }
+    const S = { town: [-9, 43, '뭉탱이 마을'], park: [CX + 9.5, CZ - 14, '놀이동산'] };
+    for (const id in S) { const [x, z, n] = S[id]; if (id === 'park') { pad(id, x, z, n); continue; } let q = null; for (const [a, c] of [[x, z], [9, 45], [-20, 44], [24, 44], [-42, 14], [44, 2]]) if (!q) q = findSpot(a, c, 1.9, { inTown: true, slope: 1.2 }); if (q) pad(id, q[0], q[1], n); }
     for (const R of K.REGIONS) { if (S[R.id]) continue; const m = R.mid || [0, 0], L = Math.hypot(m[0] - R.x, m[1] - R.z) || 1, ux = (m[0] - R.x) / L, uz = (m[1] - R.z) / L; let q = null; for (const d of [25, 28, 31, 22]) for (const s of [6, -6, 10, -10]) if (!q) q = findSpot(R.x + ux * d + uz * s, R.z + uz * d - ux * s, 2.1, { slope: 0.7, road: false, region: d < 28 ? R.id : undefined }); if (!q) for (let k = 0; k < 60 && !q; k++) { const a = k * 0.7, d = 22 + k * 0.25; q = findSpot(R.x + Math.cos(a) * d, R.z + Math.sin(a) * d, 2.1, { slope: 1.1, road: R.id === 'city' || R.id === 'station', arena: true }); } if (q) pad(R.id, q[0], q[1], R.name); else console.warn('pad', R.id); }
   }
 
   // ---------- 하늘: 뭉탱이 · 짤 구름 · 조각 빛기둥 ----------
   const sky = { have: 0, show: [0, 0, 0, 0, 0], g: null, x: 0, y: 64, z: -8, beams: {} };
   function buildSky() {
-    const g = new THREE.Group(), KEYS = ['mungtaengi', 'smile', 'title', 'soul', 'cry'], N = 60, R = 8.2, parts = [], ghost = new THREE.MeshStandardMaterial({ color: '#9fc4ea', roughness: 0.5, emissive: '#5f8fc4', emissiveIntensity: 0.25, transparent: true, opacity: 0.3 });
+    const g = new THREE.Group(), KEYS = ['mungtaengi', 'smile', 'title', 'soul', 'cry'], N = 46, R = 8.2, parts = [], ghost = new THREE.MeshStandardMaterial({ color: '#9fc4ea', roughness: 0.5, emissive: '#5f8fc4', emissiveIntensity: 0.25, transparent: true, opacity: 0.3 });
     // 공 모양으로 뭉친 얼굴 60개를 다섯 조각으로 나눔
     for (let s = 0; s < 5; s++) {
-      const L = [], c = V(0, 0, 0); for (let i = 0; i < N; i++) { const y = 1 - (i + 0.5) / N * 2, a = i * 2.39996, q = Math.sqrt(1 - y * y), az = ((a % PI2) + PI2) % PI2; if (Math.floor(az / PI2 * 5) !== s) continue; const r = R * (0.86 + 0.2 * K.hash(i, 5, 5)); L.push([Math.sin(a) * q * r, y * r * 0.92, Math.cos(a) * q * r, -Math.asin(y) * 0.8, a, (K.hash(i, 6, 5) - 0.5) * 0.9, 12.5 + 4 * K.hash(i, 7, 5)]); }
+      const L = [], c = V(0, 0, 0); for (let i = 0; i < N; i++) { const y = 1 - (i + 0.5) / N * 2, a = i * 2.39996, q = Math.sqrt(1 - y * y), az = ((a % PI2) + PI2) % PI2; if (Math.floor(az / PI2 * 5) !== s) continue; const r = R * (0.86 + 0.2 * K.hash(i, 5, 5)); L.push([Math.sin(a) * q * r, y * r * 0.92, Math.cos(a) * q * r, -Math.asin(y) * 0.8, a, (K.hash(i, 6, 5) - 0.5) * 0.9, 14.2 + 4 * K.hash(i, 7, 5)]); }
       const dir = V(Math.sin((s + 0.5) / 5 * PI2), 0.1, Math.cos((s + 0.5) / 5 * PI2)); c.copy(dir); const o = new THREE.Group(), hs = heads(KEYS[s], L, { shadow: false }); o.add(hs.g); const gh = new THREE.Group(); hs.im.forEach((m, i) => { if (i === 1) return; const q = new THREE.InstancedMesh(m.geometry, ghost, L.length); q.instanceMatrix = m.instanceMatrix; q.frustumCulled = false; gh.add(q); }); g.add(o, gh); parts.push({ o, gh, dir, hs });
     }
     const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: K.glowTexture(), color: '#ffd98a', transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); gl.scale.setScalar(44); g.add(gl); g.userData.noCol = true; g.position.set(sky.x, sky.y, sky.z); K.scene.add(g); sky.g = g; sky.parts = parts;

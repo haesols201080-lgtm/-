@@ -91,7 +91,7 @@ const Actors = (() => {
     if (a.key === key) return;
     a.key = key; key = HM.faceKey(key); if (a.fkey === key) return; a.fkey = key;
     a.fm.geometry = HM.headGeo(key); a.hm.map = a.hm.emissiveMap = HM.faceTex(key);
-    if (a.spec) a.spec.visible = HM.isMung(key); const st = HM.hairStyle(key); a.hair.geometry = HM.hairGeo(st, a.lite); a.cap.geometry = HM.capGeo(st); a.hair.material = a.cap.material = HM.hairMat(HM.hairColor(key));
+    if (a.spec) a.spec.visible = HM.isMung(key); const st = HM.hairStyle(key); a.hair.geometry = HM.hairGeo(st, a.lite); a.cap.geometry = HM.capGeo(st, a.lite); a.hair.material = a.cap.material = HM.hairMat(HM.hairColor(key));
   }
   function setLight(l) { light = l; }
   const ease = k => 1 - Math.pow(1 - k, 3), damp = (v, t, r, dt) => v + (t - v) * (1 - Math.exp(-r * dt)), wrap = v => { v = (v + Math.PI) % (Math.PI * 2); return (v < 0 ? v + Math.PI * 2 : v) - Math.PI; };
