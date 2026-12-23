@@ -8,19 +8,20 @@
 THREE.ColorManagement.legacyMode = false;
 const World3D = (() => {
   const PI2 = Math.PI * 2;
-  const HALF = 200, STEP = 2, GN = HALF * 2 / STEP + 1;
+  const HALF = 224, STEP = 2, GN = HALF * 2 / STEP + 1;
   const WALK_MIN = 0.32;
   const AO0 = 0.5; // 바닥 쪽 어둡기 (선형 값이라 화면에선 약 0.73)
   const REGIONS = [
     { id: 'town', name: '뭉탱이 마을', sub: '케황이 다스리는 평화로운 마을', x: 0, z: 0, r: 34, color: '#f5d06f' },
-    { id: 'forest', name: '춘잣의 숲', sub: '지 혼자!', x: -108, z: -99, r: 54, color: '#2f7a34' },
-    { id: 'desert', name: '코괴물 사막', sub: '코 하나에 3000원', x: 108, z: -103, r: 54, color: '#e3c46a' },
+    { id: 'forest', name: '춘잣의 숲', sub: '지 혼자!', x: -100, z: -94, r: 54, color: '#2f7a34' },
+    { id: 'desert', name: '코괴물 사막', sub: '코 하나에 3000원', x: 100, z: -97, r: 54, color: '#e3c46a' },
     { id: 'snow', name: '할아방탱이 설원', sub: '할아뭉탱이의 땅', x: 0, z: -142, r: 38, color: '#e8f1fb' },
-    { id: 'lab', name: '오메가 연구소', sub: '실험맨이 태어난 곳', x: -133, z: 9, r: 34, color: '#9aa8b5' },
-    { id: 'beach', name: '라쿤 해변', sub: '지갑 조심', x: 133, z: 13, r: 36, color: '#f0dc9a' },
-    { id: 'swamp', name: '장염 늪', sub: '그 스트레스가...', x: -106, z: 110, r: 50, color: '#5c6b3a' },
-    { id: 'city', name: '은평구', sub: '은평구의 용이 지키는 도시', x: 106, z: 110, r: 50, color: '#6b6d76' },
+    { id: 'lab', name: '오메가 연구소', sub: '실험맨이 태어난 곳', x: -158, z: 8, r: 34, color: '#9aa8b5' },
+    { id: 'beach', name: '라쿤 해변', sub: '지갑 조심', x: 158, z: 8, r: 36, color: '#f0dc9a' },
+    { id: 'swamp', name: '장염 늪', sub: '그 스트레스가...', x: -98, z: 108, r: 50, color: '#5c6b3a' },
+    { id: 'city', name: '은평구', sub: '은평구의 용이 지키는 도시', x: 98, z: 108, r: 50, color: '#6b6d76' },
     { id: 'station', name: '동인천역', sub: '그냥 뭉탱이로 있단 말이야.', x: 0, z: 148, r: 25, color: '#8a8c95' },
+    { id: 'park', name: '뭉탱이월드 놀이동산', sub: '웰컴 투 더 뭉탱이월드!', x: 0, z: 82, r: 27, color: '#d9566b' },
   ];
   const BY_ID = Object.fromEntries(REGIONS.map(r => [r.id, r]));
   const WILD = { id: 'wild', name: '야생의 들판', sub: '야생의 케인이 나타났다!', color: '#74c254' };
@@ -58,7 +59,26 @@ const World3D = (() => {
   }
   const hex = h => new THREE.Color(h);
 
+  // ---------- 섬 = 뭉탱이 얼굴 ----------
+  // 위에서 보면 얼굴: 숲·설원·사막 = 머리, 두 호수 = 파란 눈, 둘레길 = 안경테, 마을 = 코, 놀이동산 = 입, 연구소·해변 = 귀, 동인천역 = 턱
+  const FACE = { eyes: [[-52, -44], [52, -44]], lens: 23, iris: 11.5, pupil: 4.4, W: 151, T: 191, Bt: 188, ear: [158, 7, 41], blush: [[-84, 44], [84, 44]] };
+  // 0 = 한가운데, 1 = 얼굴 가장자리
+  const headR = (x, z) => z < 0 ? Math.pow(Math.pow(Math.abs(x) / FACE.W, 2.7) + Math.pow(-z / FACE.T, 2.7), 1 / 2.7) : Math.pow(Math.pow(Math.abs(x) / FACE.W, 3.1) + Math.pow(z / FACE.Bt, 3.1), 1 / 3.1);
+  const eyeD = (x, z) => Math.hypot(Math.abs(x) - FACE.eyes[1][0], z - FACE.eyes[1][1]);
+  // 머리카락: 바가지 머리 (북쪽 해안을 따라 두껍게, 귀 앞까지 내려옴) + 눈썹
+  function hairAt(x, z) {
+    const hr = headR(x, z), jag = (vnoise(Math.atan2(z, x) * 11 + 40, 0.5, 91) - 0.5) * 0.1, top = smooth(-30, -52, z);
+    const h = top * smooth(0.865 + jag, 0.9 + jag, hr) * smooth(1.06, 1.0, hr);
+    const ex = Math.abs(x) - FACE.eyes[1][0], ez = z - FACE.eyes[1][1] + 2, a = Math.atan2(ex, -ez), br = Math.hypot(ex, ez) - 33.5 + a * a * 1.4;
+    const b = smooth(0.95, 0.72, Math.abs(a + 0.06)) * smooth(4.2, 2.8, Math.abs(br));
+    return Math.max(h, b);
+  }
+  const lakeAt = (x, z) => eyeD(x, z) < FACE.iris + 2.5;
+  // 지역까지의 거리 (놀이동산은 입술 모양으로 옆으로 넓음)
+  const regD = (Rg, x, z) => Rg.id === 'park' ? Math.hypot((x - Rg.x) / 1.75, z - Rg.z) : Math.hypot(x - Rg.x, z - Rg.z);
+
   // ---------- 상태 ----------
+  const WS = REGIONS.length + 1;
   const Hh = new Float32Array(GN * GN);
   const RG = new Uint8Array(GN * GN);
   const RW = new Float32Array(GN * GN);
@@ -135,16 +155,14 @@ const World3D = (() => {
         return 2.6 + hills * 5 + m;
       }
       case 'lab': return 2.0 + det * 0.4;
-      case 'beach': return 1.5 + det * 0.6 - Math.max(0, (x - 124) / 34) * 5.5;
+      case 'beach': return 1.5 + det * 0.6 - Math.max(0, (x - BY_ID.beach.x - 20) / 34) * 5.5;
       case 'swamp': {
         const pool = fbm(x * 0.045, z * 0.045, 31, 3);
         return 0.55 + det * 0.9 - smooth(0.5, 0.64, pool) * 1.8;
       }
-      case 'city': case 'station': return 1.8;
+      case 'city': case 'station': case 'park': return 1.8;
       default: {
         let h = 1.2 + hills * 7.5 + det * 1.3;
-        const lk = fbm(x * 0.011 + 3.1, z * 0.011, 11, 3);
-        h -= smooth(0.6, 0.7, lk) * (h + 1.6);
         return h;
       }
     }
@@ -183,6 +201,7 @@ const World3D = (() => {
         break;
       }
       case 'station': a = cc('st1', '#7b7c84'); b = cc('st2', '#6e6f77'); break;
+      case 'park': a = cc('pk1', '#c9566a'); b = cc('pk2', '#b8465c'); break;
       default: a = cc('wg1', '#74924a'); b = cc('wg2', '#5b7f3d');
     }
     out.r = lerp(a.r, b.r, t); out.g = lerp(a.g, b.g, t); out.b = lerp(a.b, b.b, t);
@@ -190,6 +209,7 @@ const World3D = (() => {
 
   // ---------- 지형 생성 ----------
   function segDist(px, pz, s) {
+    if (s.ring) return Math.abs(Math.hypot(px - s[0], pz - s[1]) - s[2]);
     const [ax, az, bx, bz] = s;
     const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz;
     const t = clamp(((px - ax) * dx + (pz - az) * dz) / L2, 0, 1);
@@ -199,12 +219,22 @@ const World3D = (() => {
     const R = rng(seed);
     roads.length = 0;
     for (const Rg of REGIONS) {
-      if (Rg.id === 'town') continue;
-      const L = Math.hypot(Rg.x, Rg.z), off = (R() - 0.5) * 36;
+      if (Rg.id === 'town' || Rg.id === 'park') continue;
+      const L = Math.hypot(Rg.x, Rg.z), off = Rg.id === 'station' || Rg.id === 'snow' ? 0 : Math.sign(Rg.x * Rg.z || 1) * 7;
+      const eye = FACE.eyes.find(e => Rg.z < -20 && Rg.x && e[0] * Rg.x > 0);
+      if (eye) { // 숲 · 사막 길은 안경테를 돌아서 감
+        const l0 = Math.hypot(eye[0], eye[1]), dx = Rg.x - eye[0], dz = Rg.z - eye[1], l1 = Math.hypot(dx, dz), n = [eye[0] * (1 - FACE.lens / l0), eye[1] * (1 - FACE.lens / l0)], f = [eye[0] + dx / l1 * FACE.lens, eye[1] + dz / l1 * FACE.lens];
+        const ring = [eye[0], eye[1], FACE.lens]; ring.ring = true; ring.glass = true; Rg.mid = f; Rg.near = n;
+        roads.push([0, 0, n[0], n[1]], ring, [f[0], f[1], Rg.x, Rg.z]); continue;
+      }
       const m = [Rg.x / 2 - Rg.z / L * off, Rg.z / 2 + Rg.x / L * off];
       Rg.mid = m;
       roads.push([0, 0, m[0], m[1]], [m[0], m[1], Rg.x, Rg.z]);
     }
+    // 안경: 코다리 · 안경다리(귀까지)
+    const glass = (...P) => { for (let i = 0; i + 1 < P.length; i++) { const q = [P[i][0], P[i][1], P[i + 1][0], P[i + 1][1]]; q.glass = true; roads.push(q); } };
+    glass([-30.6, -52.5], [-16, -57.5], [0, -59], [16, -57.5], [30.6, -52.5]);
+    for (const q of [-1, 1]) glass([q * 74.6, -40], [q * 112, -26], [q * 138, -9], [q * 158, 8]);
     const w = new Float32Array(REGIONS.length);
     const DET = new Float32Array(GN * GN);
     for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) {
@@ -213,20 +243,25 @@ const World3D = (() => {
       DET[k] = det;
       let best = 0, bv = 1e9, sw = 0, h = 0;
       for (let r = 0; r < REGIONS.length; r++) {
-        const Rg = REGIONS[r], d = Math.hypot(x - Rg.x, z - Rg.z);
+        const Rg = REGIONS[r], d = regD(Rg, x, z), pk = Rg.id === 'park';
         if (d > Rg.r * 1.5) { w[r] = 0; continue; }
-        const v = d / Rg.r - (fbm(x * 0.035, z * 0.035, 7 + r, 2) - 0.5) * 0.55;
-        w[r] = smooth(1.05, 0.8, v);
+        const v = pk ? d / Rg.r : d / Rg.r - (fbm(x * 0.035, z * 0.035, 7 + r, 2) - 0.5) * 0.55;
+        w[r] = pk ? smooth(1.04, 0.96, v) : smooth(1.05, 0.8, v);
         if (v < 1 && v < bv) { bv = v; best = r + 1; }
         if (w[r] > 0) { h += w[r] * biomeH(Rg.id, x, z, hills, det); sw += w[r]; }
       }
       const ww = Math.max(0, 1 - sw);
       h = (h + ww * biomeH('wild', x, z, hills, det)) / (sw + ww);
       for (const Rg of REGIONS) {
-        const d = Math.hypot(x - Rg.x, z - Rg.z);
+        const d = regD(Rg, x, z);
         if (Rg.id === 'town') h = lerp(h, 1.8, smooth(25, 17, d));
+        else if (Rg.id === 'park') h = lerp(h, 1.8, smooth(33, 27.5, d));
         else h = lerp(h, ARENA_H[Rg.id], smooth(21, 14, d));
       }
+      // 눈: 안경알 안은 평평 · 파란 호수 · 가운데 눈동자 섬
+      const ed = eyeD(x, z);
+      h = lerp(h, 1.7, smooth(33, 26, ed)); h = lerp(h, -2.4, smooth(FACE.iris + 1.8, FACE.iris - 2.2, ed)); h = lerp(h, 1.5, smooth(FACE.pupil + 1.6, FACE.pupil - 0.4, ed));
+      h += hairAt(x, z) * (1.6 + 1.6 * vnoise(x * 0.09, z * 0.09, 93));
       RG[k] = best;
       Hh[k] = h;
       // 색은 나중에 섞어서
@@ -234,8 +269,8 @@ const World3D = (() => {
       const tmp = { r: 0, g: 0, b: 0 };
       let tw = 0;
       for (let r = 0; r < REGIONS.length; r++) if (w[r] > 0) { biomeCol(REGIONS[r].id, x, z, det, h, tmp); cr += tmp.r * w[r]; cg += tmp.g * w[r]; cb += tmp.b * w[r]; tw += w[r]; }
-      for (let r = 0; r < REGIONS.length; r++) WR[k * 10 + r] = w[r] / (sw + ww);
-      WR[k * 10 + 9] = ww / (sw + ww);
+      for (let r = 0; r < REGIONS.length; r++) WR[k * WS + r] = w[r] / (sw + ww);
+      WR[k * WS + WS - 1] = ww / (sw + ww);
       if (ww > 0) { biomeCol('wild', x, z, det, h, tmp); cr += tmp.r * ww; cg += tmp.g * ww; cb += tmp.b * ww; tw += ww; }
       CL[k * 3] = cr / tw; CL[k * 3 + 1] = cg / tw; CL[k * 3 + 2] = cb / tw;
     }
@@ -258,10 +293,10 @@ const World3D = (() => {
     // 섬 모양
     for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) {
       const x = -HALF + i * STEP, z = -HALF + j * STEP, k = gi(i, j);
-      const p = 2.6, rr = Math.pow(Math.pow(Math.abs(x), p) + Math.pow(Math.abs(z), p), 1 / p);
-      const ang = Math.atan2(z, x);
-      const Cst = 181 + (fbm(Math.cos(ang) * 1.7 + 9, Math.sin(ang) * 1.7 + 9, 51, 3) - 0.5) * 22;
-      let mask = smooth(Cst + 5, Cst - 11, rr);
+      const wob = (fbm(x * 0.03 + 9, z * 0.03 + 9, 51, 3) - 0.5) * 9, hr = headR(x, z);
+      // 얼굴 · 귀 두 개를 부드럽게 이어 붙임 (바깥이면 +)
+      const dh = (hr - 1) * (160 / Math.max(0.6, hr)) + wob, de = Math.hypot((Math.abs(x) - FACE.ear[0]) * 1.0, (z - FACE.ear[1]) * 0.94) - FACE.ear[2] + wob * 0.5, kk = 7, q0 = clamp(0.5 + 0.5 * (de - dh) / kk, 0, 1), df = lerp(de, dh, q0) - kk * q0 * (1 - q0);
+      let mask = smooth(4, -11, df);
       if (Math.max(Math.abs(x), Math.abs(z)) > HALF - 6) mask = 0;
       Hh[k] = lerp(-7, Hh[k], mask);
       RW[k] *= smooth(0.35, 0.8, mask);
@@ -283,9 +318,11 @@ const World3D = (() => {
         r = lerp(r, tgt.r, t); g = lerp(g, tgt.g, t); b = lerp(b, tgt.b, t);
       }
       if (rid === 'snow' && h > 15) { const t = smooth(15, 19, h); r = lerp(r, snowc.r, t); g = lerp(g, snowc.g, t); b = lerp(b, snowc.b, t); }
-      const wr = RW[k];
+      const hk = hairAt(x, z) * (rid === 'snow' ? 0.15 : 1), ed = eyeD(x, z); r = lerp(r, 0.021, hk); g = lerp(g, 0.017, hk); b = lerp(b, 0.016, hk);
+      if (ed < FACE.lens && h > 0.2) { const ew = smooth(1.06, 0.96, Math.hypot((Math.abs(x) - FACE.eyes[1][0]) / 20.5, (z - FACE.eyes[1][1]) / 14.5)), c = ed < FACE.pupil + 1.4 ? 0.02 : 0.9; r = lerp(r, c, ew); g = lerp(g, c, ew); b = lerp(b, c, ew); }
+      const wr = RW[k] * (rid === 'park' ? 0 : 1), gl = wr > 0 && roads.some(q => q.glass && segDist(x, z, q) < 4.6);
       if (wr > 0) {
-        const tgt = H0[k] < 0.4 ? plank : (rid === 'city' || rid === 'station') ? asph : dirt;
+        const tgt = gl ? asph : H0[k] < 0.4 ? plank : (rid === 'city' || rid === 'station' || rid === 'park') ? asph : dirt;
         const t = wr * 0.92;
         r = lerp(r, tgt.r, t); g = lerp(g, tgt.g, t); b = lerp(b, tgt.b, t);
       }
@@ -295,7 +332,7 @@ const World3D = (() => {
         const t = smooth(18.5, 17, dt);
         r = lerp(r, tgt.r, t); g = lerp(g, tgt.g, t); b = lerp(b, tgt.b, t);
       }
-      if (h < 0.5) {
+      if (h < 0.5 && ed > FACE.lens) {
         const t = smooth(0.5, 0.15, h), tgt = h < -1.5 ? deep : shore;
         r = lerp(r, tgt.r, t); g = lerp(g, tgt.g, t); b = lerp(b, tgt.b, t);
       }
@@ -305,7 +342,7 @@ const World3D = (() => {
   }
   // 땅 재질 지도: 1m 칸마다 어떤 재질(풀·흙길·모래·바위·보도블록…)인지 + 땅 색 + 높이
   function buildMaps() {
-    const N = 400, NR = REGIONS.length, S = [0, 1, 2].map(() => new Uint8Array(N * N * 4)), tint = new Uint8Array(N * N * 4), hl = new Uint16Array(N * N);
+    const N = HALF * 2, NR = REGIONS.length, S = [0, 1, 2].map(() => new Uint8Array(N * N * 4)), tint = new Uint8Array(N * N * 4), hl = new Uint16Array(N * N);
     const w = new Float32Array(12), rw = new Float32Array(NR + 1), L = GFX.GL, H = N / 2;
     const s8 = v => Math.round(clamp(v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055, 0, 1) * 255);
     const shore = hex('#d6c496'), deep = hex('#8f8a68'), lab = BY_ID.lab, cty = BY_ID.city, rd = new Float32Array(N * N);
@@ -314,7 +351,7 @@ const World3D = (() => {
       const gx = Math.min(GN - 2, fx | 0), gz = Math.min(GN - 2, fz | 0), u = fx - gx, v = fz - gz;
       const k0 = gi(gx, gz), k1 = k0 + 1, k2 = k0 + GN, k3 = k2 + 1, a = (1 - u) * (1 - v), b = u * (1 - v), c = (1 - u) * v, d = u * v;
       const at = (A, m, q) => A[k0 * m + q] * a + A[k1 * m + q] * b + A[k2 * m + q] * c + A[k3 * m + q] * d;
-      for (let r = 0; r <= NR; r++) rw[r] = at(WR, 10, r);
+      for (let r = 0; r <= NR; r++) rw[r] = at(WR, WS, r);
       const h = heightAt(x, z), sl = Math.hypot(heightAt(x + 1.5, z) - heightAt(x - 1.5, z), heightAt(x, z + 1.5) - heightAt(x, z - 1.5)) / 3;
       hl[o] = THREE.DataUtils.toHalfFloat(h);
       const n1 = fbm(x * 0.06, z * 0.06, 141, 3), n2 = fbm(x * 0.11, z * 0.11, 151, 2);
@@ -330,26 +367,30 @@ const World3D = (() => {
         else if (id === 'beach') { w[L.sand] += q; }
         else if (id === 'swamp') { const m = smooth(0.52, 0.6, fbm(x * 0.07, z * 0.07, 73, 2)); w[L.mud] += q * m; w[L.forest] += q * (1 - m) * 0.45; w[L.grass] += q * (1 - m) * 0.55; }
         else if (id === 'city') { const g0 = ((x - cty.x) % 20 + 20) % 20, g1 = ((z - cty.z) % 20 + 20) % 20, e = Math.min(Math.abs(g0 - 3), Math.abs(g1 - 3)), f = smooth(3.45, 2.75, e); w[L.asphalt] += q * f; w[L.paver] += q * (1 - f); }
-        else if (id === 'station') { w[L.paver] += q; }
+        else if (id === 'station' || id === 'park') { w[L.paver] += q; }
       }
+      // 눈 흰자(흰 모래) · 머리카락(검은 풀)
+      const ed = eyeD(x, z), ew = smooth(1.06, 0.96, Math.hypot((Math.abs(x) - FACE.eyes[1][0]) / 20.5, (z - FACE.eyes[1][1]) / 14.5)), hk = hairAt(x, z) * (1 - rw[3] * 0.85);
+      if (ew > 0) { for (let q = 0; q < 12; q++) w[q] *= 1 - ew; if (ed < FACE.pupil + 1.4) w[L.rock] += ew; else w[L.snow] += ew; }
+      if (hk > 0) { for (let q = 0; q < 12; q++) w[q] *= 1 - hk; w[L.grass] += hk; }
       // 비탈은 바위
       const rk = smooth(0.5, 0.85, sl) * (h > 0.4 ? 1 : 0.4), snowy = w[L.snow] > 0.5 ? smooth(9, 14, h) * 0.6 : 0;
       if (rk > 0) { for (let q = 0; q < 12; q++) w[q] *= 1 - rk * (1 - snowy); w[L.rock] += rk * (1 - snowy); }
       // 물가는 모래
-      const sh = smooth(0.62, 0.3, h) * (w[L.snow] > 0.5 ? 0.3 : 1) * (1 - rw[6] * 0.75);
+      const sh = smooth(0.62, 0.3, h) * (w[L.snow] > 0.5 ? 0.3 : 1) * (1 - rw[6] * 0.75) * (1 - ew);
       if (sh > 0) { for (let q = 0; q < 12; q++) w[q] *= 1 - sh; w[L.sand] += sh; }
       // 길
-      let dmin = 1e9; for (const s of roads) dmin = Math.min(dmin, segDist(x, z, s));
+      let dmin = 1e9, gmin = 1e9; for (const s of roads) { const d = segDist(x, z, s); if (d < dmin) dmin = d; if (s.glass && d < gmin) gmin = d; }
       rd[o] = dmin;
-      const paved = rw[7] + rw[8] > 0.5, wr = (1 - smooth(0.35, 0.7, rw[7])) * smooth(paved ? 3.4 : 3.6, paved ? 2.8 : 2.5, dmin) * smooth(0.02, 0.3, at(RW, 1, 0));
+      const paved = rw[7] + rw[8] + rw[9] > 0.5 || gmin <= dmin + 0.6, wr = (1 - smooth(0.35, 0.7, rw[7])) * (1 - smooth(0.3, 0.6, rw[9])) * smooth(paved ? 3.4 : 3.6, paved ? 2.8 : 2.5, dmin) * smooth(0.02, 0.3, at(RW, 1, 0));
       if (wr > 0) { const br = at(HB, 1, 0) < 0.4, t = br ? L.plank : paved ? L.asphalt : L.dirt; let sn = 0, sa = 0, sw = 0, lb = 0; for (let r = 0; r < NR; r++) { const id = REGIONS[r].id; if (id === 'snow') sn = rw[r]; else if (id === 'desert' || id === 'beach') sa += rw[r]; else if (id === 'swamp') sw = rw[r]; else if (id === 'lab') lb = rw[r]; }
         const k = br || paved ? wr : wr * (1 - 0.52 * sn - 0.55 * sa - 0.9 * smooth(0.6, 0.95, lb)) * (0.86 + 0.28 * (n2 - 0.5)); for (let q = 0; q < 12; q++) w[q] *= 1 - k; w[t] += k * (1 - (br ? 0 : sw * 0.85)); w[L.mud] += k * (br ? 0 : sw * 0.85); }
       const dt = Math.hypot(x, z), pz = smooth(18.4, 17.6, dt);
       if (pz > 0) { for (let q = 0; q < 12; q++) w[q] *= 1 - pz; w[L.plaza] += pz; }
       let sum = 0; for (let q = 0; q < 12; q++) sum += w[q];
       for (let q = 0; q < 12; q++) S[q >> 2][o * 4 + (q & 3)] = Math.round(w[q] / sum * 255);
-      const t = smooth(0.7, 0.25, h), tg = h < -1.2 ? deep : shore;
-      tint[o * 4] = s8(lerp(at(CLB, 3, 0), tg.r, t)); tint[o * 4 + 1] = s8(lerp(at(CLB, 3, 1), tg.g, t)); tint[o * 4 + 2] = s8(lerp(at(CLB, 3, 2), tg.b, t)); tint[o * 4 + 3] = 255;
+      const t = smooth(0.7, 0.25, h), tg = h < -1.2 ? deep : shore, hn = 0.75 + 0.5 * n2;
+      tint[o * 4] = s8(lerp(lerp(at(CLB, 3, 0), 0.021 * hn, hk), tg.r, t)); tint[o * 4 + 1] = s8(lerp(lerp(at(CLB, 3, 1), 0.017 * hn, hk), tg.g, t)); tint[o * 4 + 2] = s8(lerp(lerp(at(CLB, 3, 2), 0.016 * hn, hk), tg.b, t)); tint[o * 4 + 3] = 255;
     }
     const tex = (d, n, f, ty, o) => { const q = new THREE.DataTexture(d, n, n, f || THREE.RGBAFormat, ty || THREE.UnsignedByteType); q.magFilter = q.minFilter = THREE.LinearFilter; Object.assign(q, o || {}); q.needsUpdate = true; return q; };
     MAP = { half: HALF, step: STEP, gn: GN, s: S.map(d => tex(d, N)), tint: tex(tint, N, null, null, { encoding: THREE.sRGBEncoding }), heightL: tex(hl, N, THREE.RedFormat, THREE.HalfFloatType),
@@ -357,7 +398,7 @@ const World3D = (() => {
   }
   // 풀이 자랄 자리: 풀·숲 바닥 재질이면서 건물·소품·단이 없는 곳. g = 풀 길이
   function buildGrassMask() {
-    const M = 800, N = MAP.N, S0 = MAP.S[0], out = new Uint8Array(M * M * 4), q = SN / M;
+    const M = HALF * 4, N = MAP.N, S0 = MAP.S[0], out = new Uint8Array(M * M * 4), q = SN / M;
     const raw = new Uint8Array(M * M);
     for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) {
       let bad = 0;
@@ -371,7 +412,7 @@ const World3D = (() => {
       if (raw[o] || (i && raw[o - 1]) || (i < M - 1 && raw[o + 1]) || (j && raw[o - M]) || (j < M - 1 && raw[o + M])) g = 0;
       const rid = RG[nearestIdx(x, z)], id = rid ? REGIONS[rid - 1].id : 'wild';
       const long = id === 'town' ? 0.3 : id === 'forest' ? 0.75 : id === 'swamp' ? 0.95 : id === 'lab' ? 0.4 : 0.55 + 0.45 * smooth(0.45, 0.7, fbm(x * 0.03, z * 0.03, 171, 2));
-      out[o * 4] = clamp(g, 0, 1) * 255; out[o * 4 + 1] = long * smooth(2.6, 7, MAP.rd[k]) * 255; out[o * 4 + 3] = 255;
+      out[o * 4] = clamp(g, 0, 1) * 255; out[o * 4 + 1] = lerp(long * smooth(2.6, 7, MAP.rd[k]), 1, hairAt(x, z)) * 255; out[o * 4 + 3] = 255;
     }
     const t = new THREE.DataTexture(out, M, M); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; MAP.mask = t;
   }
@@ -2503,10 +2544,10 @@ const World3D = (() => {
   }
   function buildSigns() {
     for (const Rg of REGIONS) {
-      if (Rg.id === 'town' || !Rg.mid) continue;
+      if (Rg.id === 'town' || Rg.id === 'park' || !Rg.mid) continue;
       const dx = Rg.mid[0] - Rg.x, dz = Rg.mid[1] - Rg.z, L = Math.hypot(dx, dz);
       const ux = dx / L, uz = dz / L;
-      const x = Rg.x + ux * (Rg.r * 0.92) + uz * 4.5, z = Rg.z + uz * (Rg.r * 0.92) - ux * 4.5;
+      const sr = Rg.near ? L - 6 : Rg.r * 0.92, x = Rg.x + ux * sr + uz * 4.5, z = Rg.z + uz * sr - ux * 4.5;
       if (heightAt(x, z) < 0.6) continue;
       signpost(Rg.name, x, z, Math.atan2(ux, uz));
     }
@@ -2531,7 +2572,11 @@ const World3D = (() => {
       if (roadAt(x, z) > 0.03) continue;
       // 보스 결투장은 넓게 비워 두고, 가장자리는 나무를 성기게
       let ad = 999;
-      for (const Rg of REGIONS) if (Rg.id !== 'town') ad = Math.min(ad, Math.hypot(x - Rg.x, z - Rg.z));
+      for (const Rg of REGIONS) if (Rg.id !== 'town') ad = Math.min(ad, Rg.id === 'park' ? regD(Rg, x, z) - 9 : Math.hypot(x - Rg.x, z - Rg.z));
+      if (eyeD(x, z) < 27 || reg === 'park') { if (r < 0.1 && eyeD(x, z) > 19 && eyeD(x, z) < 21) plant('bush', x, z, ry, s * 0.6, tint); continue; }
+      const hk = hairAt(x, z); if (hk > 0.4) { if (r < 0.018) plant('rock', x, z, ry, s, 0.35); continue; }
+      const bl = Math.min(Math.hypot(x - FACE.blush[0][0], z - FACE.blush[0][1]), Math.hypot(x - FACE.blush[1][0], z - FACE.blush[1][1]));
+      if (bl < 15 && (reg === 'wild' || reg === 'swamp')) { INST.flower = INST.flower || []; for (let q = 0; q < 3; q++) { const fx = x + R() * 3 - 1.5, fz = z + R() * 3 - 1.5; INST.flower.push([fx, heightAt(fx, fz) - 0.02, fz, R() * 6, 0.9 + R() * 0.6, ['#ff8fab', '#ff6b93', '#ffb3c6'][Math.floor(R() * 3)]]); } continue; }
       if (ad < 20 || Math.hypot(x, z) < 21 || nearRes(x, z, 0.8)) continue;
       const thin = ad < 29 && R() < 0.65 - (ad - 20) * 0.05;
       switch (reg) {
@@ -2722,7 +2767,7 @@ const World3D = (() => {
 
   // ---------- 미니맵 ----------
   function buildMinimap() {
-    const S = 400;
+    const S = HALF * 2;
     minimap = canvas(S, S);
     const g = minimap.getContext('2d'), im = g.createImageData(S, S);
     for (let py = 0; py < S; py++) for (let px = 0; px < S; px++) {
@@ -2752,10 +2797,10 @@ const World3D = (() => {
   function cull(obj, far = 160) { culls.push({ o: obj, x: obj.position.x, z: obj.position.z, far }); return obj; }
   function kit() {
     return {
-      THREE, scene, B, G, MAT, hex, mat4, prism, blob, grad, heightAt, regionAt, roadAt, nearRes, blocked, reserve, circle, box, obox, pad, place, lamp, house,
+      HALF, THREE, scene, B, G, MAT, hex, mat4, prism, blob, grad, heightAt, regionAt, roadAt, nearRes, blocked, reserve, circle, box, obox, pad, place, lamp, house,
       billboard, signpost, frame, textPlane, textCanvas, zzalPlane, faceTex, statueDisc, noseGeo, crownGeo, poolKey, anims, lamps, glowMat, lampMat,
       winMat, glassMat, neonMats, footprints, REGIONS, BY_ID, roads, rng, hash, smooth, clamp, lerp, spots, quality, plant, canvas, texOf, FONT,
-      seeThrough, waterU, smokeTex, glowTexture, cull, day, talkSpots,
+      seeThrough, waterU, smokeTex, glowTexture, cull, day, talkSpots, FACE, regD, heightRaw: (x, z) => Hh[nearestIdx(x, z)],
     };
   }
   let built = false;
@@ -2862,7 +2907,7 @@ const World3D = (() => {
   }
 
   return {
-    HALF, REGIONS, BY_ID, WILD, build, update, setDay, heightAt, groundAt, regionAt, roadAt, blocked, randomPoint, spots, tanks, addStandee, talkSpots,
+    HALF, REGIONS, BY_ID, WILD, FACE, build, update, setDay, heightAt, groundAt, regionAt, roadAt, blocked, randomPoint, spots, tanks, addStandee, talkSpots,
     hash, rng, faceTex, textCanvas, glowTexture, crownGeo, noseGeo: (a, b, s) => noseGeo(a, b, s), B: o => B(o), get G() { return G; }, get MAT() { return MAT; }, get AMAT() { return AMAT; }, setSeeThrough,
     get minimap() { return minimap; }, get day() { return day; }, get env() { return env; }, footprints,
     colDebug: { get info() { return bakeInfo; }, get solid() { return solid; }, get floor() { return floorY; }, SR, SN, set(S, F) { solid = S; floorY = F; },

@@ -1474,14 +1474,14 @@
     S.spawnT = 0.6;
     dropMons(m => !m.boss && !m.minion && Math.hypot(m.x - p.x, m.z - p.z) > 68);
     const here = World3D.regionAt(p.x, p.z).id;
-    if (here === 'town') return;
+    if (here === 'town' || here === 'park') return;
     const near = S.mons.filter(m => !m.boss && Math.hypot(m.x - p.x, m.z - p.z) < 43).length;
     const cap = 6 + Math.round((DATA.regionTier[here] || 1) * 1.2) + (S.night ? 2 : 0);
     if (near >= cap) return;
     const pt = World3D.randomPoint(null, rnd, { x: p.x, z: p.z, min: 21, max: 35 });
     if (!pt) return;
     const rid = World3D.regionAt(pt[0], pt[1]).id;
-    if (rid === 'town') return;
+    if (rid === 'town' || rid === 'park') return;
     if (S.night && rnd() < 0.14) { addMon(makeMon('bloodmoon', pt[0], pt[1], rid)); return; }
     const tbl = DATA.spawnTable[rid] || DATA.spawnTable.wild;
     if (!tbl.length) return;
@@ -3195,6 +3195,7 @@
       const o = SLOT[e.dataset.s], g = e.querySelector('canvas').getContext('2d'); g.clearRect(0, 0, 96, 96);
       const key = o.icon || iconKey(DATA.shop.find(i => i.id === o.item).icon); ZZAL.drawHead(g, key, 48, 48, 46, { hi: true, ring: 'transparent' });
     }
+    for (const e of document.querySelectorAll('#tbtns .ic')) { const k = e.dataset.k, g = e.querySelector('canvas').getContext('2d'); g.clearRect(0, 0, 96, 96); ZZAL.drawHead(g, k === 'item' ? iconKey(DATA.shop.find(i => i.id === 'chicken').icon) : SLOT[k].icon, 48, 48, 46, { hi: true, ring: 'transparent' }); }
   }
   function hud() {
     const set = (sel, v) => { const e = $(sel); if (e && e._v !== v) { e._v = v; e.textContent = v; } };
@@ -3216,6 +3217,7 @@
       if (k === 'dash') { const c = clamp(p.dashCd / (p.dashMax || 0.75), 0, 1), v = Math.round(c * 100) + '%'; const i = e.querySelector('i'); if (i._v !== v) { i._v = v; i.style.height = v; } }
       else if (o.mp) { const c = lock ? 0 : clamp(1 - p.mp / o.mp, 0, 1), v = Math.round(c * 100) + '%'; const i = e.querySelector('i'); if (i._v !== v) { i._v = v; i.style.height = v; } }
     }
+    if (isTouch()) { set('#itT', S.items.chicken); for (const e of document.querySelectorAll('#tbtns .ic')) { const o = SLOT[e.dataset.k]; if (o) { const lock = (e.dataset.k === '2' && !S.skills[2]) || (e.dataset.k === '3' && !S.skills[3]); e.classList.toggle('locked', lock); const v = Math.round((lock ? 0 : clamp(1 - p.mp / o.mp, 0, 1)) * 100) + '%', i = e.querySelector('i'); if (i._v !== v) { i._v = v; i.style.height = v; } } } }
     set('#clock', S.night ? '밤' : '낮'); set('#place', (World3D.BY_ID[S.region] || {}).name || '들판');
     set('#title2', S.title ? S.title.replace('[케인] ', '') : '');
     set('#rev', S.reversed ? '조작 반전!' : '');

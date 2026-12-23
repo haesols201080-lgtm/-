@@ -309,6 +309,9 @@ body:not(.ready) .title-btns { visibility: hidden; }
 }
 
 /* ---------- 좁은 화면: 채팅을 게임 위에 겹쳐 ---------- */
+#tbtns .ic { position: relative; padding: 0; overflow: hidden; } #tbtns .ic canvas { width: 100%; height: 100%; display: block; border-radius: 50%; } #tbtns .ic i { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: rgba(8, 10, 16, .74); }
+#tbtns .ic b { position: absolute; right: 4px; bottom: 2px; font-size: 12px; text-shadow: 0 0 3px #000, 0 1px 2px #000; } #tbtns .ic.locked canvas { filter: grayscale(1) brightness(.35); } #tbtns .ic.locked::after { content: "?"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 400 20px/1 var(--disp); }
+body.cine .touch, #stage:has(#dialog:not(.hidden)) .touch { opacity: 0; pointer-events: none; }
 @media (min-width: 901px) and (max-width: 1040px) { #bossbar { left: 16px; right: auto; top: 118px; width: 300px; margin: 0; text-align: left; } }
 @media (max-width: 900px) {
   #chat { position: absolute; left: 8px; bottom: 140px; width: 56%; max-width: 330px; height: 150px; background: transparent; border: 0; z-index: 3; pointer-events: none;

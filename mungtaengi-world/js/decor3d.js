@@ -13,7 +13,7 @@ const Decor3D = (() => {
   // ---------- 자리 찾기 ----------
   // 원하는 자리 근처를 나선으로 훑어서 길 · 건물 · 보스 결투장 · 비탈을 피함
   function fits(x, z, r, o = {}) {
-    if (Math.abs(x) > 186 || Math.abs(z) > 186) return false;
+    if (Math.abs(x) > K.HALF - 12 || Math.abs(z) > K.HALF - 12 || Math.hypot(Math.abs(x) - K.FACE.eyes[1][0], z - K.FACE.eyes[1][1]) < 27 + r || K.regionAt(x, z).id === 'park') return false;
     const h = K.heightAt(x, z);
     if (h < (o.minH != null ? o.minH : 0.6)) return false;
     let lo = h, hi = h;
@@ -27,7 +27,7 @@ const Decor3D = (() => {
     if (K.nearRes(x, z, r)) return false;
     if (K.blocked(x, z, Math.min(r, 1.5))) return false;
     for (let k = 0; k < 8; k++) { const a = k / 8 * PI * 2; if (K.blocked(x + Math.cos(a) * r * 0.75, z + Math.sin(a) * r * 0.75, r * 0.35)) return false; }
-    if (!o.arena) for (const Rg of K.REGIONS) if (Rg.id !== 'town' && Math.hypot(x - Rg.x, z - Rg.z) < 21 + r) return false;
+    if (!o.arena) for (const Rg of K.REGIONS) if (Rg.id !== 'town' && Rg.id !== 'park' && Math.hypot(x - Rg.x, z - Rg.z) < 21 + r) return false;
     if (o.region && K.regionAt(x, z).id !== o.region) return false;
     if (!o.inTown && Math.hypot(x, z) < 17 + r) return false;
     return true;
@@ -420,7 +420,7 @@ const Decor3D = (() => {
     for (const Rg of K.REGIONS) {
       const p = plan[Rg.id];
       if (!p || !Rg.mid) continue;
-      const segs = [[0, 0, Rg.mid[0], Rg.mid[1], 0.62], [Rg.mid[0], Rg.mid[1], Rg.x, Rg.z, 0.38]];
+      const segs = [Rg.near ? [0, 0, Rg.near[0], Rg.near[1], 0.75] : [0, 0, Rg.mid[0], Rg.mid[1], 0.62], [Rg.mid[0], Rg.mid[1], Rg.x, Rg.z, 0.38]];
       segs.forEach(([ax, az, bx, bz, t], k) => {
         const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L;
         for (const side of [1, -1]) {
