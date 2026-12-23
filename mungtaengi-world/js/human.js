@@ -163,6 +163,7 @@ const Human = (() => {
   const curve = (x, L) => { for (let i = 0; i < L.length - 1; i++) if (x <= L[i + 1][0]) return lerp(L[i][1], L[i + 1][1], sm(L[i][0], L[i + 1][0], x)); return L[L.length - 1][1]; };
   const tip = phi => phi > 46 ? 0 : 1.7 * Math.pow(Math.abs(Math.sin(phi / 15.4 * PI)), 0.8) * sm(46, 36, phi);
   const STY = {
+    mungroof: { S: BOWL, mirror: true, zig: tip, w: [0, 0.98, -0.1], line: [[0, 6.3], [30, 6.2], [46, 5.6], [70, 4.6], [90, 4.9], [130, 4.4], [180, 4.6]], jit: 0.25, bias: 0, lift: 0.15, len: 0.62, wide: 1.25 },
     mung: { S: BOWL, mirror: true, zig: tip, w: [0, 0.98, -0.2], line: [[0, 6.5], [30, 6.2], [46, 5.2], [58, 2.6], [70, -0.4], [79, 0.2], [90, 1.9], [106, 0.6], [124, -4.4], [180, -5.6]], jit: 0.35, bias: 0, lift: 0.15, len: 0.62, wide: 1.25 },
     bangs: { S: SK, w: [0.12, 0.93, -0.35], line: [[0, 5.5], [34, 5.3], [56, 2.6], [74, -0.4], [92, 0.8], [104, 2.6], [122, 2.2], [142, -4.6], [180, -5.8]], jit: 0.8, bias: 0.16, lift: 0.7, len: 0.55 },
     short: { S: SK, w: [0.1, 0.94, -0.33], line: [[0, 8.3], [36, 7.9], [58, 5.4], [74, 2.6], [92, 2.4], [104, 3.8], [122, 3.2], [142, -2.6], [180, -3.8]], jit: 0.5, bias: 0.3, lift: 0.45, len: 0.42 },
@@ -493,5 +494,5 @@ const Human = (() => {
       return strandGeo(out);
     });
   }
-  return { D, HK, HO, hp, BI, BONES, isMung, glassGeo, glassMat, headGeo, faceTex, faceKey, kindOf, skinOf, preload, hairGeo, capGeo, hairMat, hairColor, hairStyle, bodyGeo, outfitTex, bodyMat, headMat, skeleton, beardGeo, accOf, partMat, metalMat, wingGeo, cloudGeo, specGeo, ribbon, newOut, strandGeo, gc, V, sm, lerp, clamp, rnd, SK, DOLL, tex, cv };
+  return { D, HK, HO, hp, BI, BONES, isMung, mungOf: k => MUNG[k], glassGeo, glassMat, headGeo, faceTex, faceKey, kindOf, skinOf, preload, hairGeo, capGeo, hairMat, hairColor, hairStyle, bodyGeo, outfitTex, bodyMat, headMat, skeleton, beardGeo, accOf, partMat, metalMat, wingGeo, cloudGeo, specGeo, ribbon, newOut, strandGeo, gc, V, sm, lerp, clamp, rnd, SK, DOLL, tex, cv };
 })();

@@ -213,7 +213,9 @@ const World3D = (() => {
     const [ax, az, bx, bz] = s;
     const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz;
     const t = clamp(((px - ax) * dx + (pz - az) * dz) / L2, 0, 1);
-    return Math.hypot(px - ax - dx * t, pz - az - dz * t);
+    if (s.glass) return Math.hypot(px - ax - dx * t, pz - az - dz * t);
+    const L = Math.sqrt(L2), al = t * L, k = Math.min(1, Math.max(0, al - 12) / 16, Math.max(0, L - al - 3) / 16), ph = ax * 0.31 + bz * 0.17 + bx * 0.09, off = k * (Math.sin(al * 0.115 + ph) * 1.9 + Math.sin(al * 0.27 + ph * 2.3) * 0.7);
+    return Math.hypot(px - ax - dx * t + dz / L * off, pz - az - dz * t - dx / L * off) + (s.lane ? 1.45 * smooth(66, 52, Math.hypot(px, pz)) : 0);
   }
   function genTerrain(seed) {
     const R = rng(seed);
@@ -225,11 +227,11 @@ const World3D = (() => {
       if (eye) { // 숲 · 사막 길은 안경테를 돌아서 감
         const l0 = Math.hypot(eye[0], eye[1]), dx = Rg.x - eye[0], dz = Rg.z - eye[1], l1 = Math.hypot(dx, dz), n = [eye[0] * (1 - FACE.lens / l0), eye[1] * (1 - FACE.lens / l0)], f = [eye[0] + dx / l1 * FACE.lens, eye[1] + dz / l1 * FACE.lens];
         const ring = [eye[0], eye[1], FACE.lens]; ring.ring = true; ring.glass = true; Rg.mid = f; Rg.near = n;
-        roads.push([0, 0, n[0], n[1]], ring, [f[0], f[1], Rg.x, Rg.z]); continue;
+        const ln = [0, 0, n[0], n[1]]; ln.lane = true; roads.push(ln, ring, [f[0], f[1], Rg.x, Rg.z]); continue;
       }
       const m = [Rg.x / 2 - Rg.z / L * off, Rg.z / 2 + Rg.x / L * off];
       Rg.mid = m;
-      roads.push([0, 0, m[0], m[1]], [m[0], m[1], Rg.x, Rg.z]);
+      const ln = [0, 0, m[0], m[1]]; ln.lane = Rg.id !== 'station' && Rg.id !== 'snow'; roads.push(ln, [m[0], m[1], Rg.x, Rg.z]);
     }
     // 안경: 코다리 · 안경다리(귀까지)
     const glass = (...P) => { for (let i = 0; i + 1 < P.length; i++) { const q = [P[i][0], P[i][1], P[i + 1][0], P[i + 1][1]]; q.glass = true; roads.push(q); } };
@@ -254,7 +256,7 @@ const World3D = (() => {
       h = (h + ww * biomeH('wild', x, z, hills, det)) / (sw + ww);
       for (const Rg of REGIONS) {
         const d = regD(Rg, x, z);
-        if (Rg.id === 'town') h = lerp(h, 1.8, smooth(25, 17, d));
+        if (Rg.id === 'town') h = lerp(lerp(h, 1.9 + (h - 1.9) * 0.3, smooth(64, 50, d)), 1.8, smooth(34, 18, d));
         else if (Rg.id === 'park') h = lerp(h, 1.8, smooth(43, 27.8, d));
         else h = lerp(h, ARENA_H[Rg.id], smooth(21, 14, d));
       }
@@ -1580,7 +1582,7 @@ const World3D = (() => {
     const g = new THREE.Group();
     const y0 = Math.min(heightAt(x - w / 2, z - d / 2), heightAt(x + w / 2, z - d / 2), heightAt(x - w / 2, z + d / 2), heightAt(x + w / 2, z + d / 2), heightAt(x, z));
     pad(x, z + 0, w / 2 + 1.2, d / 2 + 2.4, ry, y0, 4);
-    const trim = o.trim || '#5e4128', roofC = hex(o.roof || '#c0504d').lerp(hex('#6b4a3e'), 0.45), shutter = hex(o.shutter || o.roof || '#7a5838').lerp(hex('#5a4636'), 0.45), wall = o.wall || '#f0e2c6';
+    const trim = o.trim || '#5e4128', roofC = hex(o.roof || '#c0504d').lerp(hex('#6b4a3e'), 0.62), shutter = hex(o.shutter || o.roof || '#7a5838').lerp(hex('#5a4636'), 0.45), wall = hex(o.wall || '#f0e2c6').lerp(hex('#dcc7a2'), 0.45);
     const h1 = Math.min(2.72, h * 0.6), ov = 0.32, sR = rng(Math.abs(x * 31 + z * 7) | 0), W2 = w / 2, D2 = d / 2, U2 = D2 + ov, UW = W2 + ov * 0.6;
     const b = B();
     // 1층: 돌담 · 2층: 회벽에 나무 뼈대가 앞뒤로 튀어나옴
@@ -1747,12 +1749,16 @@ const World3D = (() => {
   }
   function signpost(text, x, z, ry) {
     const g = new THREE.Group();
-    g.add(B().add(G.box, '#7a5230', 0, 1.3, 0, 0, 0, 0, 0.2, 2.6, 0.2).add(G.box, '#a8794a', 0, 2.35, 0, 0, 0, 0, Math.min(5, 1 + text.length * 0.5), 0.9, 0.12).mesh());
+    const W = Math.min(5, 1 + text.length * 0.5), sb = B({ crease: 45 });
+    for (const q of [-1, 1]) { sb.mat('bark').add(G.cyl8, '#6b4a30', q * (W / 2 + 0.1), 1.42, 0, 0, q, q * 0.015, 0.13, 2.95, 0.13).add(G.cone8, '#5b3e28', q * (W / 2 + 0.1), 2.98, 0, 0, 0, 0, 0.15, 0.2, 0.15); for (let k = 0; k < 4; k++) sb.mat('rock').add(blob(k, 1, 0.1), k % 2 ? '#9d9586' : '#857e70', q * (W / 2 + 0.1) + Math.cos(k * 1.7) * 0.22, 0.06, Math.sin(k * 1.7) * 0.22, 0, k, 0, 0.17, 0.13, 0.16); }
+    for (let k = 0; k < 3; k++) sb.mat('planks').add(G.box, ['#9a6f43', '#a87b4a', '#94683d'][k], 0, 2.05 + k * 0.31, 0, 0, 0, (k - 1) * 0.004, W + 0.1 + (k % 2) * 0.12, 0.295, 0.09);
+    for (const q of [-1, 1]) for (const y of [2.12, 2.6]) sb.mat('metal').add(G.sph, '#2c2a2b', q * (W / 2 - 0.12), y, 0.05, 0, 0, 0, 0.035, 0.035, 0.03).add(G.sph, '#2c2a2b', q * (W / 2 - 0.12), y, -0.05, 0, 0, 0, 0.035, 0.035, 0.03);
+    g.add(sb.mesh());
     const tp = textPlane(text, Math.min(4.6, 0.8 + text.length * 0.46), { size: 64, fg: '#fff6dc', stroke: '#4a2f14', glow: 0.2 });
-    tp.position.set(0, 2.35, 0.07); g.add(tp);
-    const tp2 = tp.clone(); tp2.position.z = -0.07; tp2.rotation.y = Math.PI; g.add(tp2);
+    tp.position.set(0, 2.36, 0.06); g.add(tp);
+    const tp2 = tp.clone(); tp2.position.z = -0.06; tp2.rotation.y = Math.PI; g.add(tp2);
     place(g, x, z, ry);
-    circle(x, z, 0.2); reserve(x, z, 2.2);
+    for (const q of [-1, 1]) circle(x + Math.cos(ry) * q * (W / 2 + 0.1), z - Math.sin(ry) * q * (W / 2 + 0.1), 0.2); reserve(x, z, 2.2);
   }
   function statueDisc(key, r) {
     const t = faceTex(key, 512);
@@ -2008,9 +2014,11 @@ const World3D = (() => {
     box(0, cz, 19, 11); circle(-10.5, cz + 5, 2.4); circle(10.5, cz + 5, 2.4); circle(-10.5, cz - 5, 2.4); circle(10.5, cz - 5, 2.4);
     reserve(0, cz, 16);
     // 집들
+    if (typeof Village3D === 'undefined') {
     house(-25, -12, Math.PI / 2, { w: 10, d: 7.5, wall: '#fbe3ec', roof: '#d6537a', key: 'kesuk', text: '케숙이네 가게', chimney: true });
     house(25, -12, -Math.PI / 2, { w: 10, d: 7.5, wall: '#e8eefb', roof: '#4d7cc0', key: 'pool:inn', text: '여관 「잤어...」', chimney: true });
     house(-27, 15, Math.PI / 2, { w: 12, d: 8.5, h: 5, wall: '#f1eafb', roof: '#8b5cc0', key: 'vankane', text: '뭉탱이 반 케인 미술관', signSize: [3, 2.2] });
+    }
     // 야외 미술관 (짤 액자들)
     const gal = [0, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 16];
     gal.forEach((pi, k) => {
@@ -2510,7 +2518,7 @@ const World3D = (() => {
       if (Rg.id === 'town' || Rg.id === 'park' || !Rg.mid) continue;
       const dx = Rg.mid[0] - Rg.x, dz = Rg.mid[1] - Rg.z, L = Math.hypot(dx, dz);
       const ux = dx / L, uz = dz / L;
-      const sr = Rg.near ? L - 6 : Rg.r * 0.92, x = Rg.x + ux * sr + uz * 4.5, z = Rg.z + uz * sr - ux * 4.5;
+      const sr = Rg.near ? L - 6 : Rg.r * 0.92; let so = 4.4, x = 0, z = 0; do { x = Rg.x + ux * sr + uz * so; z = Rg.z + uz * sr - ux * so; so += 0.5; } while (so < 9 && roadAt(x, z) > 0.05);
       if (heightAt(x, z) < 0.6) continue;
       signpost(Rg.name, x, z, Math.atan2(ux, uz));
     }
@@ -2763,7 +2771,7 @@ const World3D = (() => {
       HALF, THREE, scene, B, G, MAT, hex, mat4, prism, blob, grad, heightAt, regionAt, roadAt, nearRes, blocked, reserve, circle, box, obox, pad, place, lamp, house,
       billboard, signpost, frame, textPlane, textCanvas, zzalPlane, faceTex, statueDisc, noseGeo, crownGeo, poolKey, anims, lamps, glowMat, lampMat,
       winMat, glassMat, neonMats, footprints, REGIONS, BY_ID, roads, rng, hash, smooth, clamp, lerp, spots, quality, plant, canvas, texOf, FONT,
-      seeThrough, waterU, smokeTex, glowTexture, cull, day, talkSpots, FACE, regD, smokes, Leaves, foliage, tube, chisel, roofGeo, beam, vnoise, fbm, eyeD, hairAt, headR, heightRaw: (x, z) => Hh[nearestIdx(x, z)],
+      seeThrough, waterU, smokeTex, glowTexture, cull, day, talkSpots, FACE, regD, smokes, LMAT, PD, redraws, Leaves, foliage, tube, chisel, roofGeo, beam, vnoise, fbm, eyeD, hairAt, headR, heightRaw: (x, z) => Hh[nearestIdx(x, z)],
     };
   }
   let built = false;
@@ -2785,10 +2793,12 @@ const World3D = (() => {
     const tag = (name, f) => { const n0 = scene.children.length; f(); for (let i = n0; i < scene.children.length; i++) { const u = scene.children[i].userData; if (!u.src) u.src = name; } };
     tag('town', buildTown); tag('lab', buildLab); tag('city', buildCity); tag('station', buildStation); tag('desert', buildDesert);
     tag('beach', buildBeach); tag('swamp', buildSwamp); tag('snow', buildSnow); tag('forest', buildForest); tag('signs', buildSigns);
+    if (typeof Village3D !== 'undefined') { try { Village3D.build(kit()); } catch (e) { console.error('village', e); } }
     // 밈 소품 (decor3d.js)
     if (typeof Decor3D !== 'undefined') { try { Decor3D.build(kit()); } catch (e) { console.error('decor', e); } }
     if (typeof Park3D !== 'undefined') { try { Park3D.build(kit(), Decor3D.findSpot); } catch (e) { console.error('park', e); } }
-    if (typeof Village3D !== 'undefined') { try { Village3D.build(kit(), Decor3D.findSpot); } catch (e) { console.error('village', e); } }
+    if (typeof Village3D !== 'undefined') { try { Village3D.dress(Decor3D.findSpot); } catch (e) { console.error('village', e); } }
+    if (typeof Wild3D !== 'undefined') { try { Wild3D.build(kit(), Decor3D.findSpot); } catch (e) { console.error('wild', e); } }
     tag('green', buildTownGreen);
     scatter(opts.seed || 20240601);
     // 지형 메시는 건물 밑 땅 고르기(pad)가 다 끝난 뒤에 만듦

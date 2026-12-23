@@ -29,6 +29,10 @@ const GFX = (() => {
     brick: { layer: 10, tile: 2.0, a: 1.0, n: 1.2, r: [0.75, 1.0] },
     slate: { layer: 11, tile: 2.2, a: 0.95, n: 1.3, r: [0.55, 0.95] },
     skin: { layer: 0, tile: 0.9, a: 0.12, n: 0.12, r: [0.5, 0.62] },
+    thatch: { layer: 12, tile: 1.7, a: 1.0, n: 1.5, r: [0.85, 1.0] },
+    moss: { layer: 13, tile: 1.4, a: 0.95, n: 1.3, r: [0.9, 1.0] },
+    vein: { layer: 14, tile: 2.4, a: 0.8, n: 1.0, r: [0.45, 0.9] },
+    hair: { layer: 15, tile: 1.2, a: 1.0, n: 1.2, r: [0.6, 0.9], grain: 1 },
   };
   Object.values(MATS).forEach((m, i) => { m.id = i; });
   const LEAF_MEAN = [[0.1598, 0.2779, 0.0523], [0.2364, 0.3629, 0.0725], [0.0616, 0.1484, 0.0347], [0.196, 0.3562, 0.0274]];
@@ -90,7 +94,7 @@ const GFX = (() => {
     const L = s => loadImg('tex/' + s).then(im => { if (prog) prog(++n / 6); return im; });
     const [ga, gn, gh, oa, on, lf] = await Promise.all([L('ground_a.jpg'), L('ground_n.jpg'), L('ground_h.jpg'), L('obj_a.jpg'), L('obj_n.jpg'), L('leaf.webp')]);
     T.ground = toArray(ga, 12, S, { srgb: true, alpha: gh }); T.groundN = toArray(gn, 12, S, { flat: [128, 128, 230] });
-    T.obj = toArray(oa, 12, S, { srgb: true, flat: [170, 170, 170] }); T.objN = toArray(on, 12, S, { flat: [128, 128, 210] });
+    T.obj = toArray(oa, 16, S, { srgb: true, flat: [170, 170, 170] }); T.objN = toArray(on, 16, S, { flat: [128, 128, 210] });
     if (lf) {
       const c = document.createElement('canvas'); c.width = c.height = lf.width;
       const t = new THREE.Texture(lf); t.encoding = THREE.sRGBEncoding; t.premultiplyAlpha = false; t.anisotropy = 4; t.needsUpdate = true; T.leaf = t;

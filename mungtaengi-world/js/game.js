@@ -104,7 +104,7 @@
       pieces: S.pieces, bossesDown: S.bossesDown, items: S.items, hasPet: S.hasPet, skills: S.skills, seen: S.seen, clock: S.clock,
       stats: S.stats, won: S.won, soulDay: S.soulDay, noinLoss: S.noinLoss, skibiya: S.skibiya,
       chests: S.chests, stickBroke: S.stickBroke, tennisOk: S.tennisOk, hukGift: S.hukGift, campLoot: S.campLoot, gaeheon: S.gaeheon, pred: S.pred,
-      met: S.met, perks: S.perks, hints: S.hints, hq: S.hq, ended: S.ended, stamps: S.stamps, pads: S.pads, curveRow: S.curveRow };
+      met: S.met, perks: S.perks, hints: S.hints, hq: S.hq, ended: S.ended, stamps: S.stamps, looked: S.looked, pads: S.pads, curveRow: S.curveRow };
     if (ride) { d.p.x = ride.r.exit[0]; d.p.z = ride.r.exit[1]; } else if (fly) { d.p.x = fly.x1; d.p.z = fly.z1; } else if (dance) { d.p.x = dance.st.x; d.p.z = dance.st.z + 4.4; }
     try { localStorage.setItem(SAVE, JSON.stringify(d)); } catch (_) { }
   }
@@ -333,11 +333,11 @@
     S.npcs.push({ id: 'busstop', key: null, name: '동인천역 버스정류장', x: bs[0], z: bs[1], y: hAt(bs[0], bs[1]), rr: 1.6, talk: talkBusstop, invisible: true });
     // 밈 소품 (분수 · 노래방 · 오락기 ...)
     for (const t of World3D.talkSpots || []) {
-      if (!propTalk(t.id)) continue;
+      const tk = propTalk(t.id) || (t.lines ? () => lookAt(t) : null); if (!tk) continue;
       if (t.chest) t.chest.want = t.chest.open = S.chests.includes(t.n) ? 1 : 0;
       if (t.chris) t.chris.want = 0.55;
       if (t.id === 'predict' && t.board) { t.board.bet = S.pred ? (S.pred.win ? '케저씨 승리' : '케저씨 패배') : null; t.board.msg = ''; t.board.dirty = true; }
-      S.npcs.push({ id: t.id, key: null, name: t.name, x: t.x, z: t.z, y: hAt(t.x, t.z), rr: t.rr || 1, talk: propTalk(t.id), invisible: true, prop: true, h: t.h || 2.4, ref: t });
+      S.npcs.push({ id: t.id, key: null, name: t.name, x: t.x, z: t.z, y: hAt(t.x, t.z), rr: t.rr || 1, talk: tk, invisible: true, prop: true, h: t.h || 2.4, ref: t });
     }
     queueActors.forEach((q, i) => S.npcs.push({ id: 'queue', key: null, name: '정류장 사람', x: q.x, z: q.z, y: gAt(q.x, q.z), actor2: q, hide: () => !q.on, invisible: true, quiet: true, h: 2.0, talk: () => UI.dialog([{ name: '정류장 사람', text: pick(DATA.story.queue) }]) }));
     if (standeeObj) standeeObj.visible = !!S.won;
@@ -2439,6 +2439,14 @@
     playCine([{ d: 3.6, sub: ['', n >= 5 ? '하늘의 뭉탱이가 다시 하나가 됐다!' : `하늘의 뭉탱이가 한 조각 맞춰졌다 (${n}/5)`, '#ffe066'], on: () => { S.skyN = Math.min(5, n); UI.sfx('fly'); setTimeout(() => { UI.sfx('piece'); }, 1700); if (n >= 5) UI.burst(['ㅁㅌㅇ', '헉', '완전체 ㄷㄷ', '뭉탱이다 ㄷㄷ'], 8, 1800); },
       cam: (k, P, L) => { const s = (n - 0.5) / 5 * Math.PI * 2 + RT * 0.06, a = s + 0.5 - k * 0.35, d = lerp(34, 27, ez(k)); P.set(x + Math.sin(a) * d, y - 9 + k * 5, z + Math.cos(a) * d); L.set(x, y - 1, z); } }], end);
   }
+  // 구경거리: 가까이 가서 읽기만 해도 되는 밈 (처음 보면 도감에 기록)
+  const looks = () => (World3D.talkSpots || []).filter(t => t.lines);
+  async function lookAt(t) {
+    await UI.dialog(t.lines.map(text => ({ key: t.key || null, name: t.name, text })));
+    S.looked = S.looked || {}; if (S.looked[t.name]) return; S.looked[t.name] = 1; const n = Object.keys(S.looked).length, N = new Set(looks().map(q => q.name)).size;
+    gainExp(12 + p.lv * 2); if (t.gift) { p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.35); Actors.burst(p.x, p.y + 1.2, p.z, '#b197fc', 16, 4, 0.16); } UI.sfx('coin'); UI.toast(`밈 구경 ${n}/${N} · ${t.name}${t.gift ? ' · HP +35%' : ''}`);
+    if (n % 10 === 0) addGold(5000, `밈 구경 ${n}개`); if (n === N) { UI.cutin('smile', '밈 구경 끝!', '뭉탱이월드에 있는 밈을 전부 봤다', '#7048e8', 2200); addGold(100000, '전부 구경함'); } save();
+  }
   const PARK_TALK = {
     pwheel: () => parkRide('wheel', '뭉탱이 관람차', '바구니마다 뭉탱이가 하나씩 달려 있다. 꼭대기에 올라가면 섬 모양이 보인다고 한다.'),
     pdrop: () => parkRide('drop', '나락 드롭', '"올라가면 떨어집니다"라고 써 있다. 꼭대기에서 누가 비명을 지르고 있다.'),
@@ -3560,7 +3568,7 @@
       S.noinLoss = sv.noinLoss || 0; S.skibiya = !!sv.skibiya;
       S.chests = Array.isArray(sv.chests) ? sv.chests : []; S.stickBroke = !!sv.stickBroke; S.tennisOk = !!sv.tennisOk; S.hukGift = !!sv.hukGift;
       S.campLoot = !!sv.campLoot; S.gaeheon = sv.gaeheon || 0; S.pred = sv.pred && typeof sv.pred.win === 'boolean' ? { win: sv.pred.win } : null;
-      S.met = sv.met || (S.pieces || Object.keys(S.bossesDown).length ? { intro: 1, ketki: 1, kehwang: 1 } : { intro: 1 }); S.met.intro = 1; S.perks = sv.perks || {}; S.hints = sv.hints || {}; S.hq = sv.hq || 0; S.stamps = sv.stamps || {}; S.pads = Object.assign({ town: 1 }, sv.pads || {}); S.curveRow = sv.curveRow || 0; S.skyN = S.pieces; S.ended = sv.ended != null ? !!sv.ended : S.won;
+      S.met = sv.met || (S.pieces || Object.keys(S.bossesDown).length ? { intro: 1, ketki: 1, kehwang: 1 } : { intro: 1 }); S.met.intro = 1; S.perks = sv.perks || {}; S.hints = sv.hints || {}; S.hq = sv.hq || 0; S.stamps = sv.stamps || {}; S.looked = sv.looked || {}; S.pads = Object.assign({ town: 1 }, sv.pads || {}); S.curveRow = sv.curveRow || 0; S.skyN = S.pieces; S.ended = sv.ended != null ? !!sv.ended : S.won;
       for (const id of DATA.pieceBosses) if (S.bossesDown[id] && S.pieces) grantPerk(id, true);
     } else {
       try { localStorage.removeItem(SAVE); } catch (_) { }
