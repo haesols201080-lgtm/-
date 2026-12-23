@@ -5,8 +5,7 @@
 const Actors = (() => {
   let scene = null;
   const faces = {};
-  const heads = new Set();
-  let light = 1;
+  let light = 1, small = false;
   const lerp = (a, b, t) => a + (b - a) * t;
   const MC = {};
   const mat = (c, o) => {
@@ -32,86 +31,11 @@ const Actors = (() => {
   const bmat = c => BC[c] || (BC[c] = new THREE.MeshBasicMaterial({ color: c }));
   const GC = {};
   const gcache = (k, f) => GC[k] || (GC[k] = f());
-  let view = null, backTex = null;
-  // 뒤통수 (카메라가 등 뒤에 있으면 짤 대신 머리카락이 보임)
-  function makeBackTex() {
-    const S = 256, c = document.createElement('canvas'); c.width = c.height = S;
-    const g = c.getContext('2d'), r = S / 2 - 6, cx = S / 2, cy = S / 2;
-    g.save(); g.beginPath(); g.arc(cx, cy, r, 0, 7); g.clip();
-    g.fillStyle = '#f1c7a5'; g.fillRect(0, 0, S, S);
-    const gr = g.createRadialGradient(cx, cy * 0.7, 6, cx, cy, r * 1.1);
-    gr.addColorStop(0, '#4a372c'); gr.addColorStop(0.6, '#2e221c'); gr.addColorStop(1, '#1a1310');
-    g.fillStyle = gr;
-    g.beginPath(); g.moveTo(cx - r, cy + r * 0.45);
-    g.quadraticCurveTo(cx - r * 0.5, cy + r * 0.78, cx, cy + r * 0.7); g.quadraticCurveTo(cx + r * 0.5, cy + r * 0.78, cx + r, cy + r * 0.45);
-    g.lineTo(cx + r, cy - r); g.lineTo(cx - r, cy - r); g.closePath(); g.fill();
-    g.strokeStyle = 'rgba(0,0,0,.28)'; g.lineWidth = 3;
-    const wx = cx + 8, wy = cy - r * 0.38;
-    for (let i = 0; i < 26; i++) {
-      const a = i / 26 * Math.PI * 2;
-      g.beginPath(); g.moveTo(wx + Math.cos(a) * 6, wy + Math.sin(a) * 6);
-      g.quadraticCurveTo(wx + Math.cos(a + 0.5) * r * 0.55, wy + Math.sin(a + 0.5) * r * 0.55, wx + Math.cos(a + 0.9) * r * 1.1, wy + Math.sin(a + 0.9) * r * 1.1);
-      g.stroke();
-    }
-    g.fillStyle = '#e8b896';
-    for (const sg of [-1, 1]) { g.beginPath(); g.ellipse(cx + sg * r * 0.97, cy + r * 0.12, r * 0.13, r * 0.2, 0, 0, 7); g.fill(); }
-    g.restore();
-    g.lineWidth = S * 0.035; g.strokeStyle = '#ffffff'; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke();
-    const t = new THREE.CanvasTexture(c); t.anisotropy = 4; t.encoding = THREE.sRGBEncoding;
-    return t;
-  }
-  let GE = null, shadowOnly = null, glowTex = null;
-  // 회전체: [반지름, 높이] 점들 → 매끈한 몸 부위. uv.y 는 높이 비례라 줄무늬가 고르게 감김
-  function lathe(pts, seg, sz = 1) {
-    const g = new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg);
-    const p = g.attributes.position, uv = g.attributes.uv;
-    let y0 = 1e9, y1 = -1e9;
-    for (let i = 0; i < p.count; i++) { y0 = Math.min(y0, p.getY(i)); y1 = Math.max(y1, p.getY(i)); }
-    for (let i = 0; i < p.count; i++) { uv.setY(i, (p.getY(i) - y0) / (y1 - y0)); p.setZ(i, p.getZ(i) * sz); }
-    g.computeVertexNormals();
-    return g;
-  }
-  // 둥근 끝 (반구 모양으로 닫음)
-  const cap = (r, y, dir, n = 5) => Array.from({ length: n }, (_, k) => { const a = (k + 1) / (n + 1) * Math.PI / 2; return [Math.cos(a) * r, y + dir * Math.sin(a) * r * 0.8]; });
+  let view = null;
+  let GE = null, glowTex = null;
   function initGeo() {
-    const t = (g, x, y, z) => { g.translate(x, y, z); return g; };
-    const P = { ao: false, zfix: false, jitter: false, crease: 60 };
-    const sph = new THREE.SphereGeometry(1, 12, 9);
-    GE = {
-      // 바지: 엉덩이는 둥글게, 무릎에서 살짝 좁아지고 밑단이 약간 벌어짐
-      leg: lathe([[0, -0.47], [0.098, -0.47], [0.101, -0.44], [0.093, -0.4], [0.095, -0.27], [0.104, -0.12], [0.11, -0.02], ...cap(0.11, -0.02, 1), [0, 0.068]], 16),
-      // 운동화: 둥근 발등 + 밝은 밑창 + 끈 (색은 꼭짓점 색으로, 신발 색마다 따로 만듦)
-      shoe: null,
-      // 몸통: 밑단 테두리, 가슴, 둥근 어깨, 목깃
-      torso: lathe([[0, 0], [0.292, 0], [0.305, 0.025], [0.296, 0.06], [0.284, 0.16], [0.288, 0.3], [0.284, 0.4], [0.272, 0.47], [0.25, 0.525], [0.21, 0.568], [0.155, 0.6], [0.12, 0.616], [0.124, 0.632], [0.104, 0.646]], 26, 0.86),
-      belly: t(new THREE.SphereGeometry(0.3, 22, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), 0, 0.02, 0),
-      // 팔: 어깨는 둥글게, 손목 쪽 소매 끝단
-      arm: lathe([[0, -0.42], [0.07, -0.42], [0.074, -0.405], [0.07, -0.39], [0.066, -0.3], [0.072, -0.16], [0.079, -0.04], [0.08, 0], ...cap(0.08, 0, 1), [0, 0.065]], 14),
-      handL: null, handR: null,
-      neck: t(new THREE.CylinderGeometry(0.09, 0.1, 0.14, 12), 0, 0.64, 0),
-      headSh: new THREE.SphereGeometry(0.45, 20, 14),
-      sph: new THREE.SphereGeometry(1, 18, 12), cone: new THREE.ConeGeometry(1, 1, 14), cyl: new THREE.CylinderGeometry(1, 1, 1, 16), box: new THREE.BoxGeometry(1, 1, 1),
-    };
-    // 벙어리장갑 모양 손 + 엄지
-    for (const [k, sg] of [['handL', -1], ['handR', 1]]) {
-      GE[k] = World3D.B(P).add(sph, '#ffffff', 0, -0.465, 0, 0, 0, 0, 0.078, 0.098, 0.068)
-        .add(sph, '#ffffff', -sg * 0.055, -0.44, 0.03, 0, 0, sg * 0.5, 0.032, 0.05, 0.032).geo();
-    }
-    GE.shoeFor = c => gcache('shoe' + c, () => World3D.B(P)
-      .add(sph, c, 0, -0.505, 0.045, 0, 0, 0, 0.098, 0.075, 0.165)
-      .add(sph, c, 0, -0.49, -0.035, 0, 0, 0, 0.09, 0.07, 0.1)
-      .add(new THREE.CylinderGeometry(1, 1, 1, 14), '#eef0f2', 0, -0.548, 0.045, 0, 0, 0, 0.104, 0.04, 0.172)
-      .add(new THREE.BoxGeometry(1, 1, 1), '#f8f9fa', 0, -0.445, 0.085, -0.55, 0, 0, 0.07, 0.014, 0.08).geo());
-    shadowOnly = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+    GE = { sph: new THREE.SphereGeometry(1, 18, 12), cone: new THREE.ConeGeometry(1, 1, 14), cyl: new THREE.CylinderGeometry(1, 1, 1, 16), box: new THREE.BoxGeometry(1, 1, 1) };
     glowTex = World3D.glowTexture();
-  }
-  function stripeMat(base, stripe) {
-    const c = document.createElement('canvas'); c.width = 16; c.height = 64;
-    const g = c.getContext('2d');
-    g.fillStyle = base; g.fillRect(0, 0, 16, 64);
-    g.fillStyle = stripe; for (let k = 0; k < 4; k++) g.fillRect(0, k * 16 + 4, 16, 6);
-    const t = tmp(new THREE.CanvasTexture(c)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding;
-    return tmp(new THREE.MeshStandardMaterial({ map: t, roughness: 0.8 }));
   }
   function mesh(geo, m, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) {
     const o = new THREE.Mesh(geo, m);
@@ -121,195 +45,126 @@ const Actors = (() => {
   }
 
   // ---------- 캐릭터 만들기 ----------
+  const HM = Human, clamp = HM.clamp, sm = HM.sm;
+  const goldMat = () => gcache('crownMat', () => new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.75, roughness: 0.26, envMapIntensity: 1.4, emissive: '#7a5200', emissiveIntensity: 0.12 }));
+  const plainMat = () => gcache('leafM', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, side: THREE.DoubleSide }));
+  const NOHAIR = new Set(['nose']);
   function make(o = {}) {
     if (!GE) initGeo();
-    const s = o.scale || 1;
+    const s = o.scale || 1, acc = (o.acc || []).slice(), key = HM.faceKey(o.key || 'player'), HS = o.headScale || 1, nose = acc.includes('nose');
     const root = new THREE.Group(); root.userData.actor = true;
     const body = new THREE.Group(); body.scale.setScalar(s); root.add(body);
-    const shirt = o.stripes ? stripeMat(o.shirt || '#f8f9fa', o.stripes) : (o.ownShirt ? tmp(new THREE.MeshStandardMaterial({ color: o.shirt || '#f8f9fa', roughness: 0.8 })) : mat(o.shirt || '#f8f9fa'));
-    const pants = mat(o.pants || '#2b2f3a'), skin = mat(o.skin || '#f1c7a5');
-    const shoeMat = gcache('shoeMat', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.02 }));
-    const leg = x => {
-      const g = new THREE.Group(); g.position.set(x, 0.55, 0);
-      g.add(mesh(GE.leg, pants)); g.add(mesh(GE.shoeFor(o.shoe || '#1f1f24'), shoeMat));
-      body.add(g); return g;
-    };
-    const legL = leg(-0.12), legR = leg(0.12);
-    const upper = new THREE.Group(); upper.position.y = 0.55; body.add(upper);
-    upper.add(mesh(GE.torso, shirt));
-    upper.add(mesh(GE.belly, pants, 0, 0.02, 0, 1, 0.35, 0.88));
-    upper.add(mesh(GE.neck, skin));
-    const arm = x => {
-      const g = new THREE.Group(); g.position.set(x, 0.52, 0); g.rotation.z = x < 0 ? -0.1 : 0.1;
-      g.add(mesh(GE.arm, shirt)); g.add(mesh(x < 0 ? GE.handL : GE.handR, skin));
-      upper.add(g); return g;
-    };
-    const armL = arm(-0.36), armR = arm(0.36);
-    const hm = new THREE.SpriteMaterial({ map: face(o.key || 'player'), transparent: true, alphaTest: 0.25 });
-    const head = new THREE.Sprite(hm);
-    const HS = o.headScale || 1;
-    head.position.set(0, 1.08 + (HS - 1) * 0.35, 0); head.scale.set(1.0 * HS, 1.0 * HS, 1);
-    upper.add(head);
-    heads.add(hm);
-    if (!backTex) backTex = makeBackTex();
-    const bm = new THREE.SpriteMaterial({ map: backTex, transparent: true, alphaTest: 0.25 });
-    const back = new THREE.Sprite(bm);
-    back.position.copy(head.position); back.scale.copy(head.scale); back.visible = false;
-    upper.add(back);
-    const hs = new THREE.Mesh(GE.headSh, shadowOnly); hs.position.copy(head.position); hs.scale.setScalar(HS); hs.castShadow = true; upper.add(hs);
-    const a = { root, body, upper, legL, legR, armL, armR, head, hm, back, bm, shirt, key: o.key || 'player', s, phase: Math.random() * 6, mv: 0, seed: Math.random() * 10,
-      tint: new THREE.Color(1, 1, 1), acc: {}, headY: (1.08 + (HS - 1) * 0.35 + 0.55) * s, headR: 0.5 * HS * s };
-    (o.acc || []).forEach(k => addAcc(a, k, o));
+    const grip = (acc.some(k => k === 'mic' || k === 'gun' || k === 'brush') ? 'R' : '') + (acc.some(k => k === 'money') ? 'L' : '');
+    const look = Object.assign({ top: 'long', skin: HM.skinOf(key), grip }, o);
+    const mat0 = HM.bodyMat(HM.outfitTex(look, small)), [B, sk] = HM.skeleton();
+    const mb = new THREE.SkinnedMesh(HM.bodyGeo(look), mat0); mb.add(B[0]); mb.bind(sk, new THREE.Matrix4()); mb.castShadow = true; mb.receiveShadow = true; body.add(mb);
+    const bone = n => B[HM.BI[n]];
+    const head = new THREE.Group(); head.scale.setScalar(HS); bone('head').add(head);
+    const hm = HM.headMat(HM.faceTex(key)), fm = new THREE.Mesh(HM.headGeo(key), hm); fm.castShadow = true; fm.receiveShadow = true; head.add(fm);
+    const hair = new THREE.Mesh(HM.hairGeo(HM.hairStyle(key), true), HM.hairMat(HM.hairColor(key))), cap = new THREE.Mesh(HM.capGeo(HM.hairStyle(key)), hair.material); cap.castShadow = true; hair.receiveShadow = true; head.add(hair, cap);
+    const a = { root, body, mb, bone, B, sk, head, fm, hm, hair, cap, shirt: mat0, key: o.key || 'player', fkey: key, s, phase: Math.random() * 6, mv: 0, jp: 0, sp: 0, seed: Math.random() * 10, lite: true, ry: 0, look: 0, lookX: 0,
+      tint: new THREE.Color(1, 1, 1), acc: {}, headY: (HM.D.neck + 8.4 * HM.HK * HS) * s, headR: 0.2 * HS * s };
+    if (HM.kindOf(key) === 'doll') addDoll(a);
+    if (nose) { fm.visible = hair.visible = cap.visible = false; }
+    if (acc.includes('hat') || acc.includes('nightcap') || acc.includes('beret')) hair.visible = false; // 모자 속 머리는 두피만
+    for (const k of acc) addAcc(a, k, look);
     scene.add(root);
     return a;
   }
+  function addDoll(a) { if (a.acc.spec) return; const m = new THREE.Mesh(HM.specGeo(), HM.partMat()); m.castShadow = true; a.head.add(m); a.acc.spec = m; }
   function addAcc(a, k, o) {
-    const U = a.upper, hy = a.head.position.y, hr = a.head.scale.x * 0.5;
-    const gold = mat('#ffcf3a', { metalness: 0.6, roughness: 0.3, emissive: '#7a5200', emissiveIntensity: 0.3 });
+    const put = (bn, geo, m, x = 0, y = 0, z = 0) => { const e = new THREE.Mesh(geo, m); e.position.set(x, y, z); e.castShadow = true; e.receiveShadow = true; (bn === 'head' ? a.head : a.bone(bn)).add(e); return e; };
     switch (k) {
-      case 'mic': {
-        const g = new THREE.Group(); g.position.set(0, -0.46, 0);
-        g.add(mesh(GE.cyl, mat('#222'), 0, -0.2, 0, 0.035, 0.38, 0.035));
-        g.add(mesh(GE.cyl, mat('#c92a2a'), 0, -0.05, 0, 0.045, 0.05, 0.045));
-        g.add(mesh(GE.sph, mat('#c9ccd2', { metalness: 0.7, roughness: 0.3 }), 0, -0.44, 0, 0.1, 0.11, 0.1));
-        a.armR.add(g); a.acc.mic = g; break;
-      }
-      case 'crown': {
-        const cg = gcache('crown' + hr.toFixed(3), () => World3D.crownGeo(hr * 0.62));
-        const c = new THREE.Mesh(cg, gcache('crownMat', () => new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.4, roughness: 0.32, emissive: '#7a5200', emissiveIntensity: 0.35 })));
-        c.position.set(0, hy + hr * 0.78, 0); c.castShadow = true; U.add(c); a.acc.crown = c; break;
-      }
-      case 'cape': U.add(mesh(GE.box, mat('#c92a2a'), 0, 0.12, -0.3, 0.7, 0.95, 0.04, 0.18, 0, 0)); U.add(mesh(GE.box, mat('#f8f0d8'), 0, 0.6, -0.26, 0.74, 0.1, 0.06)); break;
-      case 'horns':
-        for (const sg of [-1, 1]) U.add(mesh(GE.cone, mat('#f1ead8'), sg * hr * 0.55, hy + hr * 0.95, 0, 0.09, 0.42, 0.09, 0, 0, -sg * 0.4));
-        break;
-      case 'wings': {
-        a.acc.wings = [];
-        for (const sg of [-1, 1]) {
-          const w = new THREE.Group(); w.position.set(sg * 0.15, 0.45, -0.28);
-          w.add(mesh(GE.box, mat('#3b1f1f'), sg * 0.55, 0.1, 0, 1.1, 0.7, 0.03, 0, 0, sg * 0.25));
-          w.add(mesh(GE.box, mat('#5a2a2a'), sg * 0.95, -0.15, 0, 0.5, 0.5, 0.035, 0, 0, sg * 0.6));
-          U.add(w); a.acc.wings.push(w);
-        }
-        break;
-      }
-      case 'tail': {
-        const g = new THREE.Group(); g.position.set(0, 0.05, -0.25);
-        for (let i = 0; i < 4; i++) g.add(mesh(GE.cone, mat(o.tailColor || '#2b2f3a'), 0, 0, -0.25 - i * 0.28, 0.13 - i * 0.025, 0.34, 0.13 - i * 0.025, -Math.PI / 2 - i * 0.15, 0, 0));
-        U.add(g); a.acc.tail = g; break;
-      }
-      case 'rtail': {
-        const g = new THREE.Group(); g.position.set(0, 0.0, -0.28);
-        for (let i = 0; i < 5; i++) g.add(mesh(GE.sph, mat(i % 2 ? '#3b3f46' : '#adb5bd'), 0, -0.05 - i * 0.02, -0.1 - i * 0.16, 0.13, 0.13, 0.11));
-        U.add(g); a.acc.tail = g; break;
-      }
-      case 'beard': U.add(mesh(GE.cone, mat('#f8f9fa'), 0, hy - hr * 0.95, 0.16, 0.3, 0.6, 0.2, Math.PI, 0, 0)); break;
-      case 'hat': U.add(mesh(GE.cone, mat(o.hatColor || '#c92a2a'), 0, hy + hr * 1.05, 0, hr * 0.6, 0.6, hr * 0.6, 0, 0, 0.15)); U.add(mesh(GE.sph, mat('#fff'), 0.06, hy + hr * 1.38, 0, 0.08, 0.08, 0.08)); break;
-      case 'beret': U.add(mesh(GE.cyl, mat('#7b2d3b'), 0.05, hy + hr * 0.92, 0, hr * 0.75, 0.08, hr * 0.75, 0, 0, 0.2)); break;
-      case 'robe': U.add(mesh(gcache('robe', () => new THREE.CylinderGeometry(0.3, 0.55, 1.0, 22, 1, true)), mat(o.robe || '#e9ecef', { side: THREE.DoubleSide }), 0, -0.2, 0)); break;
-      case 'coat': U.add(mesh(gcache('coat', () => new THREE.CylinderGeometry(0.32, 0.42, 0.9, 22, 1, true)), mat('#f8f9fa', { side: THREE.DoubleSide }), 0, 0.05, 0)); break;
-      case 'tie': U.add(mesh(GE.box, mat('#c92a2a'), 0, 0.32, 0.27, 0.08, 0.35, 0.03, 0.08, 0, 0)); break;
-      case 'apron': U.add(mesh(GE.box, mat('#ff8fab'), 0, 0.12, 0.29, 0.42, 0.55, 0.03, 0.1, 0, 0)); break;
-      case 'leaves': {
-        for (let i = 0; i < 8; i++) { const an = i / 8 * Math.PI * 2; U.add(mesh(GE.cone, mat(i % 2 ? '#2f9e44' : '#51cf66'), Math.cos(an) * hr * 0.75, hy + hr * 0.85, Math.sin(an) * hr * 0.45, 0.1, 0.38, 0.1, Math.sin(an) * 0.4, 0, -Math.cos(an) * 0.4)); }
-        break;
-      }
-      case 'cloud': {
-        const g = new THREE.Group();
-        for (let i = 0; i < 7; i++) { const an = i / 7 * Math.PI * 2; g.add(mesh(GE.sph, mat(i % 2 ? '#d3f9b6' : '#f4fce3'), Math.cos(an) * 0.45, 0.25 + (i % 3) * 0.05, Math.sin(an) * 0.45, 0.32, 0.22, 0.32)); }
-        g.add(mesh(GE.sph, mat('#e9fac8'), 0, 0.3, 0, 0.45, 0.25, 0.45));
-        a.body.add(g); a.acc.cloud = g; a.legL.visible = a.legR.visible = false; break;
-      }
-      case 'halo': {
-        const h = new THREE.Mesh(gcache('halo' + hr.toFixed(3), () => new THREE.TorusGeometry(hr * 0.7, 0.05, 8, 24)), bmat('#ffe066'));
-        h.rotation.x = Math.PI / 2; h.position.y = hy + hr * 1.25; U.add(h); a.acc.halo = h; break;
-      }
+      case 'wings': a.acc.wings = [1, -1].map(sg => { const g = new THREE.Group(); g.position.set(sg * 0.07, 0.24, -0.12); g.scale.set(sg, 1, 1); const w = new THREE.Mesh(HM.wingGeo(), HM.partMat()); w.castShadow = true; g.add(w); a.bone('chest').add(g); return g; }); break;
+      case 'beard': a.acc.beard = put('head', HM.beardGeo(), HM.hairMat('#e9e7e1')); break;
+      case 'cloud': { const c = put('hips', HM.cloudGeo(), HM.partMat(), 0, -0.95, 0); a.acc.cloud = c; break; }
+      case 'halo': { const h = new THREE.Mesh(gcache('halo', () => new THREE.TorusGeometry(0.17, 0.016, 10, 40)), bmat('#ffe066')); h.rotation.x = Math.PI / 2; h.position.y = 0.5; a.head.add(h); const g = glow('#ffd43b', 0.9, 0.35); g.position.y = 0.5; a.head.add(g); a.acc.halo = h; break; }
       case 'aura': {
-        const ac = o.auraColor || '#ffd43b';
-        const m = gcache('auraM' + ac, () => new THREE.MeshBasicMaterial({ color: ac, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+        const ac = o.auraColor || '#ffd43b', m = gcache('auraM' + ac, () => new THREE.MeshBasicMaterial({ color: ac, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
         const r = new THREE.Mesh(gcache('auraRing', () => new THREE.RingGeometry(0.6, 0.9, 32)), m); r.rotation.x = -Math.PI / 2; r.position.y = 0.05; a.body.add(r); a.acc.aura = r; break;
       }
-      case 'nose': {
-        const n = new THREE.Mesh(gcache('noseAcc', () => World3D.noseGeo('#e8b796', '#5a2e22', 0.33)), World3D.AMAT);
-        n.position.set(0, 0.0, 0.25); n.castShadow = true; U.add(n); a.acc.nose = n; break;
-      }
-      case 'guitar': {
-        const g = new THREE.Group(); g.position.set(0.05, 0.25, 0.32); g.rotation.set(0, 0, -0.9);
-        g.add(mesh(GE.sph, mat('#c77d3a'), 0, -0.15, 0, 0.22, 0.28, 0.08)); g.add(mesh(GE.box, mat('#5c3b1e'), 0, 0.25, 0, 0.06, 0.55, 0.04));
-        U.add(g); break;
-      }
-      case 'gun': a.armR.add(mesh(GE.box, mat('#343a40'), 0, -0.5, 0.15, 0.08, 0.12, 0.38)); break;
-      case 'bag': U.add(mesh(GE.sph, mat('#c9a36b'), 0, 0.3, -0.35, 0.25, 0.3, 0.22)); break;
-      case 'money': for (let i = 0; i < 3; i++) U.add(mesh(GE.box, mat('#69db7c'), 0.0, 0.62 + i * 0.05, -0.28, 0.36, 0.04, 0.2, 0, i * 0.4, 0)); break;
-      case 'board': a.armL.add(mesh(GE.box, mat('#a8794a'), 0, -0.45, 0.12, 0.32, 0.4, 0.03, -0.4, 0, 0)); break;
-      case 'palette': a.armL.add(mesh(GE.cyl, mat('#e9c46a'), 0, -0.46, 0.1, 0.18, 0.02, 0.14, Math.PI / 2, 0, 0)); break;
-      case 'nightcap': U.add(mesh(GE.cone, mat('#4dabf7'), 0.08, hy + hr * 0.95, 0, hr * 0.62, 0.7, hr * 0.62, 0, 0, -0.5)); break;
+      case 'nose': { const n = new THREE.Mesh(gcache('noseAcc', () => World3D.noseGeo('#e3ab88', '#5a2e22', 0.42)), World3D.AMAT); n.position.set(0, -0.14, 0.02); n.castShadow = true; a.head.add(n); a.acc.nose = n; break; }
+      default: { const [bn, geo, kind] = HM.accOf(k, o); if (!bn) break; a.acc[k] = put(bn, geo, kind === 'gold' ? goldMat() : kind === 'leaf' ? plainMat() : HM.partMat()); }
     }
   }
   function setFace(a, key) {
     if (a.key === key) return;
-    a.key = key;
-    a.hm.map = face(key);
+    a.key = key; key = HM.faceKey(key); if (a.fkey === key) return; a.fkey = key;
+    a.fm.geometry = HM.headGeo(key); a.hm.map = a.hm.emissiveMap = HM.faceTex(key);
+    const st = HM.hairStyle(key); a.hair.geometry = HM.hairGeo(st, a.lite); a.cap.geometry = HM.capGeo(st); a.hair.material = a.cap.material = HM.hairMat(HM.hairColor(key));
   }
   function setLight(l) { light = l; }
-  const ease = k => 1 - Math.pow(1 - k, 3);
+  const ease = k => 1 - Math.pow(1 - k, 3), damp = (v, t, r, dt) => v + (t - v) * (1 - Math.exp(-r * dt)), wrap = v => { v = (v + Math.PI) % (Math.PI * 2); return (v < 0 ? v + Math.PI * 2 : v) - Math.PI; };
+  // 자세: 뼈마다 (x, y, z) 회전을 더해 가며 만든 뒤 한 번에 적용
+  const Q = Array.from({ length: 15 }, () => [0, 0, 0]);
   function pose(a, dt, o) {
-    const t = o.t || 0;
-    a.mv = lerp(a.mv, o.moving ? 1 : 0, Math.min(1, dt * 10));
-    a.phase += dt * (o.moving ? 2.2 + (o.speed || 0) * 1.25 : 0.6);
-    const sw = Math.sin(a.phase) * a.mv;
-    a.legL.rotation.x = sw * 0.8; a.legR.rotation.x = -sw * 0.8;
-    a.armL.rotation.x = -sw * 0.7; a.armR.rotation.x = sw * 0.7;
-    a.armL.rotation.z = -0.1; a.armR.rotation.z = 0.1;
-    a.upper.position.y = 0.55 + Math.abs(Math.cos(a.phase)) * 0.05 * a.mv + Math.sin(t * 2.2 + a.seed) * 0.01;
-    a.upper.rotation.set((o.bow || 0) + (o.lean || 0) + a.mv * 0.07, 0, 0);
+    const t = o.t || 0, I = HM.BI, D = HM.D; for (const q of Q) q[0] = q[1] = q[2] = 0;
+    const add = (n, x = 0, y = 0, z = 0) => { const q = Q[I[n]]; q[0] += x; q[1] += y; q[2] += z; };
+    a.mv = damp(a.mv, o.moving ? 1 : 0, 11, dt); a.sp = damp(a.sp, o.moving ? clamp(o.speed || 0, 0.25, 1.5) : 0, 8, dt); a.jp = damp(a.jp, o.jump > 0.05 ? 1 : 0, 14, dt);
+    a.phase += dt * (3.6 + a.sp * 8.4) * (o.moving ? 1 : 0.0);
+    const m = a.mv, run = sm(0.45, 0.95, a.sp), ph = a.phase, sL = Math.sin(ph), sR = -sL, cL = Math.cos(ph), idle = 1 - m, br = Math.sin(t * 1.9 + a.seed);
+    // 다리: 앞으로 뻗고 → 디디고 → 뒤로 밀고 → 무릎 접어 당겨 옴
+    const A = lerp(0.5, 0.95, run) * m, kn = lerp(0.75, 1.55, run) * m;
+    for (const [T, N, F, sn, cs] of [['thighL', 'shinL', 'footL', sL, cL], ['thighR', 'shinR', 'footR', sR, -cL]]) {
+      const lift = Math.max(0, cs), pull = Math.max(0, cs * 0.8 - sn * 0.45);
+      add(T, -sn * A - 0.12 * run * m - lift * 0.12 * m); add(N, 0.08 * m + pull * kn); add(F, -sn * 0.18 * m + Math.max(0, -sn) * 0.45 * m);
+    }
+    const aw = lerp(0.42, 0.95, run) * m, el = lerp(0.25, 1.35, run) * m;
+    add('armL', sL * aw, 0, 0.1 + 0.05 * run * m); add('armR', sR * aw, 0, -0.1 - 0.05 * run * m); add('foreL', -el - Math.max(0, -sL) * 0.25 * m); add('foreR', -el - Math.max(0, -sR) * 0.25 * m);
+    add('hips', 0.05 * m, sL * -0.12 * m, cL * 0.03 * m); add('chest', 0.05 * m + 0.13 * run * m, sL * 0.24 * m, 0);
+    let hy = Math.abs(cL) * lerp(0.025, 0.06, run) * m - 0.03 * run * m, hx = 0, hz = 0;
+    // 가만히: 숨쉬기 · 체중 옮기기
+    const ws = Math.sin(t * 0.55 + a.seed * 3) * idle; add('chest', br * 0.012 * idle); add('armL', 0.03 * br * idle, 0, 0.03 * idle + 0.012 * br); add('armR', 0.03 * br * idle, 0, -0.03 * idle - 0.012 * br); add('foreL', -0.2 * idle); add('foreR', -0.2 * idle);
+    hx += ws * 0.018; add('hips', 0, 0, -ws * 0.03); add('thighL', 0, 0, ws * 0.03 + 0.035); add('thighR', 0, 0, ws * 0.03 - 0.035); add('chest', 0, 0, ws * 0.035);
+    if (a.acc.mic && !(o.swing >= 0)) { const k = 1 - 0.55 * m; add('armR', -0.25 * k, 0, -0.08 * k); add('foreR', -1.35 * k, 0.35 * k, 0); }
+    if (a.acc.board || a.acc.palette || a.acc.money) { add('armL', -0.35, 0, 0.05); add('foreL', -1.0, -0.2, 0); }
+    if (a.acc.brush) { add('armR', -0.35, 0, -0.1); add('foreR', -1.05 + Math.sin(t * 1.4) * 0.12, 0.2, 0); }
+    if (a.acc.gun) { add('armR', -0.95, 0, 0.05); add('foreR', -0.4); }
+    add('hips', (o.bow || 0) * 0.55); add('chest', (o.bow || 0) * 0.55 + (o.lean || 0) * 0.7); add('hips', (o.lean || 0) * 0.35); if (o.bow) { add('thighL', -(o.bow) * 0.55); add('thighR', -(o.bow) * 0.55); hz -= o.bow * 0.09; add('armL', o.bow * 0.25); add('armR', o.bow * 0.25); }
+    // 공중
+    if (a.jp > 0.01) { const j = a.jp; add('thighL', -0.95 * j); add('shinL', 1.15 * j); add('thighR', 0.1 * j); add('shinR', 0.65 * j); add('armL', -0.5 * j, 0, 0.75 * j); add('foreL', -0.5 * j); if (!(o.swing >= 0)) { add('armR', -0.5 * j, 0, -0.75 * j); } add('footL', 0.35 * j); add('footR', 0.45 * j); }
+    // 휘두르기: 뒤로 젖혔다가 몸통을 돌리며 내려침
     if (o.swing != null && o.swing >= 0) {
-      const k = ease(Math.min(1, o.swing));
-      a.armR.rotation.x = lerp(2.6, -1.1, k); a.armR.rotation.z = lerp(0.5, -0.2, k);
-      a.upper.rotation.y = lerp(0.5, -0.45, k);
+      const k = clamp(o.swing, 0, 1), w = sm(0, 0.18, k) * (1 - sm(0.2, 0.42, k)), h = ease(clamp((k - 0.18) / 0.45, 0, 1)), e = 1 - sm(0.72, 1, k);
+      const qa = Q[I.armR], qf = Q[I.foreR]; qa[0] = lerp(qa[0], lerp(-2.75, -0.55, h), e); qa[2] = lerp(qa[2], lerp(-0.45, 0.42, h), e); qa[1] = lerp(qa[1], 0, e); qf[0] = lerp(qf[0], lerp(-1.1, -0.18, h), e); qf[1] = lerp(qf[1], 0, e);
+      add('chest', lerp(-0.18, 0.3, h) * e, lerp(-0.62, 0.68, h) * e); add('hips', 0, lerp(-0.2, 0.28, h) * e); add('armL', 0.35 * h * e, 0, 0.35 * e); add('foreL', -0.7 * e);
+      add('thighL', -0.5 * h * e * (1 - m)); add('shinL', 0.42 * h * e * (1 - m)); add('thighR', 0.35 * h * e * (1 - m)); hy -= 0.05 * h * e; hz += 0.06 * h * e; void w;
     }
-    if (o.jump > 0.05) { a.legL.rotation.x = -0.9; a.legR.rotation.x = 0.4; a.armL.rotation.x = -0.4; a.armL.rotation.z = -0.9; if (!(o.swing >= 0)) { a.armR.rotation.z = 0.9; a.armR.rotation.x = -0.4; } }
-    if (o.dance) {
-      a.upper.rotation.z = Math.sin(t * 9) * 0.25;
-      a.armL.rotation.z = -2.3 + Math.sin(t * 12) * 0.5; a.armR.rotation.z = 2.3 + Math.sin(t * 12 + 1) * 0.5;
-      a.legL.rotation.x = Math.sin(t * 12) * 0.6; a.legR.rotation.x = -Math.sin(t * 12) * 0.6;
+    if (o.dance) { const b = t * 7.5, q = Math.sin(b), c = Math.sin(b * 0.5); hx += q * 0.07; hy += -0.05 + Math.abs(Math.cos(b)) * 0.05; add('hips', 0, c * 0.35, q * 0.16); add('chest', 0, -c * 0.3, -q * 0.24); add('armL', -0.4 - 0.5 * Math.max(0, q), 0, 1.5 + q * 0.9); add('armR', -0.4 - 0.5 * Math.max(0, -q), 0, -1.5 + q * 0.9); add('foreL', -1.2 + q * 0.5); add('foreR', -1.2 - q * 0.5); add('thighL', -0.35 - 0.35 * q, 0, 0.12); add('shinL', 0.65 + 0.55 * q); add('thighR', -0.35 + 0.35 * q, 0, -0.12); add('shinR', 0.65 - 0.55 * q); add('head', 0, 0, q * 0.2); }
+    if (o.cheer) { const q = Math.sin(t * 10) * 0.12; add('armL', -0.25, 0, 2.55 + q); add('armR', -0.25, 0, -2.55 - q); add('foreL', -0.35); add('foreR', -0.35); add('chest', -0.1); hy += Math.abs(Math.sin(t * 5)) * 0.04; }
+    if (o.slump) { add('chest', 0.42); add('hips', 0.08); add('head', 0.35); add('armL', -0.28); add('armR', -0.28); hy -= 0.02; }
+    if (o.play) { add('armL', -0.62, 0, 0.5); add('foreL', -1.25, 0.3, 0); add('armR', -0.3, 0, -0.42); add('foreR', -1.25 + Math.sin(t * 12) * 0.2, 0.75, 0); add('chest', 0.05, 0, Math.sin(t * 2.4) * 0.05); add('head', 0.06, 0, Math.sin(t * 2.4 + 0.6) * 0.08); }
+    if (o.sit) { hy -= 0.42 * o.sit; add('thighL', -1.5 * o.sit); add('thighR', -1.5 * o.sit); add('shinL', 1.5 * o.sit); add('shinR', 1.5 * o.sit); }
+    if (a.acc.cloud) { hy += Math.sin(t * 1.6 + a.seed) * 0.05; const q = Q[I.thighL], r = Q[I.thighR]; q[0] = -1.45; r[0] = -1.35; q[2] = 0.35; r[2] = -0.35; Q[I.shinL][0] = 1.7; Q[I.shinR][0] = 1.6; hy -= 0.08; }
+    if (o.hit > 0) { add('chest', -0.32); add('head', -0.25); add('armL', 0, 0, 0.35); add('armR', 0, 0, -0.35); }
+    // 시선: 카메라 쪽을 봄 (목이 돌아가는 만큼만)
+    if (view) {
+      const dx = view.position.x - a.root.position.x, dz = view.position.z - a.root.position.z, dl = Math.hypot(dx, dz), yaw = wrap(Math.atan2(dx, dz) - a.root.rotation.y), lim = o.noLook ? 0 : 1.05;
+      const want = Math.abs(yaw) < 2.3 && !o.bow ? clamp(yaw, -lim, lim) * (o.moving ? 0.6 : 0.85) : 0; a.look = damp(a.look, want, 6, dt);
+      const el2 = Math.atan2(view.position.y - (a.root.position.y + a.headY * a.root.scale.y), dl); a.lookX = damp(a.lookX, want ? clamp(-el2, -0.45, 0.35) * 0.6 : 0, 6, dt);
+      add('head', a.lookX - Q[I.chest][0] * 0.6 - Q[I.hips][0] * 0.5, a.look - Q[I.chest][1] * 0.8, 0);
+      const lite = small || dl > 9 + a.s * 9; if (lite !== a.lite) { a.lite = lite; a.hair.geometry = HM.hairGeo(HM.hairStyle(a.fkey), lite); }
+      a.body.visible = dl < 130;
     }
-    if (o.cheer) { a.armL.rotation.z = -2.6; a.armR.rotation.z = 2.6; }
-    if (o.slump) { a.upper.rotation.x += 0.35; a.armL.rotation.x = 0.1; a.armR.rotation.x = 0.1; }
-    if (o.play) { a.armR.rotation.x = -0.9 + Math.sin(t * 14) * 0.15; a.armL.rotation.x = -1.1; a.armL.rotation.z = 0.5; }
-    const pulse = o.hurt > 0 ? 1 + Math.sin(o.hurt * 40) * 0.08 : 1;
-    const hsz = (a.head.userData.base || (a.head.userData.base = a.head.scale.x)) * pulse;
-    // 고개 돌리기: 카메라 쪽을 보면 짤, 등을 보이면 뒤통수 (경계에서 얇아졌다가 넘어감)
-    let k = 1;
-    if (view && !o.alwaysFace) {
-      const ry = a.root.rotation.y, fx = Math.sin(ry), fz = Math.cos(ry);
-      const dx = view.position.x - a.root.position.x, dz = view.position.z - a.root.position.z, dl = Math.hypot(dx, dz) || 1;
-      k = (fx * dx + fz * dz) / dl;
-    }
-    const TH = -0.3;
-    const showFace = k > TH;
-    const u = showFace ? (k - TH) / (1 - TH) : (TH - k) / (1 + TH);
-    const w = 0.22 + 0.78 * Math.min(1, u * 2.2);
-    a.head.visible = showFace; a.back.visible = !showFace;
-    a.head.scale.set(hsz * (showFace ? w : 1), hsz, 1);
-    a.back.scale.set(hsz * (showFace ? 1 : w), hsz, 1);
-    a.hm.rotation = o.tilt || 0;
-    const c = a.hm.color;
-    if (o.hit > 0) c.setRGB(1, 0.45, 0.45); else c.copy(a.tint);
-    c.multiplyScalar(light);
-    a.bm.color.setScalar(light);
-    if (o.hit > 0) a.bm.color.setRGB(light, light * 0.5, light * 0.5);
-    if (o.alpha != null) { a.hm.opacity = o.alpha; } else a.hm.opacity = 1;
-    if (a.acc.wings) a.acc.wings.forEach((w, i) => { w.rotation.y = (i ? -1 : 1) * (0.35 + Math.sin(t * 7) * 0.45); });
-    if (a.acc.tail) a.acc.tail.rotation.y = Math.sin(t * 3 + a.seed) * 0.4;
-    if (a.acc.cloud) { a.acc.cloud.rotation.y = t * 0.8; }
+    add('head', br * 0.01, 0, o.tilt || 0);
+    for (let i = 0; i < 15; i++) a.B[i].rotation.set(Q[i][0], Q[i][1], Q[i][2]);
+    a.B[0].position.set(hx, D.hip + hy, hz);
+    // 색: 맞으면 붉게 · 상태별 물들이기
+    const pulse = o.hurt > 0 ? 0.35 * Math.max(0, Math.sin(o.hurt * 40)) : 0, hit = o.hit > 0 ? 1 : pulse;
+    a.hm.color.copy(a.tint); a.hm.emissive.setRGB(1 + hit * 5, 1 - hit * 0.5, 1 - hit * 0.5); a.hm.emissiveIntensity = 0.2 + hit * 0.12;
+    if (!a.keepShirt) { if (hit > 0) a.shirt.emissive.setRGB(0.5 * hit, 0.03 * hit, 0.03 * hit); else a.shirt.emissive.setRGB(0, 0, 0); }
+    if (o.alpha != null) { a.hm.opacity = a.shirt.opacity = o.alpha; a.hm.transparent = a.shirt.transparent = o.alpha < 1; }
+    if (a.acc.wings) a.acc.wings.forEach((w, i) => { w.rotation.y = (i ? 1 : -1) * (0.55 + Math.sin(t * 3.4) * 0.35); w.rotation.z = (i ? -1 : 1) * Math.sin(t * 3.4 + 0.6) * 0.18; });
+    if (a.acc.tail) { a.acc.tail.rotation.y = Math.sin(t * 2.2 + a.seed) * 0.35; a.acc.tail.rotation.x = 0.1 + Math.sin(t * 1.6) * 0.06; }
+    if (a.acc.rtail) a.acc.rtail.rotation.y = Math.sin(t * 5 + a.seed) * 0.35;
+    if (a.acc.cape) { a.acc.cape.rotation.x = 0.06 + 0.35 * m * a.sp + 0.5 * a.jp + Math.sin(t * 2.3) * 0.02 - Q[I.chest][0] * 0.6; }
+    if (a.acc.cloud) a.acc.cloud.rotation.y = t * 0.5;
     if (a.acc.aura) { a.acc.aura.rotation.z = t; const sc = 1 + Math.sin(t * 4) * 0.12; a.acc.aura.scale.set(sc * 1.6, sc * 1.6, 1); }
-    if (a.acc.halo) a.acc.halo.rotation.z = t * 2;
+    if (a.acc.halo) a.acc.halo.position.y = 0.5 + Math.sin(t * 2) * 0.012;
   }
   function dispose(a) {
     scene.remove(a.root);
-    heads.delete(a.hm);
-    a.hm.dispose(); a.bm.dispose();
+    a.hm.dispose(); a.shirt.dispose(); a.sk.dispose();
     release(a.root);
   }
   function setView(cam) { view = cam; }
@@ -327,8 +182,8 @@ const Actors = (() => {
     const s = new THREE.Sprite(m); s.scale.set(size, size, 1);
     return s;
   }
-  function initFx(sc) {
-    scene = sc;
+  function initFx(sc, mobile) {
+    scene = sc; small = !!mobile;
     if (!GE) initGeo();
     pMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false }), P_MAX);
     pMesh.count = 0; pMesh.frustumCulled = false;

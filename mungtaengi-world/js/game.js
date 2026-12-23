@@ -26,7 +26,7 @@
   function initGL() {
     mobile = isTouch() || Math.min(window.innerWidth, window.innerHeight) < 560;
     try {
-      renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: !mobile, powerPreference: 'high-performance' });
+      renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: mobile, powerPreference: 'high-performance' });
     } catch (e) { console.error(e); return false; }
     if (!renderer || !renderer.getContext()) return false;
     renderer.shadowMap.enabled = true;
@@ -64,7 +64,9 @@
     if (perf.sum < 2) return;
     const avg = perf.sum / perf.n;
     perf.sum = 0; perf.n = 0;
-    if (avg > 1 / 38 && pr > 0.75) { pr = Math.max(0.75, pr - 0.25); resize(); }
+    if (GFX.locked || avg < 1 / 38) return;
+    // 선명도 1배까지 낮춤 → 후처리 단계 낮춤 → 그래도 느리면 더 낮춤
+    if (pr > 1) { pr = Math.max(1, pr - 0.25); resize(); } else if (GFX.level > 1) GFX.lower(); else if (pr > 0.75) { pr = Math.max(0.75, pr - 0.25); resize(); } else GFX.lower();
   }
 
   // ---------- 상태 ----------
@@ -266,19 +268,19 @@
 
   // ---------- NPC ----------
   const NPCS = [
-    ['ketki', 'ketki', '케트키', { shirt: '#364fc7', pants: '#1b2a5e', acc: ['bag'] }],
-    ['kehwang', 'kehwang', '케황', { shirt: '#c92a2a', pants: '#5c1a1a', acc: ['crown', 'cape'] }],
-    ['kesuk', 'kesuk', '케숙이', { shirt: '#f783ac', pants: '#7a2a4a', acc: ['apron'] }],
-    ['inn', 'sleep', '여관 주인', { shirt: '#4dabf7', pants: '#1c4f7a', acc: ['nightcap'] }],
-    ['vankane', 'vankane', '반 케인', { shirt: '#f8f9fa', pants: '#5c4a3a', acc: ['beret', 'palette'] }],
-    ['mukai', 'mukai', '무카이', { shirt: '#212529', pants: '#343a40' }],
-    ['heumman', 'heumman', '흐음맨', { shirt: '#1971c2', acc: ['tie'] }],
-    ['kehyeop', 'kehyeop', '케협', { shirt: '#7048e8', pants: '#2b1a5e', acc: ['tie', 'board'] }],
-    ['hantang', 'hantang', '한탕이', { shirt: '#212529', pants: '#111111' }],
-    ['sorry', 'sorry', '사과맨', { shirt: '#212529', acc: ['tie'] }],
-    ['soul', 'soul', '쏘울 케인', { shirt: '#ffe066', pants: '#5c3b1e', acc: ['guitar'] }],
-    ['oldkane', 'oldkane', '과거의 케인', { shirt: '#1c7ed6', acc: ['coat'] }],
-    ['bankrupt', 'bankrupt', '파산 케인', { shirt: '#adb5bd', pants: '#495057' }],
+    ['ketki', 'ketki', '케트키', { top: 'suit', shirt: '#25335c', accent: '#1d2849', pants: '#5b6270', tie: '#b02a37', trim: '#d8b25a', acc: ['bag'] }],
+    ['kehwang', 'kehwang', '케황', { top: 'robe', shirt: '#a51f2d', pants: '#3b1016', trim: '#e2b84a', inner: '#f4efe4', belt: '#7a5a1c', shoe: '#5b3a1a', acc: ['crown', 'cape', 'ermine'] }],
+    ['kesuk', 'kesuk', '케숙이', { top: 'dress', slim: true, shirt: '#2f3a63', apron: '#f6d9e2', pants: '#22263a', shoe: '#7a2a4a' }],
+    ['inn', 'sleep', '여관 주인', { top: 'long', shirt: '#7fb2e0', stripes: '#a9cdee', pants: '#6d9fce', shoe: '#e8d9c0', acc: ['nightcap'] }],
+    ['vankane', 'vankane', '반 케인', { top: 'long', shirt: '#eee9dd', apron: '#b9a27c', splat: true, pants: '#5c4a3a', shoe: '#5b4030', acc: ['beret', 'palette', 'brush'] }],
+    ['mukai', 'mukai', '무카이', { top: 'hoodie', shirt: '#26272e', accent: '#26272e', pants: '#3a3d48', print: '10%', printC: '#e03131' }],
+    ['heumman', 'heumman', '흐음맨', { top: 'long', shirt: '#1f6f9f', pants: '#2b2f3a', print: '흐음', printC: '#eaf4ff' }],
+    ['kehyeop', 'kehyeop', '케협', { top: 'suit', shirt: '#4a3a86', accent: '#3b2e6e', tie: '#e0a800', pants: '#2b2350', acc: ['board'] }],
+    ['hantang', 'hantang', '한탕이', { top: 'suit', shirt: '#1d1d22', accent: '#141418', tie: '#141418', pants: '#1a1a1e', shoe: '#111114', scale: 0.72, headScale: 1.5 }],
+    ['sorry', 'sorry', '사과맨', { top: 'suit', shirt: '#1f2127', accent: '#17181d', tie: '#1b1b20', pants: '#1c1e24', shoe: '#0f0f12' }],
+    ['soul', 'soul', '쏘울 케인', { top: 'tee', shirt: '#c5dc9a', jeans: true, pants: '#3b5578', acc: ['guitar'] }],
+    ['oldkane', 'oldkane', '과거의 케인', { top: 'tee', shirt: '#eef1f4', jeans: true, pants: '#35507a', shoe: '#e9ecef', acc: ['phones'] }],
+    ['bankrupt', 'bankrupt', '파산 케인', { top: 'track', shirt: '#7d8288', trim: '#c9ccd0', patch: true, pants: '#5d6167', shoe: '#6b5a48' }],
   ];
   const TALK = {
     ketki: () => talkKetki(), kehwang: () => talkKehwang(), kesuk: () => openShop(), inn: () => talkInn(), vankane: () => openGallery(true),
@@ -1389,16 +1391,17 @@
 
   // ---------- 몬스터 ----------
   const MON_LOOK = {
-    mung: { shirt: '#495057', pants: '#212529' },
-    kearga: { shirt: '#ffc9c9', pants: '#ffa8a8', headScale: 1.25 },
-    yellow: { shirt: '#ffe066', pants: '#e67700' },
-    raccoon: { shirt: '#868e96', pants: '#495057', acc: ['rtail', 'bag'] },
-    coker: { shirt: '#862e9c', pants: '#2b1a3e', acc: ['gun'] },
-    kodrip: { shirt: '#2b8a3e', pants: '#1b4d2a', acc: ['money'] },
-    experiment: { shirt: '#e9ecef', acc: ['coat', 'aura'], auraColor: '#a78bfa' },
-    bloodmoon: { shirt: '#5c0011', pants: '#1a0005', acc: ['aura'], auraColor: '#ff2b2b' },
+    mung: { top: 'long', shirt: '#dfe3e8', pants: '#39404d', print: '뭉탱', printC: '#2b2f3a' },
+    kearga: { top: 'tee', shirt: '#ffd5da', pants: '#f3f0ea', short: true, headScale: 1.45, shoe: '#f3f0ea' },
+    yellow: { top: 'hoodie', shirt: '#e8c52e', accent: '#d9b41f', pants: '#8a6a12' },
+    raccoon: { top: 'long', shirt: '#6b7078', stripes: '#43474f', pants: '#3a3d44', acc: ['rtail', 'rears', 'sack'] },
+    coker: { top: 'track', shirt: '#a3202c', trim: '#f1f3f5', pants: '#221f26', acc: ['gun'] },
+    kodrip: { top: 'suit', shirt: '#2a5c3c', accent: '#1f4a2f', tie: '#d8b25a', pants: '#1b3324', acc: ['money'] },
+    experiment: { top: 'coat', shirt: '#eef1f3', accent: '#e2e6ea', inner: '#3a7ca5', pants: '#3a3f4a', acc: ['aura'], auraColor: '#a78bfa' },
+    bloodmoon: { top: 'long', shirt: '#23242c', stripes: '#7a1020', pants: '#1a0a10', acc: ['aura'], auraColor: '#ff2b2b' },
   };
-  const WILD_SHIRTS = ['#495057', '#e9ecef', '#364fc7', '#c92a2a', '#2b8a3e', '#f08c00', '#5f3dc4', '#0b7285'];
+  const WILD_LOOKS = [{ top: 'tee', shirt: '#8f86d9', pants: '#23242b', print: '뭉탱', printC: '#e9e6ff' }, { top: 'hoodie', shirt: '#3a4a78', accent: '#32416b', pants: '#2b2f3a' }, { top: 'long', shirt: '#20222a', stripes: '#e9ecef', pants: '#2b2f3a' }, { top: 'track', shirt: '#1f6b4a', trim: '#f1f3f5', pants: '#1d4f3a' },
+    { top: 'tee', shirt: '#f1f3f5', jeans: true, pants: '#3f5f8c', print: '케인', printC: '#c92a2a' }, { top: 'hoodie', shirt: '#9a9da3', accent: '#8c8f96', jeans: true, pants: '#31486b' }, { top: 'long', shirt: '#7c2f3c', pants: '#3a352f' }, { top: 'suit', shirt: '#3a3f4a', accent: '#2f343e', tie: '#1c5c9c', pants: '#2f333c' }];
   function makeMon(type, x, z, regionId) {
     const d = DATA.monsters[type];
     const tier = DATA.regionTier[regionId] != null ? DATA.regionTier[regionId] : 1;
@@ -1408,7 +1411,7 @@
     if (regionId === 'swamp') { tint = '#c9f29b'; name = '장염 ' + name; }
     if (regionId === 'snow' && type !== 'kearga') { tint = '#cfe6ff'; name = '꽁꽁 ' + name; }
     const scale = d.r / 15;
-    const look = MON_LOOK[type] || { shirt: pick(WILD_SHIRTS) };
+    const look = MON_LOOK[type] || pick(WILD_LOOKS);
     const m = { type, x, z, y: hAt(x, z), hy: 0, hvy: 0, rad: d.r * U * 1.05, cr: d.r * U * 0.8, scale,
       hp: d.hp * mul, maxHp: d.hp * mul, spd: d.spd * U * (1 + tier * 0.05), dmg: d.dmg * (1 + 0.3 * tier),
       exp: Math.round(d.exp * (1 + 0.4 * tier)), gold: d.gold.map(v => v * (1 + 0.3 * tier)), ai: d.ai, face, name, d,
@@ -1571,13 +1574,13 @@
 
   // ---------- 보스 ----------
   const BOSS_LOOK = {
-    chunjat: { shirt: '#2b8a3e', pants: '#5c3b1e', acc: ['leaves', 'robe'], robe: '#2f9e44' },
-    kogoemul: { shirt: '#e8b796', pants: '#8d5a3b', acc: ['nose'] },
-    halla: { shirt: '#f1f3f5', pants: '#adb5bd', acc: ['robe', 'beard', 'hat'], robe: '#e9ecef', hatColor: '#c92a2a' },
-    dragon: { shirt: '#212529', stripes: '#f8f9fa', acc: ['horns', 'wings', 'tail'], tailColor: '#2b2f3a' },
-    jangyeom: { shirt: '#94d82d', pants: '#5c940d', acc: ['cloud', 'beard'], hover: 0.8 },
-    movingman: { shirt: '#91a7ff', pants: '#364fc7', acc: ['aura'], auraColor: '#74c0fc' },
-    gatpa: { shirt: '#ffd43b', pants: '#f08c00', acc: ['halo', 'aura'], auraColor: '#ffd43b' },
+    chunjat: { top: 'robe', shirt: '#3f7a35', robe: '#35692f', trim: '#8a6a3a', inner: '#d9cfae', belt: '#6b4a2a', pants: '#4a3522', shoe: '#5b3f26', acc: ['leaves'] },
+    kogoemul: { top: 'long', bulk: 1.12, shirt: '#e0ab88', pants: '#8d5a3b', skin: '#e3ab88', shoe: '#6b4030', acc: ['nose'] },
+    halla: { top: 'robe', shirt: '#f1efe9', robe: '#ece9e2', trim: '#9fb6c9', inner: '#ffffff', belt: '#5f7f9a', pants: '#c9cdd2', shoe: '#e9e6df', acc: ['beard', 'hat'], hatColor: '#c4202c' },
+    dragon: { top: 'long', bulk: 1.1, shirt: '#20222a', stripes: '#f1f3f5', pants: '#22312b', shoe: '#2b3a34', acc: ['horns', 'wings', 'tail'], tailColor: '#2f7a55' },
+    jangyeom: { top: 'robe', shirt: '#a9c46a', robe: '#9bb95c', trim: '#f1f6d8', inner: '#f7f9ec', belt: '#6f8a34', pants: '#5c7a2a', shoe: '#e9eed2', acc: ['cloud', 'beard'], hover: 0.8 },
+    movingman: { top: 'tee', shirt: '#8f9ae8', pants: '#22242b', print: '무빙', printC: '#eef0ff', acc: ['aura'], auraColor: '#74c0fc' },
+    gatpa: { top: 'suit', shirt: '#e0b020', accent: '#c9971a', tie: '#7a1020', trim: '#fff3bf', pants: '#c79a1c', shoe: '#5b430c', acc: ['halo', 'aura'], auraColor: '#ffd43b' },
   };
   const BOSS_MOVES = {
     chunjat: ['charge', 'spread', 'summon', 'leap'],
@@ -2297,7 +2300,7 @@
   }
   function makePet() {
     if (S.pet) return;
-    const a = Actors.make({ key: 'hantangdoll', scale: 0.6, headScale: 1.3, shirt: '#212529', pants: '#111111' });
+    const a = Actors.make({ key: 'hantangdoll', scale: 0.48, headScale: 1.6, top: 'suit', shirt: '#26262b', accent: '#1c1c20', tie: '#1c1c20', pants: '#222226', shoe: '#17171a' });
     S.pet = { x: p.x - 1.4, z: p.z + 0.5, y: p.y, ang: 0, moving: false, actor: a };
     a.root.position.set(S.pet.x, S.pet.y, S.pet.z);
   }
@@ -2959,7 +2962,7 @@
       } else { titleCam(rdt); World3D.setSeeThrough(camera.position, camera.position, false); }
       World3D.update(rdt, RT, camera, focus);
       Actors.update(rdt);
-      renderer.render(scene, camera);
+      GFX.render(renderer, scene, camera, RT);
       drawOverlay();
       if (S && p && S.mode !== 'title') {
         S.hudT -= rdt;
@@ -2989,7 +2992,7 @@
     clearRun();
     S = freshState();
     p = newPlayer();
-    if (!pa) pa = Actors.make({ key: 'player', shirt: '#f8f9fa', stripes: '#243b6b', pants: '#2b2f3a', acc: ['mic'] });
+    if (!pa) pa = Actors.make({ key: 'player', top: 'long', shirt: '#eef0f3', stripes: '#23304f', accent: '#eef0f3', pants: '#2a2d36', shoe: '#30343f', acc: ['mic', 'phones'] });
     pa.root.visible = true;
     if (sv) {
       const sp = sv.p || {};
@@ -3040,14 +3043,15 @@
     await ZZAL.init((d, n) => { bar.style.width = (d / n * 90) + '%'; txt.textContent = `짤 불러오는 중... ${d}/${n}`; });
     txt.textContent = '3D 월드 만드는 중...';
     await fontsReady();
+    await GFX.load(isTouch() || Math.min(window.innerWidth, window.innerHeight) < 560, k => { bar.style.width = (90 + k * 6) + '%'; });
     await sleep(30);
     if (!initGL()) { txt.textContent = '이 브라우저에서는 3D(WebGL)를 켤 수 없어. 크롬이나 사파리 최신 버전으로 열어 줘.'; return; }
     ray = new THREE.Raycaster(); _v2 = new THREE.Vector2(); _v3 = new THREE.Vector3(); _plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     _cp = new THREE.Vector3(); _cl = new THREE.Vector3(); _pv = new THREE.Vector3();
     CAM.pos = new THREE.Vector3(); CAM.look = new THREE.Vector3();
     try {
-      World3D.build(scene, { mobile, seed: 20240601 });
-      Actors.init(scene);
+      World3D.build(scene, { mobile, seed: 20240601, renderer });
+      Actors.init(scene, mobile);
       Actors.setView(camera);
       placeNPCActors();
     } catch (e) { console.error(e); txt.textContent = '월드를 만들다가 문제가 생겼어: ' + e.message; return; }
@@ -3076,7 +3080,7 @@
     $('#zzalbtn').onclick = () => openZzalManager();
     $('#helpbtn').onclick = () => openHelp();
     ZZAL.onChange(() => { const t2 = $('#titleimg'); if (t2) { t2.innerHTML = ''; t2.appendChild(ZZAL.imgEl('title')); } lastFace = ''; });
-    window.__MTW = {
+    window.__MTW = { LOOKS: { NPCS, MON_LOOK, BOSS_LOOK, WILD_LOOKS },
       get S() { return S; }, get p() { return p; }, get CAM() { return CAM; }, get camera() { return camera; }, get renderer() { return renderer; }, get scene() { return scene; },
       get pr() { return pr; }, startGame, spawnBoss, makeDonation, openGallery, openShop, openQuiz, openGacha, openMap, World3D, Actors, skill, attack, jump, dash, interact,
       kill: m => kill(m), tp: (x, z) => { p.x = x; p.z = z; p.y = gAt(x, z); p.vy = 0; p.grounded = true; CAM.init = false; },

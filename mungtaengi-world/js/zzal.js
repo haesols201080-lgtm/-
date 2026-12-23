@@ -460,6 +460,7 @@ const ZZAL = (() => {
     SLOTS, POOL_NAMES, init, has, url, isGif, label, picName, quizKeys, poolKeys, poolUse, allKeys,
     drawHead, drawRect, drawPixel, drawPlaceholder, drawCrown, imgEl,
     guessSlot, setUser, resetUser, bulkUpload, buildManager,
+    isUser: k => !!(entries[k] && entries[k].user),
     onChange: f => listeners.push(f),
   };
 })();
