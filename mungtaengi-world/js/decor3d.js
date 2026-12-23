@@ -1953,5 +1953,5 @@ const Decor3D = (() => {
     g.userData.noCol = true; g.visible = false; K.scene.add(g);
     return { g, wheels };
   }
-  return { build, placed, makeBus };
+  return { build, placed, makeBus, findSpot };
 })();

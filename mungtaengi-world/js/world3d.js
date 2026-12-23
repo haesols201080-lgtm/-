@@ -255,7 +255,7 @@ const World3D = (() => {
       for (const Rg of REGIONS) {
         const d = regD(Rg, x, z);
         if (Rg.id === 'town') h = lerp(h, 1.8, smooth(25, 17, d));
-        else if (Rg.id === 'park') h = lerp(h, 1.8, smooth(33, 27.5, d));
+        else if (Rg.id === 'park') h = lerp(h, 1.8, smooth(43, 27.8, d));
         else h = lerp(h, ARENA_H[Rg.id], smooth(21, 14, d));
       }
       // 눈: 안경알 안은 평평 · 파란 호수 · 가운데 눈동자 섬
@@ -2824,6 +2824,7 @@ const World3D = (() => {
     tag('beach', buildBeach); tag('swamp', buildSwamp); tag('snow', buildSnow); tag('forest', buildForest); tag('signs', buildSigns);
     // 밈 소품 (decor3d.js)
     if (typeof Decor3D !== 'undefined') { try { Decor3D.build(kit()); } catch (e) { console.error('decor', e); } }
+    if (typeof Park3D !== 'undefined') { try { Park3D.build(kit(), Decor3D.findSpot); } catch (e) { console.error('park', e); } }
     tag('green', buildTownGreen);
     scatter(opts.seed || 20240601);
     // 지형 메시는 건물 밑 땅 고르기(pad)가 다 끝난 뒤에 만듦
