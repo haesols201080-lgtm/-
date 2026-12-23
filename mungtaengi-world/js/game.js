@@ -17,6 +17,8 @@
   const isTouch = () => window.matchMedia && matchMedia('(pointer: coarse)').matches;
   const hAt = (x, z) => World3D.heightAt(x, z);
   const gAt = (x, z) => World3D.groundAt(x, z); // 낮은 단 위까지 포함한 발 높이
+  const CL = typeof Climb3D !== 'undefined' ? Climb3D : null;
+  const footAt = () => { const g = gAt(p.x, p.z); return CL && CL.ready ? CL.floor(p.x, p.z, p.y, g) : g; }; // 점프킹 탑 발판까지 포함
 
   // ---------- 렌더러 ----------
   const cv = $('#game'), ov = $('#ov'), og = ov.getContext('2d');
@@ -104,7 +106,7 @@
       pieces: S.pieces, bossesDown: S.bossesDown, items: S.items, hasPet: S.hasPet, skills: S.skills, seen: S.seen, clock: S.clock,
       stats: S.stats, won: S.won, soulDay: S.soulDay, noinLoss: S.noinLoss, skibiya: S.skibiya,
       chests: S.chests, stickBroke: S.stickBroke, tennisOk: S.tennisOk, hukGift: S.hukGift, campLoot: S.campLoot, gaeheon: S.gaeheon, pred: S.pred,
-      met: S.met, perks: S.perks, hints: S.hints, hq: S.hq, ended: S.ended, stamps: S.stamps, looked: S.looked, pads: S.pads, curveRow: S.curveRow };
+      met: S.met, perks: S.perks, hints: S.hints, hq: S.hq, ended: S.ended, stamps: S.stamps, looked: S.looked, jk: S.jk, pads: S.pads, curveRow: S.curveRow };
     if (ride) { d.p.x = ride.r.exit[0]; d.p.z = ride.r.exit[1]; } else if (fly) { d.p.x = fly.x1; d.p.z = fly.z1; } else if (dance) { d.p.x = dance.st.x; d.p.z = dance.st.z + 4.4; }
     try { localStorage.setItem(SAVE, JSON.stringify(d)); } catch (_) { }
   }
@@ -148,7 +150,7 @@
     keys[k] = true;
     switch (k) {
       case 'j': case 'z': attack(); break;
-      case ' ': jump(); break;
+      case ' ': jumpKey(true); break;
       case 'k': case 'shift': case 'l': dash(); break;
       case '1': case '2': case '3': skill(+k); break;
       case '4': useItem('chicken'); break;
@@ -161,7 +163,7 @@
       case 'escape': case 'p': openMenu(); break;
     }
   });
-  window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+  window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; if (e.key === ' ') jumpKey(false); });
   window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 
   // 마우스 · 터치 카메라
@@ -240,10 +242,11 @@
         if (UI.dialogOpen) { UI.advance(); return; }
         if (!S || S.mode !== 'play' || blocking() || S.locked) return; if (ride) { if (ride.t > 0.6) endRide(true); return; } if (fly || dance) return;
         const k = b.dataset.k;
-        if (k === 'atk') attack(); else if (k === 'dash') dash(); else if (k === 'jump') jump(); else if (k === 'e') interact();
+        if (k === 'atk') attack(); else if (k === 'dash') dash(); else if (k === 'jump') jumpKey(true); else if (k === 'e') interact();
         else if (k === 'item') useItem(S.items.chicken > 0 ? 'chicken' : S.items.soul > 0 ? 'soul' : 'calm');
         else if (k === 'menu') openMenu(); else skill(+k);
       });
+      if (b.dataset.k === 'jump') for (const t of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(t, () => jumpKey(false));
     });
   }
 
@@ -356,6 +359,7 @@
     if (busy()) return null;
     for (const n of S.npcs) {
       if (n.hide && n.hide()) continue;
+      if (n.y != null && p.y - n.y > 5 && climbH() > 2) continue;
       const d = Math.hypot(n.x - p.x, n.z - p.z) - (n.rr || 0) + (n.quiet ? 0.6 : 0);
       if (d < bd) { bd = d; best = n; }
     }
@@ -2149,6 +2153,7 @@
     jump: [['Space'], '바닥을 스치는 공격은 점프로 넘어', '바닥을 스치는 공격은 점프로 넘어'],
     skill: [['1'], '빨개맨 · 몸이 빨개지면서 주변을 태워', '1번 버튼은 빨개맨 · 주변을 태워'],
     pad: [['E'], '점프대에서 다른 점프대로 뿌웅 날아갈 수 있어', '점프대에서 다른 점프대로 뿌웅 날아갈 수 있어'],
+    climb: [['Space'], '꾹 눌렀다 떼면 높이 뛰어 · 누르는 동안 방향 잡기', '점프 버튼을 꾹 눌렀다 떼면 높이 뛰어'],
     curve: [['X'], '도네가 이상하게 꺾이기 시작하면 차단', '도네가 이상하게 꺾이기 시작하면 「변화구 차단」'],
     map: [['M'], '지도 · 노란 깃발이 다음 목적지', '메뉴에서 지도를 볼 수 있어'],
   };
@@ -2385,14 +2390,14 @@
   }
 
   // ---------- 변화구 막기 ----------
-  function throwCurve(nick) {
-    const real = rnd() < 0.38, [head, tail] = pick(real ? DATA.curveReal : DATA.curvePair), amount = (1 + Math.floor(rnd() * 5)) * (real ? 3000 : 1000), S0 = S;
+  function throwCurve(nick, force) {
+    const real = !force && rnd() < 0.38, [head, tail] = pick(real ? DATA.curveReal : DATA.curvePair), amount = (1 + Math.floor(rnd() * 5)) * (real ? 3000 : 1000), S0 = S;
     UI.chat(nick, `${won(amount)} 후원`, { cls: 'dona' }); if (!S.hints.curve) hint('curve');
     UI.donation({ curve: true, real, nick, amount, head, tail, key: real ? 'smile' : pick(['mungtaengi', 'title', 'whatisthis']), end: r => {
       if (S !== S0 || S.mode !== 'play') return ''; S.stats.dona += amount; const bd = Park3D.rides.board;
       if (!real && r === 'block') { S.curveRow = 0; S.stats.curveOk = (S.stats.curveOk || 0) + 1; addGold(amount * 2, '변화구 차단'); p.mp = p.maxMp; UI.sfx('beatOk'); S.viewers += 800; UI.burst(['막았다 ㄷㄷ', '방어부스터 ㅋㅋ', '봤냐맨이야', '반응속도 ㄷㄷ'], 4); const l = pick(DATA.kaneBlock); UI.kane(l, 600); return l + ' (돈은 두 배로 챙김)'; }
       if (!real) {
-        S.curveRow = (S.curveRow || 0) + 1; S.stats.curve = (S.stats.curve || 0) + 1; if (bd) { bd.n = S.stats.curve; bd.dirty = true; } addGold(amount, '도네'); const l = pick(DATA.kaneCurve); UI.kane(l, 1500); if (!busy()) puungUp(S.curveRow >= 11 ? 34 : 15);
+        S.curveRow = (S.curveRow || 0) + 1; S.stats.curve = (S.stats.curve || 0) + 1; if (bd) { bd.n = S.stats.curve; bd.dirty = true; } addGold(amount, '도네'); const l = pick(DATA.kaneCurve); UI.kane(l, 1500); if (!busy()) { const up = climbH() > 2.2; puungUp(up ? 7 : S.curveRow >= 11 ? 34 : 15); if (up) { const dx = p.x - CL.C.x, dz = p.z - CL.C.z, l = Math.hypot(dx, dz) || 1; p.dashDir = { x: dx / l, z: dz / l }; p.dashT = 0.24; p.charge = 0; } }
         if (S.curveRow >= 11) { UI.cutin('mungtaengi', '변화구 11연속', '전설의 점프킹 재현 · 웰컴 투 더 뭉탱이월드', '#ffd43b', 2600); addGold(110000, '11연속 기념'); S.curveRow = 0; } else UI.burst(['뿌웅 ㅋㅋㅋ', '변화구 ㅋㅋㅋ', '웰컴 투 더 뭉탱이월드', `${S.curveRow}연속 ㄷㄷ`], 5, 1200); return `뿌웅~ (변화구 ${S.curveRow}연속)`;
       }
       if (r === 'block') { UI.sfx('hurt'); UI.burst(['진짜 응원인데 ㅋㅋㅋ', '아이고난', '시청자 울겠다', '사과해라'], 4); UI.kane('아 미안합니다... 변화구인 줄 알았어요.', 900); p.bow = 60; p.bowT = 2; return '진짜 응원이었는데... 죄송합니다. (도네 취소)'; }
@@ -2447,7 +2452,31 @@
     gainExp(12 + p.lv * 2); if (t.gift) { p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.35); Actors.burst(p.x, p.y + 1.2, p.z, '#b197fc', 16, 4, 0.16); } UI.sfx('coin'); UI.toast(`밈 구경 ${n}/${N} · ${t.name}${t.gift ? ' · HP +35%' : ''}`);
     if (n % 10 === 0) addGold(5000, `밈 구경 ${n}개`); if (n === N) { UI.cutin('smile', '밈 구경 끝!', '뭉탱이월드에 있는 밈을 전부 봤다', '#7048e8', 2200); addGold(100000, '전부 구경함'); } save();
   }
+  // ---------- 점프킹 탑 ----------
+  const climbH = () => CL && CL.ready && CL.zone(p.x, p.z, 7.6) ? p.y - CL.C.y : 0;
+  const JK_FALL = ['나락 ㅋㅋㅋㅋ', '점프킹 근본 낙법', '웰컴 투 더 뭉탱이월드', '아이고난', 'ㅋㅋㅋㅋㅋㅋㅋ', '다시 올라가자', '이거 보러 왔다'];
+  function climbTick(g, dt) {
+    p.y0 = gAt(p.x, p.z); if (!CL || !CL.ready) return; const near = CL.zone(p.x, p.z, 9.5), c = S.clb || (S.clb = { n: 0, max: 0, cv: 0, say: 0 }); if (!near) { if (c.max > 2 && p.grounded) climbFall(c); c.n = c.max = 0; c.cv = 0; return; }
+    if (!S.hints.climb) hint('climb'); if (!p.grounded || Math.abs(p.y - g) > 0.05) return; const n = g > p.y0 + 0.5 ? CL.step(p.x, p.z, p.y) : 0; if (n === c.n) return;
+    if (n < c.n - 1 || (n === 0 && c.n > 1)) climbFall(c, n); else if (n > c.n && n > c.max) {
+      c.max = n; S.jk = S.jk || {}; if (n > (S.jk.best || 0)) S.jk.best = n; const N = CL.plats.length; UI.sfx('beatOk');
+      if (n >= N) climbTop(); else { pf(`점프킹 ${Math.round(p.y - CL.C.y)}m`, '#ffd43b', 18, 1.1); if (n === 3 || n === 6 || n === 9) UI.burst([['올라간다 ㄷㄷ', '집중하세요', '여기서 떨어지면...'], ['반 왔다 ㄷㄷ', '변화구 각', '조용히 하세요'], ['거의 다 왔다', '떨어지면 나락 ㅋㅋ', '설마 또 있겠어?']][n / 3 - 1], 3);
+        if ((n === 5 || n === 9) && !(c.cv & (1 << n)) && !busy()) { c.cv |= 1 << n; setTimeout(() => { if (S.mode === 'play' && climbH() > 3) throwCurve(pick(DATA.nicks), true); }, 500); } }
+    }
+    c.n = n;
+  }
+  function climbFall(c, n = 0) { const h = c.n; c.max = n; if (h < 3) return; UI.sfx('fall'); S.shake = Math.max(S.shake, 9); S.jk = S.jk || {}; S.jk.fall = (S.jk.fall || 0) + 1; UI.burst(JK_FALL, 5, 1500); UI.kane(pick(['아이고난!!!', '이게 뭐야 이게 인마', '아이고난... 다시 올라가면 되지!']), 400); if (S.jk.fall % 11 === 0) { UI.cutin('mungtaengi', `${S.jk.fall}번째 나락`, '웰컴 투 더 뭉탱이월드', '#ff6b6b', 1900); addGold(11000, '나락 기념'); } }
+  function climbTop() {
+    S.jk = S.jk || {}; const first = !S.jk.top; S.jk.top = (S.jk.top || 0) + 1; UI.sfx('fly'); UI.cutin('title', '점프킹!', first ? '변화구를 버티고 끝까지 올라왔다' : `${S.jk.top}번째 정상`, '#ffd43b', 2400); UI.burst(['점프킹 ㄷㄷㄷ', '드디어 깼다', '추석에 못 깬 거 지금 깸', '근본', '봤냐맨이야', 'ㅊㅊㅊ'], 8, 2600); Actors.burst(p.x, p.y + 1.5, p.z, '#ffd43b', 50, 8, 0.2); S.viewers += 5000;
+    if (first) { p.maxHp += 40; p.hp = p.maxHp; addGold(110000, '점프킹 완등'); setTimeout(() => { if (S.mode === 'play') UI.reward('title', '점프킹', '추석에 못 깬 탑을 깼다 · 최대 HP +40'); }, 2700); } else addGold(11000, '점프킹 완등'); save();
+  }
+  function drawClimb() {
+    const h = climbH(), near = CL && CL.ready && CL.zone(p.x, p.z); if (!near || busy()) return;
+    if (h > 1.5 || p.charge > 0) { const n = S.clb ? S.clb.n : 0, N = CL.plats.length; og.textAlign = 'center'; label(SW / 2, SH * 0.2, `점프킹 ${Math.max(0, Math.round(h))}m · ${n}/${N}`, '#ffd43b', 20); }
+    if (p.charge > 0) { const q = proj(p.x, headOf(p) + 0.45, p.z); if (!q) return; const k = Math.min(1, p.charge), w = 92, x = q[0] - w / 2, y = q[1] - 10; og.globalAlpha = 1; og.fillStyle = 'rgba(16,14,20,.78)'; og.beginPath(); og.roundRect ? og.roundRect(x - 3, y - 3, w + 6, 16, 8) : og.rect(x - 3, y - 3, w + 6, 16); og.fill(); og.fillStyle = k >= 1 ? '#ff6b6b' : k > 0.6 ? '#ffd43b' : '#8ce99a'; og.beginPath(); og.roundRect ? og.roundRect(x, y, Math.max(8, w * k), 10, 5) : og.rect(x, y, w * k, 10); og.fill(); }
+  }
   const PARK_TALK = {
+    jking: async () => { const b = (S.jk && S.jk.best) || 0, N = CL.plats.length; await UI.dialog([{ name: '점프킹 탑', text: '2021년 추석, 누가 이 탑을 오르다가 변화구를 열한 번 맞고 뭉탱이월드로 떨어졌다고 한다.' }, say('player', '...그거 나잖아.', '케저씨'), { name: '점프킹 탑', text: `${isTouch() ? '점프 버튼' : '스페이스'}을 꾹 눌렀다 떼면 높이 뛴다. 누르는 동안 방향을 잡을 것. 도네 조심.${b ? ` 최고 기록 ${b}/${N}.` : ''}` }]); if (!S.jk) S.jk = {}; },
     pwheel: () => parkRide('wheel', '뭉탱이 물레방아', '두레박마다 뭉탱이가 하나씩 달려 있다. 꼭대기에 올라가면 섬 모양이 보인다고 한다.'),
     pdrop: () => parkRide('drop', '나락의 탑', '"올라가면 떨어집니다"라고 써 있다. 꼭대기에서 누가 비명을 지르고 있다.'),
     pcarousel: () => parkRide('carousel', '뭉탱이 강강술래', '추석 보름달 아래서 뭉탱이들이 손잡고 뱅뱅 돈다. 하나가 머리 위에 자리를 비워 준다.'),
@@ -2525,7 +2554,7 @@
     if (!S || S.mode !== 'play') return;
     if (p.atkCd > 0 || p.dashT > 0) return;
     // 공중이면 내려찍기
-    if (!p.grounded && p.y - gAt(p.x, p.z) > 0.6) {
+    if (!p.grounded && p.y - footAt() > 0.6) {
       if (!p.slam) { p.slam = true; p.vy = -22; p.swing = 0; p.atkCd = 0.35; UI.sfx('dash'); }
       return;
     }
@@ -2635,9 +2664,14 @@
     UI.sfx('dash');
     Actors.burst(p.x, p.y + 0.3, p.z, '#ffffff', 8, 3, 0.16, { grav: 0, life: 0.35 });
   }
-  function jump() {
+  // 점프킹 탑 근처에서는 꾹 눌렀다 떼서 뛴다
+  function jumpKey(down) {
+    if (!S) return; if (down) { if (S.mode === 'play' && p.grounded && CL && CL.zone(p.x, p.z)) { p.charge = 0.001; p.moving = false; } else jump(); return; }
+    if (p.charge > 0) { const k = Math.min(1, p.charge); p.charge = 0; if (S.mode === 'play' && p.grounded && !busy()) jump(lerp(8.6, 16.6, k)); }
+  }
+  function jump(v = 8.6) {
     if (!S || S.mode !== 'play' || !p.grounded) return;
-    p.vy = 8.6; p.grounded = false;
+    p.vy = v; p.grounded = false;
     UI.sfx('jump');
     Actors.burst(p.x, p.y + 0.1, p.z, '#ffffff', 6, 2.5, 0.13, { flat: true, grav: 0, life: 0.35 });
   }
@@ -2660,7 +2694,7 @@
     if (any) { S.hitstop = Math.max(S.hitstop, 0.07); if (rnd() < 0.35) pf(pick(['아스메기리!', '옷싸!', '은평구 대지진!']), '#ff922b', 17, 0.9); }
   }
   function hurtPlayer(dmg, src) {
-    if (p.inv > 0 || p.dashT > 0 || S.mode !== 'play') return false;
+    if (p.inv > 0 || p.dashT > 0 || S.mode !== 'play' || climbH() > 2.2) return false;
     dmg = Math.round(dmg);
     p.hp -= dmg; p.inv = 0.7; p.hurtT = 0.7; p.quiet = 0;
     S.shake = Math.max(S.shake, 6);
@@ -3076,18 +3110,19 @@
     const fx = -Math.sin(CAM.yaw), fz = -Math.cos(CAM.yaw), rx = Math.cos(CAM.yaw), rz = -Math.sin(CAM.yaw);
     const wx = rx * mx - fx * my, wz = rz * mx - fz * my;
     p.moving = ml > 0.15;
+    if (p.charge > 0) { p.charge = Math.min(1, p.charge + dt / 0.8); if (!p.grounded || !CL.zone(p.x, p.z)) p.charge = 0; }
     if (p.moving) { const l = Math.hypot(wx, wz) || 1; p.dir = { x: wx / l, z: wz / l }; }
     const spd = 7.5 * (p.redT > 0 ? 1.35 : 1) * (p.smallT > 0 ? 1.5 : 1) * (p.bigT > 0 ? 0.9 : 1);
     p.speed = 0;
     if (p.dashT > 0) {
       p.dashT -= dt; moveEnt(p, p.dashDir.x * 24.5 * dt, p.dashDir.z * 24.5 * dt);
       if (rnd() < 0.7) Actors.burst(p.x, p.y + 0.15, p.z, '#ffffff', 1, 1, 0.14, { grav: 0, life: 0.3 });
-    } else if (p.moving) { moveEnt(p, p.dir.x * spd * ml * dt, p.dir.z * spd * ml * dt); p.speed = spd * ml; if (p.grounded && (p.stepAcc = (p.stepAcc || 0) + spd * ml * dt) > 2.1) { p.stepAcc = 0; UI.sfx(['city', 'station', 'lab', 'town'].includes(S.region) ? 'step2' : 'step'); } }
+    } else if (p.moving && !(p.charge > 0)) { moveEnt(p, p.dir.x * spd * ml * dt, p.dir.z * spd * ml * dt); p.speed = spd * ml; if (p.grounded && (p.stepAcc = (p.stepAcc || 0) + spd * ml * dt) > 2.1) { p.stepAcc = 0; UI.sfx(['city', 'station', 'lab', 'town'].includes(S.region) ? 'step2' : 'step'); } }
     // 몸 돌리기
     const want = Math.atan2(p.dir.x, p.dir.z);
     p.ang += angDiff(want, p.ang) * Math.min(1, dt * 14);
     // 점프 · 중력
-    const g = gAt(p.x, p.z);
+    const g = footAt(); climbTick(g, dt);
     if (p.grounded) {
       // 단 오르내릴 땐 살짝 부드럽게
       if (p.y - g > 0.6) { p.grounded = false; p.vy = 0; } else { const dy = g - p.y; p.y = Math.abs(dy) < 0.1 ? g : p.y + dy * Math.min(1, dt * 22); }
@@ -3096,7 +3131,7 @@
       if (p.puung) S.pose = p.slam ? null : { fall: 1 };
       p.vy -= (p.slam ? 40 : 24) * dt;
       p.y += p.vy * dt;
-      if (p.y <= g) {
+      if (p.y <= g && (p.vy <= 0 || g < p.y0 + 0.02)) {
         p.y = g; p.grounded = true; if (p.puung) { p.puung = 0; S.pose = null; UI.sfx('land'); S.shake = 8; Actors.burst(p.x, p.y + 0.1, p.z, '#ffffff', 10, 5, 0.18, { flat: true, grav: 0, life: 0.4 }); }
         if (p.slam) slamLand();
         else if (p.vy < -6) { UI.sfx('land'); Actors.burst(p.x, p.y + 0.1, p.z, '#ffffff', 4, 2, 0.12, { flat: true, grav: 0, life: 0.3 }); }
@@ -3154,7 +3189,7 @@
     pa.shirt.color.copy(p.redT > 0 ? _redC : _white);
     const bowK = p.bowT > 0 ? Math.min(1, p.bowT, (2.6 - p.bowT) * 3) : 0;
     Actors.pose(pa, dt, Object.assign({ t: RT, moving: p.moving && p.grounded && p.dashT <= 0 && !blocking(), speed: p.speed / 7.5, swing: p.swing, kind: p.kind, jump: p.grounded ? 0 : 1,
-      bow: bowK * p.bow * Math.PI / 180, lean: p.dashT > 0 ? 0.5 : 0, hit: p.hurtT > 0.5 ? 1 : 0, hurt: Math.max(0, p.hurtT) }, S.pose));
+      bow: bowK * p.bow * Math.PI / 180, lean: p.dashT > 0 ? 0.5 : 0, crouch: p.charge > 0 ? Math.min(1, p.charge * 1.6 + 0.25) : 0, hit: p.hurtT > 0.5 ? 1 : 0, hurt: Math.max(0, p.hurtT) }, S.pose));
     syncQueue(dt);
     // 빨개맨 오라
     if (p.redT > 0) {
@@ -3264,14 +3299,15 @@
     if (!CAM.init) { CAM.tx = p.x; CAM.tz = p.z; CAM.ty = p.y + 1.45; }
     CAM.tx = lerp(CAM.tx, p.x, kt); CAM.tz = lerp(CAM.tz, p.z, kt);
     if (p.grounded) camGround.y = p.y;
-    const ty = Math.min(p.y, camGround.y + 1.2) + 1.45 * p.scale;
+    const clb = CL && CL.ready && CL.zone(p.x, p.z, 9.5) && (climbH() > 1.6 || p.charge > 0), ty = (clb ? p.y + 0.7 : Math.min(p.y, camGround.y + 1.2)) + 1.45 * p.scale;
     CAM.ty = CAM.init ? lerp(CAM.ty, ty, 1 - Math.exp(-dt * 7)) : ty;
     const bossNear = S.boss && Math.hypot(S.boss.x - p.x, S.boss.z - p.z) < 32;
-    const want = CAM.tDist * (bossNear ? 1.4 : 1) * (0.8 + 0.2 * p.scale);
+    const want = CAM.tDist * (bossNear ? 1.4 : clb ? 1.35 : 1) * (0.8 + 0.2 * p.scale);
     CAM.dist = lerp(CAM.dist, want, 1 - Math.exp(-dt * 3));
     // 느슨한 자동 회전 (옆으로 걸으면 천천히 등 뒤로)
     const now = performance.now() / 1000;
-    if (!talkN && p.moving && S.mode === 'play' && now - CAM.lastDrag > 1.2 && !drag) {
+    if (clb && !talkN && now - CAM.lastDrag > 1.5 && !drag) { CAM.yaw += angDiff(Math.atan2(p.x - CL.C.x, p.z - CL.C.z), CAM.yaw) * Math.min(1, dt * 2.6); CAM.pitch = lerp(CAM.pitch, 0.1, Math.min(1, dt * 2)); }
+    else if (!talkN && p.moving && S.mode === 'play' && now - CAM.lastDrag > 1.2 && !drag) {
       const fwX = -Math.sin(CAM.yaw), fwZ = -Math.cos(CAM.yaw);
       const lat = Math.abs(fwX * p.dir.z - fwZ * p.dir.x);
       const back = fwX * p.dir.x + fwZ * p.dir.z;
@@ -3345,7 +3381,7 @@
     og.setTransform(odpr, 0, 0, odpr, 0, 0);
     og.clearRect(0, 0, SW, SH);
     if (!S || S.mode === 'title') return;
-    og.textAlign = 'center'; og.textBaseline = 'alphabetic'; og.lineJoin = 'round';
+    og.textAlign = 'center'; og.textBaseline = 'alphabetic'; og.lineJoin = 'round'; drawClimb(); og.textAlign = 'center';
     const cx = camera.position.x, cz = camera.position.z;
     const talk = blocking();
     if (!talk) for (const n of S.npcs) {
@@ -3568,7 +3604,7 @@
       S.noinLoss = sv.noinLoss || 0; S.skibiya = !!sv.skibiya;
       S.chests = Array.isArray(sv.chests) ? sv.chests : []; S.stickBroke = !!sv.stickBroke; S.tennisOk = !!sv.tennisOk; S.hukGift = !!sv.hukGift;
       S.campLoot = !!sv.campLoot; S.gaeheon = sv.gaeheon || 0; S.pred = sv.pred && typeof sv.pred.win === 'boolean' ? { win: sv.pred.win } : null;
-      S.met = sv.met || (S.pieces || Object.keys(S.bossesDown).length ? { intro: 1, ketki: 1, kehwang: 1 } : { intro: 1 }); S.met.intro = 1; S.perks = sv.perks || {}; S.hints = sv.hints || {}; S.hq = sv.hq || 0; S.stamps = sv.stamps || {}; S.looked = sv.looked || {}; S.pads = Object.assign({ town: 1 }, sv.pads || {}); S.curveRow = sv.curveRow || 0; S.skyN = S.pieces; S.ended = sv.ended != null ? !!sv.ended : S.won;
+      S.met = sv.met || (S.pieces || Object.keys(S.bossesDown).length ? { intro: 1, ketki: 1, kehwang: 1 } : { intro: 1 }); S.met.intro = 1; S.perks = sv.perks || {}; S.hints = sv.hints || {}; S.hq = sv.hq || 0; S.stamps = sv.stamps || {}; S.looked = sv.looked || {}; S.jk = sv.jk || {}; S.pads = Object.assign({ town: 1 }, sv.pads || {}); S.curveRow = sv.curveRow || 0; S.skyN = S.pieces; S.ended = sv.ended != null ? !!sv.ended : S.won;
       for (const id of DATA.pieceBosses) if (S.bossesDown[id] && S.pieces) grantPerk(id, true);
     } else {
       try { localStorage.removeItem(SAVE); } catch (_) { }
@@ -3652,6 +3688,7 @@
       get S() { return S; }, get p() { return p; }, get CAM() { return CAM; }, get camera() { return camera; }, get renderer() { return renderer; }, get scene() { return scene; },
       get pr() { return pr; }, startGame, spawnBoss, makeDonation, openGallery, openShop, openQuiz, openGacha, openMap, World3D, Actors, skill, attack, jump, dash, interact, moveEnt, save,
       kill: m => kill(m), meetBoss, busArrives, rideHome, prologue, get bus() { return bus; }, get cine() { return cine; }, quest, getPiece, startRide, launch, danceGame, danceEvent, throwCurve, padOf, get ride() { return ride; }, get fly() { return fly; }, get dance() { return dance; }, tp: (x, z) => { p.x = x; p.z = z; p.y = gAt(x, z); p.vy = 0; p.grounded = true; CAM.init = false; },
+      tick: (dt, n = 1) => { for (let i = 0; i < n; i++) { RT += dt; update(dt); tickCine(dt); syncActors(dt); updateCamera(dt); focus.x = p.x; focus.z = p.z; World3D.update(dt, RT, camera, focus); Actors.update(dt); } }, draw: () => { GFX.render(renderer, scene, camera, RT); drawOverlay(); hud(); }, climbH: () => climbH(),
       setClock: ph => { S.clock = Math.floor(S.clock / DAY) * DAY + ph * DAY; },
     };
   }

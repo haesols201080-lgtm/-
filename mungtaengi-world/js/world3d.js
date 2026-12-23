@@ -2802,6 +2802,7 @@ const World3D = (() => {
     if (typeof Decor3D !== 'undefined') { try { Decor3D.build(kit()); } catch (e) { console.error('decor', e); } }
     if (typeof Park3D !== 'undefined') { try { Park3D.build(kit(), Decor3D.findSpot); } catch (e) { console.error('park', e); } }
     if (typeof Village3D !== 'undefined') { try { Village3D.dress(Decor3D.findSpot); } catch (e) { console.error('village', e); } }
+    if (typeof Climb3D !== 'undefined') { try { Climb3D.build(kit(), Decor3D.findSpot); } catch (e) { console.error('climb', e); } }
     if (typeof Wild3D !== 'undefined') { try { Wild3D.build(kit(), Decor3D.findSpot); } catch (e) { console.error('wild', e); } }
     tag('green', buildTownGreen);
     scatter(opts.seed || 20240601);
