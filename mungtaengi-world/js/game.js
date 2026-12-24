@@ -86,7 +86,7 @@
       subT: 60 + rnd() * 40, seatT: 75 + rnd() * 45, title: '',
       deathAt: [], muteT: 0, muteBreak: 0, campLoot: false, campCd: 0, stressCd: 0, jinuCd: 0, jinuIdle: 0, jinuEat: 0, jinuWait: 0, gaeheon: 0, ringCd: 0,
       stockCd: 0, martCd: 0, orchCd: 0, pred: null,
-      met: {}, perks: {}, hints: {}, hq: 0, ended: false, lastBoss: null, stamps: {}, skyN: 0, pads: { town: 1 }, curveRow: 0, danceT: 0, danceCd: 150 + rnd() * 80, locked: false, busIn: false, busWave: false, hidePlayer: false, pose: null, q: null,
+      mx: {}, met: {}, perks: {}, hints: {}, hq: 0, ended: false, lastBoss: null, stamps: {}, skyN: 0, pads: { town: 1 }, curveRow: 0, danceT: 0, danceCd: 150 + rnd() * 80, locked: false, busIn: false, busWave: false, hidePlayer: false, pose: null, q: null,
     };
   }
   function newPlayer() {
@@ -106,7 +106,8 @@
       pieces: S.pieces, bossesDown: S.bossesDown, items: S.items, hasPet: S.hasPet, skills: S.skills, seen: S.seen, clock: S.clock,
       stats: S.stats, won: S.won, soulDay: S.soulDay, noinLoss: S.noinLoss, skibiya: S.skibiya,
       chests: S.chests, stickBroke: S.stickBroke, tennisOk: S.tennisOk, hukGift: S.hukGift, campLoot: S.campLoot, gaeheon: S.gaeheon, pred: S.pred,
-      met: S.met, perks: S.perks, hints: S.hints, hq: S.hq, ended: S.ended, stamps: S.stamps, looked: S.looked, jk: S.jk, pads: S.pads, curveRow: S.curveRow };
+      met: S.met, perks: S.perks, hints: S.hints, hq: S.hq, ended: S.ended, stamps: S.stamps, looked: S.looked, jk: S.jk, pads: S.pads, curveRow: S.curveRow, mx: S.mx };
+    { const q = More.savePos(); if (q) { d.p.x = q[0]; d.p.z = q[1]; } }
     if (ride) { d.p.x = ride.r.exit[0]; d.p.z = ride.r.exit[1]; } else if (fly) { d.p.x = fly.x1; d.p.z = fly.z1; } else if (dance) { d.p.x = dance.st.x; d.p.z = dance.st.z + 4.4; }
     try { localStorage.setItem(SAVE, JSON.stringify(d)); } catch (_) { }
   }
@@ -142,6 +143,7 @@
     }
     if (UI.modalOpen) { if (k === 'escape' || (quickModal && quickModal.h === UI.st.modal && ((k === 'm' && quickModal.kind === 'map') || (k === 'g' && quickModal.kind === 'gallery')))) UI.closeModal(); return; }
     if (!S || S.mode !== 'play' || S.locked) return;
+    if (More.key(k, true, e.repeat)) { keys[k] = true; return; }
     if (k === 'x' && !e.repeat && UI.curveKey()) return;
     if (dance) { const i = [['a', 'arrowleft'], ['s', 'arrowdown'], ['w', 'arrowup'], ['d', 'arrowright']].findIndex(q => q.includes(k)); if (i >= 0 && !e.repeat) danceHit(i); if (k === 'escape') danceEnd(true); return; }
     if (ride) { if (!e.repeat && ride.t > 0.6 && ['e', ' ', 'escape', 'enter', 'f'].includes(k)) endRide(true); return; }
@@ -164,7 +166,7 @@
       case 'escape': case 'p': openMenu(); break;
     }
   });
-  window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; if (e.key === ' ') jumpKey(false); });
+  window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; if (S && S.mode === 'play') More.key(e.key.toLowerCase(), false); if (e.key === ' ') jumpKey(false); });
   window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 
   // 마우스 · 터치 카메라
@@ -195,6 +197,7 @@
     const d = drag; drag = null;
     if (UI.st.scene && d.moved <= 8) { UI.advance(); return; }
     if (ride) { if (d.moved <= 8 && ride.t > 0.6 && d.type !== 'mouse') endRide(true); return; } if (fly || dance) return;
+    if (d.type === 'mouse' && d.moved <= 5 && d.btn === 0 && S && S.mode === 'play' && !S.locked && !blocking() && More.key('j', true)) { More.key('j', false); return; }
     if (d.type === 'mouse' && d.moved <= 5 && d.btn === 0 && S && S.mode === 'play' && !S.locked && !blocking()) attack(aimAt(e.clientX, e.clientY));
   };
   cv.addEventListener('pointerup', endDrag);
@@ -242,7 +245,8 @@
         if (UI.adOpen) { UI.adSkip(); return; }
         if (UI.dialogOpen) { UI.advance(); return; }
         if (!S || S.mode !== 'play' || blocking() || S.locked) return; if (ride) { if (ride.t > 0.6) endRide(true); return; } if (fly || dance) return;
-        const k = b.dataset.k;
+        const k = b.dataset.k, mk = { atk: 'j', dash: 'k', jump: ' ', e: 'e', q: 'q', menu: 'escape' }[k]; if (mk && More.key(mk, true)) { keys[mk] = true; const up = () => { keys[mk] = false; More.key(mk, false); b.removeEventListener('pointerup', up); b.removeEventListener('pointercancel', up); b.removeEventListener('pointerleave', up); }; b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up); return; }
+        if (More.mode) return;
         if (k === 'atk') attack(); else if (k === 'dash') dash(); else if (k === 'jump') jumpKey(true); else if (k === 'e') interact();
         else if (k === 'item') useItem(S.items.chicken > 0 ? 'chicken' : S.items.soul > 0 ? 'soul' : 'calm');
         else if (k === 'jar') useItem('jar'); else if (k === 'menu') openMenu(); else skill(+k);
@@ -389,7 +393,7 @@
     camp: () => talkCamp(), stress: n => talkStress(n), jinu: n => talkJinu(n), ring: n => talkRing(n),
     stock: n => talkStock(n), predict: n => talkPredict(n), mart: () => talkMart(), radio: n => talkRadio(n), vend: () => talkVend(), orch: n => talkOrch(n),
   };
-  const propTalk = id => PROP_TALK[id] || PARK_TALK[id];
+  const propTalk = id => { const f = PROP_TALK[id] || PARK_TALK[id] || More.talk[id]; return f && More.wrap(id, f); };
   function pay(n, label) {
     if (p.gold < n) { UI.toast('돈이 부족해!'); UI.burst(['돈 없음 ㅋㅋ', '파산 ㅋㅋ'], 2); return false; }
     addGold(-n, label);
@@ -591,7 +595,7 @@
       await UI.dialog([{ name: '크리스스님', text: '(허리를 쭉 펴 줬다... 판지가 삐걱거린다)' }]);
       UI.burst(['크리스스님ㅠㅠ', '크리스스님ㅠㅠ', '다시 꺾인다 ㅋㅋ', '판지 ㅠㅠ'], 4);
       if (S.time - (S.chrisT || -99) > 60) { S.chrisT = S.time; p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.2); pf('크리스스님의 가호 (HP 회복)', '#ffa8a8', 15); }
-    } else {
+    } else if (c === 3 && rnd() < 0.8) { await More.talk.cellar(n); } else {
       const r = rnd();
       if (r < 0.4) {
         await UI.dialog([{ name: '지하실', text: '바닥이 축축하다... 누수 웅덩이에서 젖은 만원짜리를 주웠다!' }]);
@@ -749,7 +753,7 @@
   // 레슬링 링: 2023 타지리 내한 경기 때 케인이 매니저로 링에 섬 · 2024엔 링에 난입
   async function talkRing(n) {
     const c = await UI.dialog([{ name: '뭉탱이 월드 레슬링 링', text: '타이탄트론에 "뭉탱이월드 (뭉탱이와 타지리 Remix)"가 걸려 있다. 타지리리님 내한 경기 때 케인이 매니저로 링에 올랐던 날을 기념한 링이다.',
-      choices: ['매니저로 입장한다', '링에 난입한다', '"타지리리님 한판 해요!"', '그냥 간다'] }]);
+      choices: ['매니저로 입장한다', '링에 난입한다', '"타지리리님 한판 해요!" (경기 시작)', '그냥 간다'] }]);
     if (c == null || c === 3) return;
     if (c === 0) {
       await UI.dialog([{ name: '링 아나운서', text: '청코너~ 오늘의 매니저... 뭉탱이 월드~ 케이이인!' }]);
@@ -768,9 +772,7 @@
       UI.burst('ringIn', 6, 1500);
     } else if (c === 2) {
       UI.kane('타지리리님 한판 해요~', 300);
-      await sleep(700);
-      await UI.dialog([{ name: '뭉탱이 월드 레슬링 링', text: '링은 비어 있다... 대신 관중석에서 "타지리! 타지리!" 연호가 들린다.' }]);
-      UI.burst('ringTj', 6, 1600);
+      UI.burst('ringTj', 4, 1400); await sleep(500); await Match.menu();
     }
   }
   async function talkCamp() {
@@ -1493,6 +1495,8 @@
       <tr><td>점프</td><td>스페이스 (낮게 날아오는 탄 · 충격파 피하기)</td></tr>
       <tr><td>내려찍기</td><td>점프 중에 공격</td></tr>
       <tr><td>대시</td><td>Shift / K (무적)</td></tr>
+      <tr><td>막기</td><td>Q (맞기 직전에 누르면 "막았다구!")</td></tr>
+      <tr><td>운전</td><td>WASD · Space 드리프트 · F 경적 · R 되돌리기 · E 내리기</td></tr>
       <tr><td>대화</td><td>E / F</td></tr><tr><td>스킬</td><td>1 빨개맨 · 2 실험맨 · 3 오메가 케인</td></tr>
       <tr><td>아이템</td><td>4 코코닭 치킨 · 5 진정제 · 6 쏘울 드링크</td></tr>
       <tr><td>지도 · 도감 · 메뉴</td><td>M · G · Esc</td></tr></table>
@@ -1511,7 +1515,7 @@
   function music(dt) {
     if ((musicT -= dt) > 0) return; musicT = 0.4;
     const play = S && S.mode !== 'title'; BGM.night = !!(play && S.night && !S.boss && !cine);
-    BGM.play(!play ? 'title' : dance || (S.danceT > 0 && !S.boss) ? 'dance' : ride ? 'park' : S.riding || (S.credits && UI.modalOpen) ? 'ending' : S.boss ? (S.boss.d.final ? 'final' : 'boss') : cine && !S.met.intro ? 'title' : World3D.BY_ID[S.region] ? S.region : 'wild');
+    BGM.play(!play ? 'title' : More.song ? More.song : dance || (S.danceT > 0 && !S.boss) ? 'dance' : ride ? 'park' : S.riding || (S.credits && UI.modalOpen) ? 'ending' : S.boss ? (S.boss.d.final ? 'final' : 'boss') : cine && !S.met.intro ? 'title' : World3D.BY_ID[S.region] ? S.region : 'wild');
   }
   const wake = () => { const a = UI.audio(); if (a) BGM.start(a); };
   window.addEventListener('pointerdown', wake, true); window.addEventListener('keydown', wake, true);
@@ -1628,6 +1632,7 @@
     m.t += dt; m.cd -= dt; m.hitT -= dt; m.born += dt;
     if (m.swing >= 0) { m.swing += dt / 0.28; if (m.swing > 1) m.swing = -1; }
     if (m.boss) { updBoss(m, dt); return; }
+    if (m.stunT > 0) { m.stunT -= dt; m.moving = false; m.curSpd = 0; m.dashT = 0; m.swing = -1; m.y = hAt(m.x, m.z) + (m.hy || 0); m.ang += Math.sin(m.t * 14) * dt * 2.2; return; }
     if (S.danceT > 0) { m.moving = false; m.curSpd = 0; m.dashT = 0; m.y = hAt(m.x, m.z) + (m.hy || 0); m.ang += Math.sin(m.t * 3) * dt * 1.5; return; }
     const dx = p.x - m.x, dz = p.z - m.z, d = Math.hypot(dx, dz) || 1;
     if (d < 15) m.aggro = true; else if (d > 32) m.aggro = false;
@@ -1780,7 +1785,7 @@
     for (const id of DATA.pieceBosses) {
       if (S.bossesDown[id]) continue;
       const [hx, hz] = bossHome(id);
-      if (Math.hypot(p.x - hx, p.z - hz) < 17.5) { if (S.met[id]) spawnBoss(id); else meetBoss(id); return; }
+      if (Math.hypot(p.x - hx, p.z - hz) < (id === 'dragon' ? 7 : 17.5)) { if (S.met[id]) spawnBoss(id); else meetBoss(id); return; }
     }
   }
   function after(sec, fn) { S.timers.push({ t: sec, fn }); }
@@ -2192,6 +2197,7 @@
   const HINTS = {
     move: [['W', 'A', 'S', 'D'], '이동 · 마우스로 끌면 시점 회전', '왼쪽을 끌면 이동 · 빈 곳을 끌면 시점 회전'],
     fight: [['클릭', 'J'], '공격 · Shift 로 대시하면 안 맞아', '공격 버튼으로 때리고, 대시하면 안 맞아'],
+    guard: [['Q'], '맞기 직전에 누르면 "막았다구!"', '맞기 직전에 막기 버튼을 누르면 "막았다구!"'],
     slam: [['Space', '클릭'], '점프 중에 공격하면 내려찍기', '점프 중에 공격하면 내려찍기'],
     jump: [['Space'], '바닥을 스치는 공격은 점프로 넘어', '바닥을 스치는 공격은 점프로 넘어'],
     skill: [['1'], '빨개맨 · 몸이 빨개지면서 주변을 태워', '1번 버튼은 빨개맨 · 주변을 태워'],
@@ -2363,7 +2369,7 @@
   //  뭉탱이월드: 탈것 · 뿌웅 점프대 · 변화구 막기 · 땐스 타임
   // =====================================================================
   let ride = null, fly = null, dance = null;
-  const busy = () => !!(ride || fly || dance || cine);
+  const busy = () => !!(More.mode || ride || fly || dance || cine);
   const PARK = { wheel: '물레방아', drop: '나락의 탑', carousel: '강강술래', coaster: '마하 광차', stage: '땐스 타임', photo: '초상화' };
   function stamp(id) {
     S.stamps = S.stamps || {}; if (S.stamps[id]) return; S.stamps[id] = 1; const n = Object.keys(PARK).filter(k => S.stamps[k]).length, N = Object.keys(PARK).length;
@@ -2643,7 +2649,7 @@
     if (!aimDir && (keys.w || keys.a || keys.s || keys.d || keys.arrowup || keys.arrowdown || keys.arrowleft || keys.arrowright || joy.x || joy.y)) dir = p.dir;
     dir = autoAim(dir);
     p.dir = { x: dir.x, z: dir.z };
-    p.ang = Math.atan2(dir.x, dir.z);
+    p.ang = Math.atan2(dir.x, dir.z); More.onSwing(dir);
     const range = (fin ? 3.7 : 3.0) * (p.bigT > 0 ? 1.4 : 1) * (p.smallT > 0 ? 0.85 : 1);
     let any = false;
     for (const m of S.mons.slice()) {
@@ -2773,7 +2779,8 @@
     if (any) { S.hitstop = Math.max(S.hitstop, 0.07); if (rnd() < 0.35) pf(pick(['아스메기리!', '옷싸!', '은평구 대지진!']), '#ff922b', 17, 0.9); }
   }
   function hurtPlayer(dmg, src) {
-    if (p.inv > 0 || p.dashT > 0 || S.mode !== 'play' || climbH() > 2.2) return false;
+    if (p.inv > 0 || p.dashT > 0 || S.mode !== 'play' || climbH() > 2.2 || (More.mode && !More.mode.hurt)) return false;
+    if (More.guard(dmg, src)) return false;
     dmg = Math.round(dmg);
     p.hp -= dmg; p.inv = 0.7; p.hurtT = 0.7; p.quiet = 0;
     S.shake = Math.max(S.shake, 6);
@@ -2824,6 +2831,7 @@
     }, { cls: 'death', onClose: respawn });
   }
   function respawn() {
+    More.onDeath();
     const [x, z] = World3D.spots.spawn;
     p.x = x; p.z = z; p.y = gAt(x, z); p.vy = 0; p.grounded = true; p.slam = false;
     p.hp = p.maxHp; p.mp = p.maxMp; p.inv = 1.5; p.lowWarned = false;
@@ -3045,8 +3053,8 @@
     // 예약된 일
     for (const t of S.timers) { t.t -= dt; if (t.t <= 0 && !t.done) { t.done = true; t.fn(); } }
     S.timers = S.timers.filter(t => !t.done);
-    if (ride) rideTick(dt); else if (fly) flyTick(dt); else if (dance) danceTick(dt); else updatePlayer(dt);
-    propTick(dt);
+    if (More.mode) More.modeTick(dt); else if (ride) rideTick(dt); else if (fly) flyTick(dt); else if (dance) danceTick(dt); else updatePlayer(dt);
+    if (!World3D.room) propTick(dt); More.tick(dt);
     // 지역
     const reg = World3D.regionAt(p.x, p.z);
     if (reg.id !== S.region) {
@@ -3055,10 +3063,10 @@
       if (DATA.chatEvent.region[reg.id]) UI.burst(DATA.chatEvent.region[reg.id], 2);
     }
     // 몬스터
-    if (!busy()) spawnTick(dt);
+    if (!World3D.room && !More.rush && (!busy() || (More.mode && More.mode.cls === 'driving' && !Drive.race))) spawnTick(dt);
     if (!S.hints.fight && S.mons.some(m => !m.boss && Math.hypot(m.x - p.x, m.z - p.z) < 11)) hint('fight');
-    else if (!S.hints.slam && S.stats.kills >= 5) hint('slam'); else if (!S.hints.skill && S.stats.kills >= 9) hint('skill');
-    if (!busy()) bossCheck();
+    else if (!S.hints.guard && S.stats.kills >= 3) hint('guard'); else if (!S.hints.slam && S.stats.kills >= 6) hint('slam'); else if (!S.hints.skill && S.stats.kills >= 10) hint('skill');
+    if (!busy() && !World3D.room && !More.rush) bossCheck();
     for (const m of S.mons.slice()) updMon(m, dt);
     // 펫
     if (S.pet) {
@@ -3272,7 +3280,7 @@
     const bowK = p.bowT > 0 ? Math.min(1, p.bowT, (2.6 - p.bowT) * 3) : 0;
     Actors.pose(pa, dt, Object.assign({ t: RT, moving: p.moving && p.grounded && p.dashT <= 0 && !blocking(), speed: p.speed / 7.5, swing: p.swing, kind: p.kind, jump: p.grounded ? 0 : 1,
       bow: bowK * p.bow * Math.PI / 180, lean: p.dashT > 0 ? 0.5 : 0, crouch: p.charge > 0 ? Math.min(1, p.charge * 1.6 + 0.25) : 0, hit: p.hurtT > 0.5 ? 1 : 0, hurt: Math.max(0, p.hurtT) }, S.pose));
-    syncQueue(dt);
+    syncQueue(dt); More.sync(dt);
     // 빨개맨 오라
     if (p.redT > 0) {
       if (!S.aura) S.aura = Actors.aura('#ff3b3b', 3.9);
@@ -3371,8 +3379,11 @@
     }
     return 99;
   }
+  // 방 안: 벽에 안 박히는 거리까지만
+  function roomOcc(rm, x, z, ux, uz, D) { for (let d = 0.2; d < D; d += 0.15) if (rm.blocked(x + ux * d, z + uz * d, 0.2)) return Math.max(0.7, d - 0.15); return D; }
   function updateCamera(dt) {
     if (cine) { cineCam(dt); return; }
+    if (More.cam(dt)) return;
     if (ride) { rideCam(dt); return; } if (fly) { flyCam(dt); return; } if (dance) { danceCam(dt); return; }
     if (CAM.fix) { // 고정 컷 (지누텔라 생성소): 문 · 전광판 · 병이 한 화면에
       const f = CAM.fix, k = 1 - Math.exp(-dt * 5), narrow = Math.max(1, 1.25 / camera.aspect), c = f.cam, l = f.look; _cp.set(l[0] + (c[0] - l[0]) * narrow, c[2], l[1] + (c[1] - l[1]) * narrow); _cp.y = Math.max(_cp.y, gAt(_cp.x, _cp.z) + 1); camera.position.lerp(_cp, k); _cl.set(l[0], l[2], l[1]); camera.lookAt(_cl); CAM.init = false; return;
@@ -3408,12 +3419,12 @@
     } else {
       const cp = Math.cos(CAM.pitch), sp = Math.sin(CAM.pitch);
       const ux = Math.sin(CAM.yaw) * cp, uz = Math.cos(CAM.yaw) * cp;
-      const occ = occlusion(CAM.tx, CAM.ty, CAM.tz, ux, sp, uz, CAM.dist);
+      const rm = World3D.room, occ = rm ? roomOcc(rm, CAM.tx, CAM.tz, ux, uz, Math.min(CAM.dist, rm.camDist || 99)) : occlusion(CAM.tx, CAM.ty, CAM.tz, ux, sp, uz, CAM.dist);
       CAM.occ = occ < CAM.occ ? occ : lerp(CAM.occ, occ, 1 - Math.exp(-dt * 1.5));
       const dist = Math.min(CAM.dist, CAM.occ);
       pos.set(CAM.tx + ux * dist, CAM.ty + sp * dist, CAM.tz + uz * dist);
-      const g = Math.max(hAt(pos.x, pos.z), 0);
-      if (pos.y < g + 0.8) pos.y = g + 0.8;
+      const g = rm ? hAt(pos.x, pos.z) : Math.max(hAt(pos.x, pos.z), 0);
+      if (pos.y < g + 0.8) pos.y = g + 0.8; if (rm && rm.ceil && pos.y > rm.ceil - 0.3) pos.y = rm.ceil - 0.3;
       look.set(CAM.tx, CAM.ty, CAM.tz);
     }
     if (!CAM.init) { CAM.pos.copy(pos); CAM.look.copy(look); CAM.init = true; }
@@ -3466,6 +3477,7 @@
     og.setTransform(odpr, 0, 0, odpr, 0, 0);
     og.clearRect(0, 0, SW, SH);
     if (!S || S.mode === 'title') return;
+    if (More.overlay(og, proj, label, SW, SH)) return;
     og.textAlign = 'center'; og.textBaseline = 'alphabetic'; og.lineJoin = 'round'; drawClimb(); og.textAlign = 'center';
     const cx = camera.position.x, cz = camera.position.z;
     const talk = blocking();
@@ -3510,7 +3522,7 @@
       const pop = f.t < 0.12 ? 1 + (0.12 - f.t) * 3 : 1;
       label(q[0], q[1] - f.t * 46, f.text, f.color, f.size * pop, a);
     }
-    if (!talk) drawQuestMark();
+    if (!talk && !World3D.room && !More.rush && !More.mode) drawQuestMark();
     // 맞았을 때 · 피 없을 때 붉은 가장자리
     const low = p.hp < p.maxHp * 0.25 ? 0.25 + Math.sin(RT * 6) * 0.12 : 0;
     const hit = p.hurtT > 0.35 ? (p.hurtT - 0.35) / 0.35 * 0.5 : 0;
@@ -3663,6 +3675,7 @@
 
   // ---------- 시작 · 타이틀 ----------
   function clearRun() {
+    More.reset();
     if (ride) { ride.r.stop(); if (ride.r.hideCar) ride.r.hideCar(false); } ride = fly = null; if (dance) { dance.st.beat.hot = false; dance = null; $('#dance').classList.add('hidden'); } rideBar(false);
     if (cine) { cine = null; UI.scene(false); UI.sub(null); }
     if (!S) return;
@@ -3690,7 +3703,7 @@
       S.pieces = sv.pieces || 0; S.bossesDown = sv.bossesDown || {}; S.pieces = Math.max(S.pieces, DATA.pieceBosses.filter(b => S.bossesDown[b]).length); /* 조각을 못 줍고 꺼도 잃지 않게 */ S.items = Object.assign(S.items, sv.items || {});
       S.hasPet = !!sv.hasPet; S.skills = Object.assign(S.skills, sv.skills || {}); S.seen = sv.seen || {};
       S.clock = sv.clock || S.clock; S.stats = Object.assign(S.stats, sv.stats || {}); S.won = !!sv.won; S.soulDay = sv.soulDay != null ? sv.soulDay : -1;
-      S.noinLoss = sv.noinLoss || 0; S.skibiya = !!sv.skibiya;
+      S.noinLoss = sv.noinLoss || 0; S.skibiya = !!sv.skibiya; S.mx = sv.mx || {};
       S.chests = Array.isArray(sv.chests) ? sv.chests : []; S.stickBroke = !!sv.stickBroke; S.tennisOk = !!sv.tennisOk; S.hukGift = !!sv.hukGift;
       S.campLoot = !!sv.campLoot; S.gaeheon = sv.gaeheon || 0; S.pred = sv.pred && typeof sv.pred.win === 'boolean' ? { win: sv.pred.win } : null;
       S.met = sv.met || (S.pieces || Object.keys(S.bossesDown).length ? { intro: 1, ketki: 1, kehwang: 1 } : { intro: 1 }); S.met.intro = 1; S.perks = sv.perks || {}; S.hints = sv.hints || {}; S.hq = sv.hq || 0; S.stamps = sv.stamps || {}; S.looked = sv.looked || {}; S.jk = sv.jk || {}; S.pads = Object.assign({ town: 1 }, sv.pads || {}); S.curveRow = sv.curveRow || 0; S.skyN = S.pieces; S.ended = sv.ended != null ? !!sv.ended : S.won;
@@ -3785,6 +3798,8 @@
   const idle = () => { if (!S || S.mode === 'title') UI.chat(UI.randNick(), pick(DATA.chatEvent.start.concat(DATA.chatIdle))); setTimeout(idle, 900 + rnd() * 1600); };
   window.addEventListener('beforeunload', save);
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+  More.init({ get S() { return S; }, get p() { return p; }, get camera() { return camera; }, get scene() { return scene; }, get pa() { return pa; }, get mobile() { return mobile; }, get RT() { return RT; }, get cine() { return cine; }, get riding() { return !!(ride || fly || dance); }, get npcActors() { return npcActors; },
+    $, CAM, keys, joy, isTouch, hAt, gAt, footAt, moveEnt, freeSpot, makeMon, addMon, dropMons, dropShots, damageMon, kill, hurtPlayer, pf, floater, addGold, pay, won, spray, gainExp, save, see, sleep, rnd, pick, clamp, lerp, angDiff, rideBar, say, pu, playCine, setTitle, headOf, blocking, DAY, proj, playerFace, startGame });
   boot().then(() => idle());
   requestAnimationFrame(loop);
 })();

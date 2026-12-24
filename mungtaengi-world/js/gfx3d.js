@@ -395,6 +395,14 @@ const GFX = (() => {
     scene.environment = envRT.texture; if (old) old.dispose();
   }
 
+  // 방(경기장 · 지하실) 안의 환경광: 어두운 상자에 네모난 등을 몇 개 켠 모습을 구워 둠
+  const roomC = {};
+  function roomEnv(renderer, scene, o) {
+    if (!o) { scene.environment = envRT ? envRT.texture : null; envT = 0; envKey = ''; return; }
+    if (!roomC[o.key]) { const g = new THREE.PMREMGenerator(renderer), s = new THREE.Scene(), box = (c, k, x, y, z, w, h, d) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide, toneMapped: false })); m.position.set(x, y, z); s.add(m); }; box(o.base, 1, 0, 0, 0, 40, 40, 40); for (const l of o.lights) box(...l); roomC[o.key] = g.fromScene(s, 0.03, 0.1, 100); g.dispose(); }
+    scene.environment = roomC[o.key].texture;
+  }
+
   // ---------- 바다 ----------
   function waterMat(tex, swamp) {
     const m = new THREE.MeshStandardMaterial({ color: '#ffffff', transparent: true, roughness: 0.09, metalness: 0.0 });
@@ -549,5 +557,5 @@ const GFX = (() => {
   function lower() { if (locked || level <= 0) return false; level--; applyLevel(); return true; }
   function setLevel(l) { level = l; applyLevel(); }
 
-  return { T, U, GL, G_COL, MATS, LEAF_MEAN, SKY_U, FX, load, detail, terrainMat, leafMat, buildGrass, skyMat, refreshEnv, waterMat, render, lower, setLevel, get level() { return level; }, get locked() { return locked; }, get mobile() { return mobile; }, P };
+  return { roomEnv, T, U, GL, G_COL, MATS, LEAF_MEAN, SKY_U, FX, load, detail, terrainMat, leafMat, buildGrass, skyMat, refreshEnv, waterMat, render, lower, setLevel, get level() { return level; }, get locked() { return locked; }, get mobile() { return mobile; }, P };
 })();

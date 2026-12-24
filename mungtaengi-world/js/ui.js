@@ -67,9 +67,26 @@ const UI = (() => {
     fly: () => { tone(110, 3.2, 'sawtooth', 0.05, 5); [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.5, 'triangle', 0.05, 1, 0.8 + i * 0.25)); },
     jump: () => tone(420, 0.12, 'triangle', 0.035, 1.8),
     land: () => { noise(0.1, 700, 200, 0.09, 0.8); tone(110, 0.09, 'sine', 0.08, 0.6); },
+    water: k => { noise(1.1, 700, 620, 0.05 * k, 0.5, 0, 'bandpass', 0.4); noise(1.1, 2600, 2300, 0.022 * k, 0.6, 0, 'bandpass', 0.4); },
+    door: () => { noise(0.07, 700, 180, 0.2, 0.7, 0, 'lowpass'); tone(120, 0.1, 'sine', 0.12, 0.6); },
+    parry: () => { tone(1480, 0.16, 'square', 0.06, 1.5); tone(2217, 0.3, 'triangle', 0.07, 0.98, 0.02); noise(0.05, 6000, 3200, 0.16, 0.8); }, guard: () => { noise(0.09, 900, 300, 0.18, 0.9); tone(220, 0.1, 'square', 0.05, 0.6); },
+    bell: () => { for (let k = 0; k < 3; k++) { tone(1244, 0.9, 'triangle', 0.12, 0.995, k * 0.26); tone(2960, 0.4, 'sine', 0.05, 0.99, k * 0.26); noise(0.03, 5000, 2600, 0.12, 0.8, k * 0.26); } }, bell1: () => { tone(1244, 1.1, 'triangle', 0.12, 0.995); tone(2960, 0.5, 'sine', 0.05, 0.99); noise(0.03, 5000, 2600, 0.12, 0.8); },
+    crowd: () => { noise(1.9, 520, 900, 0.16, 0.6, 0, 'bandpass', 0.35); noise(1.5, 1300, 1700, 0.07, 0.7, 0.1, 'bandpass', 0.3); }, boo: () => { noise(1.3, 380, 240, 0.16, 0.8, 0, 'bandpass', 0.25); },
+    mat: () => { tone(96, 0.24, 'sine', 0.34, 0.45); noise(0.1, 900, 160, 0.26, 0.6, 0, 'lowpass'); }, spit: () => { noise(0.5, 2400, 5200, 0.2, 0.7, 0, 'bandpass', 0.02); noise(0.8, 900, 400, 0.08, 0.5, 0.1); },
+    drip: () => { tone(900 + Math.random() * 500, 0.09, 'sine', 0.05, 1.9); }, splash: () => { noise(0.4, 1800, 500, 0.2, 0.6, 0, 'bandpass', 0.01); tone(300, 0.14, 'sine', 0.06, 2.2); }, plug: () => { tone(260, 0.12, 'square', 0.05, 1.7); noise(0.12, 1400, 300, 0.14, 0.7); },
+    reel: () => tone(520 + Math.random() * 60, 0.03, 'square', 0.02), reelStop: () => { tone(220, 0.07, 'square', 0.05, 0.7); noise(0.04, 2400, 900, 0.09, 0.8); }, jackpot: () => { [659, 784, 988, 1319, 1568].forEach((f, i) => { tone(f, 0.12, 'square', 0.045, 1, i * 0.07); tone(f * 2, 0.1, 'triangle', 0.03, 1, i * 0.07 + 0.35); }); }, glitch: () => { for (let k = 0; k < 9; k++) tone(120 + Math.random() * 1700, 0.05, 'square', 0.04, 0.4 + Math.random() * 2, k * 0.055); },
+    horn: () => { tone(392, 0.32, 'sawtooth', 0.05); tone(494, 0.32, 'sawtooth', 0.05); }, skid: () => noise(0.22, 1700, 1300, 0.06, 2.4), ding: () => { tone(1568, 0.5, 'triangle', 0.09, 0.99); }, bong: () => { tone(196, 2.4, 'sine', 0.24, 0.995); tone(392, 1.7, 'triangle', 0.09, 0.995); tone(587, 1.1, 'sine', 0.05, 0.99); }, spin: () => { for (let k = 0; k < 7; k++) tone(500 + k * 60, 0.07, 'triangle', 0.04, 1.2, k * 0.07); }, fire: () => { noise(0.5, 300, 1100, 0.2, 0.5, 0, 'bandpass', 0.04); }, bird: () => { tone(1900, 0.07, 'triangle', 0.07, 1.35); tone(1900, 0.09, 'triangle', 0.07, 1.35, 0.13); },
     slam: () => { tone(120, 0.45, 'sine', 0.34, 0.27); noise(0.38, 2200, 110, 0.28, 0.5, 0, 'lowpass'); },
   };
-  const sfx = n => { try { SFX[n] && SFX[n](); } catch (_) { } };
+  const sfx = (n, a) => { try { SFX[n] && SFX[n](a); } catch (_) { } };
+
+  // ---------- 엔진 소리 (k: 0~1 회전수, null 이면 시동 끔) ----------
+  let eng = null; function engine(k) {
+    if (k == null) { if (eng) { const e = eng; eng = null; try { e.g.gain.setTargetAtTime(0.0001, ac.currentTime, 0.1); e.o.forEach(q => q.stop(ac.currentTime + 0.6)); } catch (_) { } } return; }
+    const a = audio(); if (!a || !st.sound) { if (eng) engine(null); return; }
+    if (!eng) { const g = a.createGain(), f = a.createBiquadFilter(), o = ['sawtooth', 'square', 'triangle'].map(t => { const q = a.createOscillator(); q.type = t; q.connect(f); q.start(); return q; }); g.gain.value = 0.0001; f.type = 'lowpass'; f.Q.value = 2; f.connect(g); g.connect(a.destination); eng = { g, f, o }; }
+    const t = a.currentTime, w = 38 + k * 88; eng.o[0].frequency.setTargetAtTime(w, t, 0.08); eng.o[1].frequency.setTargetAtTime(w * 0.5, t, 0.08); eng.o[2].frequency.setTargetAtTime(w * 2.01, t, 0.08); eng.f.frequency.setTargetAtTime(210 + k * 900, t, 0.1); eng.g.gain.setTargetAtTime(0.02 + k * 0.022, t, 0.1);
+  }
 
   // ---------- TTS (도네 읽어주기) ----------
   function say(text, o = {}) {
@@ -376,7 +393,7 @@ const UI = (() => {
   }
 
   return {
-    st, init, sfx, say, chat, burst, kane, sys, randNick, toast, banner, react, cutin, curveKey, get curving() { return !!curve; },
+    st, init, sfx, water: k => sfx('water', k), engine, say, chat, burst, kane, sys, randNick, toast, banner, react, cutin, curveKey, get curving() { return !!curve; },
     dialog, advance, choose, get dialogOpen() { return !!st.dialog || !!st.scene; }, scene, skipScene, sub, card, bossTitle, reward, news, hint, modal, closeModal,
     get modalOpen() { return !!st.modal; }, donation, ad, get adOpen() { return st.ad; },
     adSkip: () => st.adSkip && st.adSkip(), pick, audio, get hukCount() { return hukN; },

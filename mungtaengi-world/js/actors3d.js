@@ -58,12 +58,14 @@ const Actors = (() => {
     const look = Object.assign({ top: 'long', skin: HM.skinOf(key), grip }, o);
     const mat0 = HM.bodyMat(HM.outfitTex(look, small)), [B, sk] = HM.skeleton();
     const mb = new THREE.SkinnedMesh(HM.bodyGeo(look), mat0); mb.add(B[0]); mb.bind(sk, new THREE.Matrix4()); mb.castShadow = true; mb.receiveShadow = true; body.add(mb);
+    const gi = look.top === 'gi' ? new THREE.SkinnedMesh(HM.giGeo(), HM.giMat()) : null; if (gi) { gi.bind(sk, new THREE.Matrix4()); gi.castShadow = gi.receiveShadow = true; gi.frustumCulled = false; mb.add(gi); }
     const bone = n => B[HM.BI[n]];
     const head = new THREE.Group(); head.scale.setScalar(HS); bone('head').add(head);
     const hm = HM.headMat(HM.faceTex(key)), fm = new THREE.Mesh(HM.headGeo(key), hm); fm.castShadow = true; fm.receiveShadow = true; head.add(fm);
     const hair = new THREE.Mesh(HM.hairGeo(HM.hairStyle(key), true), HM.hairMat(HM.hairColor(key))), cap = new THREE.Mesh(HM.capGeo(HM.hairStyle(key)), hair.material); cap.castShadow = true; hair.receiveShadow = true; const spec = new THREE.Mesh(HM.glassGeo ? (typeof FACES !== 'undefined' ? HM.glassGeo(true) : new THREE.BufferGeometry()) : undefined, HM.glassMat()); spec.visible = HM.isMung(key); head.add(hair, cap, spec);
     const a = { root, body, mb, bone, B, sk, head, fm, hm, hair, cap, spec, shirt: mat0, key: o.key || 'player', fkey: key, s, phase: Math.random() * 6, mv: 0, jp: 0, sp: 0, seed: Math.random() * 10, lite: true, ry: 0, look: 0, lookX: 0,
       tint: new THREE.Color(1, 1, 1), acc: {}, headY: (HM.D.neck + 8.4 * HM.HK * HS) * s, headR: 0.2 * HS * s };
+    if (gi) { a.gi = gi; hm.roughness = 0.42; mat0.roughness = 0.6; }
     if (HM.kindOf(key) === 'doll') addDoll(a);
     if (nose) { fm.visible = hair.visible = cap.visible = spec.visible = false; }
     if (acc.includes('hat') || acc.includes('nightcap') || acc.includes('beret')) hair.visible = false; // 모자 속 머리는 두피만
@@ -84,7 +86,7 @@ const Actors = (() => {
         const r = new THREE.Mesh(gcache('auraRing', () => new THREE.RingGeometry(0.6, 0.9, 32)), m); r.rotation.x = -Math.PI / 2; r.position.y = 0.05; a.body.add(r); a.acc.aura = r; break;
       }
       case 'nose': { const n = new THREE.Mesh(gcache('noseAcc', () => World3D.noseGeo('#e3ab88', '#5a2e22', 0.42)), World3D.AMAT); n.position.set(0, -0.14, 0.02); n.castShadow = true; a.head.add(n); a.acc.nose = n; break; }
-      default: { const [bn, geo, kind] = HM.accOf(k, o); if (!bn) break; a.acc[k] = put(bn, geo, kind === 'gold' ? goldMat() : kind === 'leaf' ? plainMat() : HM.partMat()); }
+      default: { const [bn, geo, kind] = HM.accOf(k, o); if (!bn) break; a.acc[k] = put(bn, geo, kind === 'gold' ? goldMat() : kind === 'hairy' ? HM.hairMat(HM.hairColor(a.fkey)) : kind === 'leaf' ? plainMat() : HM.partMat()); }
     }
   }
   function setFace(a, key) {
@@ -176,7 +178,7 @@ const Actors = (() => {
   }
   function dispose(a) {
     scene.remove(a.root);
-    a.hm.dispose(); a.shirt.dispose(); a.sk.dispose();
+    a.hm.dispose(); a.shirt.dispose(); a.sk.dispose(); if (a.gi) a.gi.material.dispose();
     release(a.root);
   }
   function setView(cam) { view = cam; }
@@ -214,7 +216,7 @@ const Actors = (() => {
           #include <tonemapping_fragment>
           #include <encodings_fragment>
         }` }));
-    pMesh.frustumCulled = false; pMesh.renderOrder = 6; pMesh.userData.noCol = true;
+    pMesh.frustumCulled = false; pMesh.renderOrder = 6; pMesh.userData.noCol = pMesh.userData.keep = true;
     scene.add(pMesh);
   }
   const DUST = new Set(['#d9c6a5', '#e9dcc0', '#8fd13c']);
@@ -421,7 +423,7 @@ const Actors = (() => {
   }
 
   return {
-    init: initFx, make, setFace, pose, dispose, setLight, setView, burst, ring, shock, swing, flash, update, shot, remove, tele, beamTele, hazard, laser, aura, coin, piece, chicken, glow,
+    init: initFx, wear: (a, k) => addAcc(a, k, { top: 'long' }), make, setFace, pose, dispose, setLight, setView, burst, ring, shock, swing, flash, update, shot, remove, tele, beamTele, hazard, laser, aura, coin, piece, chicken, glow,
     get light() { return light; },
   };
 })();

@@ -110,7 +110,9 @@ const World3D = (() => {
   const env = {};
 
   // ---------- 높이 ----------
+  let room = null, hid = [];
   function heightAt(x, z) {
+    if (room && room.has(x, z)) return room.height(x, z);
     const fx = (x + HALF) / STEP, fz = (z + HALF) / STEP;
     if (fx < 0 || fz < 0 || fx >= GN - 1 || fz >= GN - 1) return -8;
     const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j;
@@ -123,6 +125,7 @@ const World3D = (() => {
     return gi(i, j);
   }
   function regionAt(x, z) {
+    if (room && room.has(x, z)) return room.region(x, z);
     if (Math.abs(x) >= HALF || Math.abs(z) >= HALF) return WILD;
     const r = RG[nearestIdx(x, z)];
     return r ? REGIONS[r - 1] : WILD;
@@ -469,6 +472,7 @@ const World3D = (() => {
     return addCollider({ obb: true, x: cx, z: cz, hw: w / 2, hd: d / 2, c, s });
   }
   function blocked(x, z, r, ignoreProps) {
+    if (room && room.has(x, z)) return room.blocked(x, z, r);
     if (Math.abs(x) > HALF - 5 || Math.abs(z) > HALF - 5) return true;
     if (heightAt(x, z) < WALK_MIN) return true;
     if (heightAt(x + r * 0.7, z) < WALK_MIN || heightAt(x - r * 0.7, z) < WALK_MIN || heightAt(x, z + r * 0.7) < WALK_MIN || heightAt(x, z - r * 0.7) < WALK_MIN) return true;
@@ -2873,6 +2877,7 @@ const World3D = (() => {
     if (typeof City3D !== 'undefined' && City3D.ready) { try { City3D.late(kit(), Decor3D.findSpot); } catch (e) { console.error('city', e); } }
     if (typeof Climb3D !== 'undefined') { try { Climb3D.build(kit(), Decor3D.findSpot); } catch (e) { console.error('climb', e); } }
     if (typeof Wild3D !== 'undefined') { try { Wild3D.build(kit(), Decor3D.findSpot); } catch (e) { console.error('wild', e); } }
+    if (typeof More3D !== 'undefined') { try { More3D.build(kit(), Decor3D.findSpot); } catch (e) { console.error('more', e); } }
     tag('green', buildTownGreen);
     scatter(opts.seed || 20240601);
     settle();
@@ -2890,8 +2895,23 @@ const World3D = (() => {
     built = true;
   }
   let snowT = 0;
+  // 섬 밖에 따로 있는 방 (경기장 · 지하실)으로 드나들기: 방에 있는 동안 섬은 숨김
+  function setRoom(r) {
+    if (r === room) return;
+    if (room) { room.built.visible = false; for (const o of hid) o.visible = true; hid = []; if (room.leave) room.leave(); }
+    room = r;
+    if (r) { const g = r.build(); for (const o of scene.children) if (o.visible && o !== g && !o.isLight && !o.userData.actor && !o.userData.keep) { o.visible = false; hid.push(o); } g.visible = true; if (env.renderer) GFX.roomEnv(env.renderer, scene, r.env); }
+    else if (env.renderer) GFX.roomEnv(env.renderer, scene, null);
+  }
+  function roomTick(dt, t, cam, focus) {
+    const L = room.light, FX = GFX.FX, fx = Math.round(focus.x * 4) / 4, fz = Math.round(focus.z * 4) / 4, fy = room.height(focus.x, focus.z);
+    scene.fog.color.set(L.fog[0]); scene.fog.near = L.fog[1]; scene.fog.far = L.fog[2]; env.hemi.color.set(L.hemi[0]); env.hemi.groundColor.set(L.hemi[1]); env.hemi.intensity = L.hemi[2];
+    env.sun.color.set(L.sun[0]); env.sun.intensity = L.sun[1]; env.sun.target.position.set(fx, fy, fz); env.sun.position.set(fx + L.dir[0] * 120, fy + L.dir[1] * 120, fz + L.dir[2] * 120); env.lantern.intensity = 0; GFX.U.uSunCol.value.copy(env.sun.color).multiplyScalar(L.sun[1] * 0.33);
+    FX.exposure = L.exp; FX.bloom = L.bloom; FX.ray = 0; FX.sat = 1.14; waterU.uTime.value = t; room.update(dt, t, cam, focus);
+  }
   function update(dt, t, cam, focus) {
     if (!built) return;
+    if (room) { roomTick(dt, t, cam, focus); return; }
     waterU.uTime.value = t;
     waterU.uPl.value.set(focus.x, 0, focus.z, 1);
     for (const a of anims) a(dt, t);
@@ -2957,7 +2977,7 @@ const World3D = (() => {
   }
 
   return {
-    HALF, REGIONS, BY_ID, WILD, FACE, build, settle, update, setDay, heightAt, groundAt, regionAt, roadAt, blocked, randomPoint, spots, tanks, addStandee, talkSpots,
+    setRoom, get room() { return room; }, HALF, REGIONS, BY_ID, WILD, FACE, build, settle, update, setDay, heightAt, groundAt, regionAt, roadAt, blocked, randomPoint, spots, tanks, addStandee, talkSpots,
     hash, rng, faceTex, textCanvas, glowTexture, crownGeo, noseGeo: (a, b, s) => noseGeo(a, b, s), B: o => B(o), get G() { return G; }, get MAT() { return MAT; }, get AMAT() { return AMAT; }, setSeeThrough,
     get minimap() { return minimap; }, aerial, get aerialMap() { return aerialC; }, get day() { return day; }, get env() { return env; }, footprints,
     colDebug: { get info() { return bakeInfo; }, get solid() { return solid; }, get floor() { return floorY; }, SR, SN, set(S, F) { solid = S; floorY = F; },
