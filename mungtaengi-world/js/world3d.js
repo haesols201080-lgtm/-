@@ -553,6 +553,44 @@ const World3D = (() => {
     let P = cut(poly, lo, true); if (P.length < 3) return P;
     return cut(P, hi, false);
   }
+  // ---------- 땅에 앉히기: 비탈에서 밑면이 떠 있으면 밑동을 땅속까지 내려 줌 ----------
+  function settle() {
+    const inv = new THREE.Matrix4(), v = V3(0, 0, 0), log = settle.log = [];
+    scene.updateMatrixWorld(true);
+    for (const top of scene.children.slice()) {
+      const u = top.userData; if (u.actor || u.noGround || u.src === 'terrain' || top.isLight) continue;
+      const ms = []; let any = false, low = 1e9;
+      top.traverse(o => { if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !o.geometry || !o.geometry.attributes.position || o.material.transparent || Array.isArray(o.material)) return; ms.push(o); });
+      if (!ms.length || top.isInstancedMesh) continue;
+      const comps = [];
+      for (const o of ms) {
+        const pa = o.geometry.attributes.position, e = o.matrixWorld.elements, n = pa.count, A = pa.array; if (n > 260000 || pa.isInterleavedBufferAttribute) continue;
+        const P = new Float32Array(n * 3), gp = new Float32Array(n); let hit = false;
+        for (let i = 0; i < n; i++) { const x = A[i * 3], y = A[i * 3 + 1], z = A[i * 3 + 2], wx = e[0] * x + e[4] * y + e[8] * z + e[12], wy = e[1] * x + e[5] * y + e[9] * z + e[13], wz = e[2] * x + e[6] * y + e[10] * z + e[14]; P[i * 3] = wx; P[i * 3 + 1] = wy; P[i * 3 + 2] = wz; const g = gp[i] = wy - heightAt(wx, wz); if (g < low) low = g; if (g > 0.07 && g < 1.5) hit = true; }
+        if (hit) any = true; comps.push([o, P, gp, n]);
+      }
+      if (!any) continue;
+      if (low > 0.03 && low < 0.16 && !u.src.startsWith('wild:sea')) { top.position.y -= low + 0.03; top.updateMatrixWorld(true); for (const c of comps) for (let i = 0; i < c[3]; i++) { c[1][i * 3 + 1] -= low + 0.03; c[2][i] -= low + 0.03; } log.push([u.src, 'down', +low.toFixed(2)]); }
+      if (low > 1.5) continue;
+      // 이어진 덩어리로 나눔
+      const all = [];
+      for (const [o, P, gp, n] of comps) {
+        const par = new Int32Array(n), key = new Map(), find = a => { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; };
+        for (let i = 0; i < n; i++) { const k = (Math.round(P[i * 3] * 250) & 0xffff) + (Math.round(P[i * 3 + 1] * 250) & 0xffff) * 65536 + (Math.round(P[i * 3 + 2] * 250) & 0xffff) * 4294967296, q = key.get(k); if (q !== undefined) par[i] = find(q); else { par[i] = i; key.set(k, i); } }
+        const ix = o.geometry.index ? o.geometry.index.array : null, m = ix ? ix.length : n; for (let t = 0; t + 2 < m; t += 3) { const a = find(ix ? ix[t] : t), b = find(ix ? ix[t + 1] : t + 1), c = find(ix ? ix[t + 2] : t + 2); par[b] = a; par[find(c)] = find(a); }
+        const C = new Map(); for (let i = 0; i < n; i++) { const r = find(i), y = P[i * 3 + 1]; let c = C.get(r); if (!c) C.set(r, c = { o, P, gp, x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9, z0: 1e9, z1: -1e9, id: [] }); const x = P[i * 3], z = P[i * 3 + 2]; if (x < c.x0) c.x0 = x; if (x > c.x1) c.x1 = x; if (y < c.y0) c.y0 = y; if (y > c.y1) c.y1 = y; if (z < c.z0) c.z0 = z; if (z > c.z1) c.z1 = z; c.id.push(i); }
+        for (const c of C.values()) all.push(c);
+      }
+      const ch = new Map();
+      for (const c of all) {
+        const h = c.y1 - c.y0, w = Math.max(c.x1 - c.x0, c.z1 - c.z0); if (h < 0.03 || w < 0.3) continue; const tol = Math.min(0.06, h * 0.4), bot = []; let mn = 1e9, mx = -1e9, wet = false;
+        for (const i of c.id) { if (c.P[i * 3 + 1] - c.y0 > tol) continue; const g = c.gp[i]; bot.push(i); if (g < mn) mn = g; if (g > mx) mx = g; if (c.P[i * 3 + 1] - g < -0.15) wet = true; }
+        if (wet || mn > 0.1 || mx < 0.05 || mx > 1.5) continue;
+        for (const i of bot) { const g = c.gp[i]; if (g < 0.02) continue; const x = c.P[i * 3], y = c.P[i * 3 + 1], z = c.P[i * 3 + 2]; let on = false; for (const q of all) if (q !== c && q.y0 < y - 0.02 && q.y1 > y - 0.05 && q.x0 - 0.03 <= x && q.x1 + 0.03 >= x && q.z0 - 0.03 <= z && q.z1 + 0.03 >= z) { on = true; break; } if (on) continue; let l = ch.get(c.o); if (!l) ch.set(c.o, l = []); l.push(i, y - g - 0.08); }
+      }
+      for (const [o, l] of ch) { const g = o.geometry = o.geometry.clone(), pa = g.attributes.position; inv.copy(o.matrixWorld).invert(); const P = comps.find(c => c[0] === o)[1]; for (let k = 0; k < l.length; k += 2) { const i = l[k]; v.set(P[i * 3], l[k + 1], P[i * 3 + 2]).applyMatrix4(inv); pa.setXYZ(i, v.x, v.y, v.z); } pa.needsUpdate = true; g.computeBoundingSphere(); g.computeBoundingBox(); log.push([u.src, 'foot', l.length / 2]); }
+    }
+  }
   function bakeSolid() {
     const t0 = performance.now();
     solid = null; floorY = null;
@@ -1466,7 +1504,8 @@ const World3D = (() => {
   }
   const INST = {};
   function plant(type, x, z, ry = 0, s = 1, tint = 1, y = null) {
-    (INST[type] || (INST[type] = [])).push([x, y != null ? y : heightAt(x, z) - 0.05, z, ry, s, tint]);
+    if (y == null && (type === 'barrel2' || type === 'cone2' || type === 'snowman')) { const h = heightAt(x, z); for (let k = 0; k < 4; k++) if (Math.abs(heightAt(x + Math.cos(k * 1.571) * 0.5, z + Math.sin(k * 1.571) * 0.5) - h) > 0.2) return; } // 비탈에는 안 세움
+    (INST[type] || (INST[type] = [])).push([x, y != null ? y : heightAt(x, z) - 0.05, z, ry, s, tint, y == null]);
     const d = PD[type];
     if (d && d.col) circle(x, z, d.col * s);
   }
@@ -1480,6 +1519,9 @@ const World3D = (() => {
     const tc = new THREE.Color();
     for (const [type, list] of Object.entries(INST)) {
       const def = PD[type];
+      // 땅 고르기가 다 끝난 높이로 다시 앉힘. 밑동이 넓은 건 비탈의 낮은 쪽에 맞춤
+      let foot = def.foot; if (foot == null) { const a = def.geo.attributes.position; def.geo.computeBoundingBox(); const bb = def.geo.boundingBox, hh = bb.max.y - bb.min.y, lim = bb.min.y + hh * 0.12; let r2 = 0; for (let v = 0; v < a.count; v++) if (a.getY(v) < lim) r2 = Math.max(r2, a.getX(v) ** 2 + a.getZ(v) ** 2); foot = def.foot = Math.min(1.6, Math.sqrt(r2) * 0.8); def.sinkMax = Math.min(1.1, hh * 0.35); }
+      if (type !== 'lily') for (const it of list) { if (!it[6]) continue; const h = heightAt(it[0], it[2]), r = foot * it[4]; let lo = h; if (r > 0.12) for (let k = 0; k < 6; k++) lo = Math.min(lo, heightAt(it[0] + Math.cos(k * 1.047) * r, it[2] + Math.sin(k * 1.047) * r)); it[1] = Math.max(lo, h - def.sinkMax * it[4]) - (type === 'flower' ? 0.02 : 0.05); }
       const layers = [{ geo: def.geo, hi: def.hi, mat: def.sway === 'grass' ? VMAT_G : def.sway ? VMAT_T : MAT }];
       if (def.leaf) layers.push({ geo: def.leaf, hi: def.hiLeaf, mat: LMAT, leaf: true });
       const L = def.hi && LOD_CFG[type] ? { recs: [], curSet: new Set(), cur: [], r: LOD_CFG[type][0], cap: LOD_CFG[type][1], hi: [] } : null;
@@ -2280,8 +2322,10 @@ const World3D = (() => {
       // 한 블록에 두 채씩 나란히 (한 곳만 통째로 뭉탱이 타워)
       const full = bx === 1 && bz === -2, parts = [], cutX = w >= dd - 0.5 ? hash(bx, bz, 8) < 0.5 || dd < 10 : false, L0 = cutX ? w : dd;
       if (full || L0 < 10) parts.push([cx, cz, w, dd, -1]); else { const k = 0.44 + hash(bx, bz, 9) * 0.12, a = L0 * k - 0.15, c = L0 * (1 - k) - 0.15; if (cutX) parts.push([cx - w / 2 + a / 2, cz, a, dd, 2], [cx + w / 2 - c / 2, cz, c, dd, 3]); else parts.push([cx, cz - dd / 2 + a / 2, w, a, 0], [cx, cz + dd / 2 - c / 2, w, c, 1]); }
+      // 한 블록은 같은 높이로 터를 고름 (비탈이면 가운데 높이에 맞춰 깎고 메움)
+      let by0 = 0; for (const p of [-1, 0, 1]) for (const q of [-1, 0, 1]) by0 += heightAt(cx + p * w / 2, cz + q * dd / 2) / 9; pad(cx, cz, w / 2 + 0.9, dd / 2 + 0.9, 0, by0, 3.2);
       parts.forEach(([x, z, ww, d2, shut], k) => {
-        let y0 = 1e9; for (const p of [-1, 0, 1]) for (const q of [-1, 0, 1]) y0 = Math.min(y0, heightAt(x + p * ww / 2, z + q * d2 / 2)); y0 -= 1;
+        const y0 = by0 - 1;
         const s = bx * 7 + k * 3, fl = full ? 9 : 1 + Math.floor(hash(s, bz, 5) * 3.2), h = 3.8 + fl * 3.05, st = full ? 0 : Math.floor(hash(s, bz, 21) * 3), pal = [['#b9bcbf', '#a7b0b8', '#c9b9a0', '#9db0a8'], ['#a8604a', '#8f5442', '#b87a58', '#96503c'], ['#e4d9c0', '#d9c0a8', '#c5d5d8', '#e3c9b8']][st];
         tower(x, z, ww, d2, h, y0, st, hex(full ? '#c9c2b4' : pal[Math.floor(hash(s, bz, 22) * 4)]));
         box(x, z, ww, d2); footprints.push({ x, z, w: ww, d: d2, tower: true }); boards.push({ cx: x, cz: z, w: ww, dd: d2, h, y0, bx, bz, full }); lots.push({ cx: x, cz: z, w: ww, dd: d2, h, y0, nf: Math.max(1, Math.round((h - 3.8) / 3.1)), fh: 3.05, st, shut, full });
@@ -2435,12 +2479,24 @@ const World3D = (() => {
   function buildDesert() {
     const D = BY_ID.desert;
     const pyr = (x, z, s) => {
-      const y0 = heightAt(x, z) - 1;
+      // 비탈이라 먼저 터를 고르고, 밑단은 모래 속까지 내림
+      const face = Math.atan2(D.x - x, D.z - z), fc = Math.cos(face), fs = Math.sin(face); let sum = 0; for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) sum += heightAt(x + (a * fc + b * fs) * s * 0.5, z + (b * fc - a * fs) * s * 0.5);
+      const gy = Math.max(1.2, sum / 9); pad(x, z, s * 0.51 + 1.6, s * 0.51 + 1.6, face, gy, 7); const y0 = gy - 1;
       const g = new THREE.Group();
-      { const pb = B({ zfix: false }).mat('stone'), n = Math.round(s * 1.15), W = s * 1.02; for (let k = 0; k < n; k++) { const f = k / n, w = W * (1 - f) + 0.12; pb.add(G.box, k % 3 === 1 ? '#c7a566' : '#d2b173', 0, (k + 0.5) * s / n, 0, 0, 0, 0, w, s / n + 0.02, w); } g.add(pb.mesh()); }
+      { // 돌을 한 장씩 쌓음: 줄마다 크기가 조금씩 다르고, 모서리 몇 장은 떨어져 나감
+        const pb = B({ zfix: false }).mat('stone'), n = Math.round(s * 1.15), W = s * 1.02, H = s / n, R = rng(Math.round(x * 3 + z)), C = ['#c9ab74', '#bf9f67', '#d3b880', '#b99762', '#cdb07b'];
+        pb.add(G.box, '#a98a58', 0, -0.9, 0, 0, 0, 0, W + 0.5, 2.2, W + 0.5);
+        for (let k = 0; k < n; k++) {
+          const w = W * (1 - k / n) + 0.12, y = (k + 0.5) * H, m = Math.max(1, Math.round(w / 1.35)), bw = w / m; if (w < 1.6) { pb.add(G.box, C[k % 5], 0, y, 0, 0, 0, 0, w, H + 0.02, w); continue; }
+          pb.add(G.box, '#a98a58', 0, y - 0.01, 0, 0, 0, 0, w - 0.7, H, w - 0.7);
+          for (let q = 0; q < 4; q++) for (let j = 0; j < m; j++) { if ((j === 0 || j === m - 1) && k > 2 && R() < 0.1) continue; const a = q * Math.PI / 2, lx = -w / 2 + (j + 0.5) * bw, o = w / 2 - 0.4 + (R() - 0.35) * 0.09, dx = Math.cos(a), dz = Math.sin(a); if (j === m - 1) continue; pb.add(G.box, C[Math.floor(R() * 5)], dx * (lx) + dz * o, y, -dz * (lx) + dx * o, (R() - 0.5) * 0.012, a, (R() - 0.5) * 0.012, bw - 0.035, H - 0.015 - R() * 0.03, 0.82); }
+          for (let q = 0; q < 4; q++) { if (k > 2 && R() < 0.12) continue; const a = q * Math.PI / 2 + Math.PI / 4, r = (w / 2 - bw * 0.5) * Math.SQRT2; pb.add(G.box, C[Math.floor(R() * 5)], Math.sin(a) * r, y, Math.cos(a) * r, 0, 0, 0, bw - 0.02, H - 0.01, bw - 0.02); }
+        }
+        g.add(pb.mesh());
+      }
       const n = new THREE.Mesh(noseGeo('#e2ad8b', '#5a2e22', s / 9), MAT);
       n.position.set(0, s * 0.18, s * 0.33); n.rotation.x = 0.35; n.castShadow = true; g.add(n);
-      g.position.set(x, y0, z); g.rotation.y = Math.atan2(D.x - x, D.z - z);
+      g.position.set(x, y0, z); g.rotation.y = face;
       scene.add(g);
       // 몸 높이에서의 피라미드 단면 (옆면은 실제 모양 충돌이 막음)
       const hs = s * 0.509 * (1 - 1.5 / s);
@@ -2460,6 +2516,7 @@ const World3D = (() => {
       const u = B().add(G.cyl6, '#ddd', 0, 1.2, 0, 0.1, 0, 0, 0.05, 2.4, 0.05)
         .addM(G.cone12, (cx, cy, cz) => ((Math.floor((Math.atan2(cz, cx) + Math.PI) / (Math.PI / 6))) % 2 ? '#ffffff' : col), mat4(0, 2.45, 0.12, 0.1, 0, 0, 1.5, 0.6, 1.5))
         .add(G.box, '#ffffff', 1.0, 0.3, 0.8, 0, 0.4, 0, 0.8, 0.12, 1.8).add(G.box, col, 1.0, 0.5, 0.0, -0.6, 0.4, 0, 0.8, 0.1, 0.6);
+      for (const a of [-0.32, 0.32]) for (const b of [-0.78, 0.78]) u.add(G.cyl8, '#c9cdd2', 1.0 + Math.cos(0.4) * a + Math.sin(0.4) * b, 0.12, 0.8 - Math.sin(0.4) * a + Math.cos(0.4) * b, 0, 0, 0, 0.035, 0.34, 0.035); // 의자 다리
       place(u.mesh(), x, z, R() * 6);
       circle(x, z, 0.3); reserve(x, z, 2);
     }
@@ -2786,7 +2843,7 @@ const World3D = (() => {
       HALF, THREE, scene, B, G, MAT, hex, mat4, prism, blob, grad, heightAt, regionAt, roadAt, nearRes, blocked, reserve, circle, box, obox, pad, place, lamp, house,
       billboard, signpost, frame, textPlane, textCanvas, zzalPlane, faceTex, statueDisc, noseGeo, crownGeo, poolKey, anims, lamps, glowMat, lampMat,
       winMat, glassMat, neonMats, footprints, REGIONS, BY_ID, roads, rng, hash, smooth, clamp, lerp, spots, quality, plant, canvas, texOf, FONT,
-      seeThrough, waterU, smokeTex, glowTexture, cull, day, talkSpots, FACE, regD, smokes, LMAT, PD, redraws, Leaves, foliage, tube, chisel, roofGeo, beam, vnoise, fbm, eyeD, hairAt, headR, heightRaw: (x, z) => Hh[nearestIdx(x, z)],
+      seeThrough, waterU, smokeTex, glowTexture, cull, day, talkSpots, settle, FACE, regD, smokes, LMAT, PD, redraws, Leaves, foliage, tube, chisel, roofGeo, beam, vnoise, fbm, eyeD, hairAt, headR, heightRaw: (x, z) => Hh[nearestIdx(x, z)],
     };
   }
   let built = false;
@@ -2818,6 +2875,7 @@ const World3D = (() => {
     if (typeof Wild3D !== 'undefined') { try { Wild3D.build(kit(), Decor3D.findSpot); } catch (e) { console.error('wild', e); } }
     tag('green', buildTownGreen);
     scatter(opts.seed || 20240601);
+    settle();
     // 지형 메시는 건물 밑 땅 고르기(pad)가 다 끝난 뒤에 만듦
     buildMaps();
     const terr = buildTerrainMesh(); terr.userData.src = 'terrain'; scene.add(terr);
@@ -2899,7 +2957,7 @@ const World3D = (() => {
   }
 
   return {
-    HALF, REGIONS, BY_ID, WILD, FACE, build, update, setDay, heightAt, groundAt, regionAt, roadAt, blocked, randomPoint, spots, tanks, addStandee, talkSpots,
+    HALF, REGIONS, BY_ID, WILD, FACE, build, settle, update, setDay, heightAt, groundAt, regionAt, roadAt, blocked, randomPoint, spots, tanks, addStandee, talkSpots,
     hash, rng, faceTex, textCanvas, glowTexture, crownGeo, noseGeo: (a, b, s) => noseGeo(a, b, s), B: o => B(o), get G() { return G; }, get MAT() { return MAT; }, get AMAT() { return AMAT; }, setSeeThrough,
     get minimap() { return minimap; }, aerial, get aerialMap() { return aerialC; }, get day() { return day; }, get env() { return env; }, footprints,
     colDebug: { get info() { return bakeInfo; }, get solid() { return solid; }, get floor() { return floorY; }, SR, SN, set(S, F) { solid = S; floorY = F; },

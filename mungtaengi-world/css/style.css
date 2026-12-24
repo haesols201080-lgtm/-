@@ -87,7 +87,7 @@ body.playing #skills { display: flex; align-items: flex-end; gap: 8px; }
 .slot small { position: absolute; left: -8px; right: -8px; bottom: -13px; text-align: center; font-size: 10px; font-weight: 800; text-shadow: 0 1px 2px #000, 0 0 3px #000; white-space: nowrap; }
 .slot b { position: absolute; right: -4px; bottom: -4px; min-width: 18px; padding: 0 4px; font-size: 11px; line-height: 17px; text-align: center; background: #20242e; border: 1px solid rgba(244, 227, 176, .7); border-radius: 9px; }
 .slot.item { width: 44px; height: 44px; border-radius: 50%; } .slot.item canvas { border-radius: 50%; }
-.slot.dash { width: 44px; height: 44px; }
+.slot.dash { width: 44px; height: 44px; } .slot.none, #tbtns .none { display: none; }
 .slot.locked canvas { filter: grayscale(1) brightness(.35); } .slot.locked::after { content: "?"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 400 24px/1 var(--disp); color: rgba(255, 255, 255, .7); }
 .slot.off canvas { filter: grayscale(.9) brightness(.55); }
 .slot.active { border-color: #ff5a4c; box-shadow: 0 0 0 2px rgba(60, 5, 5, .8), 0 0 18px rgba(255, 60, 40, .9); }
@@ -317,6 +317,7 @@ body:not(.ready) .title-btns { visibility: hidden; }
   #tbtns button { width: 52px; height: 52px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .35); background: rgba(20, 22, 28, .6); color: #fff; font-weight: 800; font-size: 13px; }
   #tbtns [data-k="1"] { grid-area: 1 / 1; } #tbtns [data-k="2"] { grid-area: 1 / 2; } #tbtns [data-k="3"] { grid-area: 1 / 3; } #tbtns .menu { grid-area: 1 / 4; }
   #tbtns [data-k="item"] { grid-area: 2 / 1; } #tbtns [data-k="e"] { grid-area: 2 / 2; }
+  #tbtns .ic[data-k="jar"] { position: absolute; right: 0; bottom: 188px; }
   #tbtns .dash { grid-area: 3 / 1; background: rgba(25, 113, 194, .7); }
   #tbtns .jump { grid-area: 3 / 2; background: rgba(43, 138, 62, .7); }
   #tbtns .atk { grid-area: 2 / 3 / 4 / 5; width: 112px; height: 112px; font-size: 18px; background: rgba(201, 42, 42, .78); }
@@ -380,3 +381,5 @@ body.riding .ingame, body.riding .touch { opacity: 0; pointer-events: none; }
 .cv-bar { height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .16); overflow: hidden; margin: 5px 0; } .cv-bar i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #ff6b6b, #ffd43b); } .cv-btn { pointer-events: auto; cursor: pointer; border: 0; border-radius: 9px; padding: 8px 14px; font: 800 14px "Noto Sans KR", sans-serif; background: #ff4d6d; color: #fff; box-shadow: 0 3px 0 #a61e3a; } .cv-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #a61e3a; } .cv-btn kbd { background: #fff; color: #c2255c; border-radius: 5px; padding: 1px 7px; margin-right: 4px; font: 800 13px sans-serif; }
 #dance { position: absolute; z-index: 21; right: 5%; top: 50%; transform: translateY(-50%); width: min(400px, 40vw); } #dance.hidden { display: none; } #dance canvas { width: 100%; display: block; border-radius: 16px; } .db { display: none; gap: 6px; margin-top: 6px; } .db button { flex: 1; height: 62px; font: 900 26px sans-serif; border: 0; border-radius: 12px; color: #14101f; touch-action: manipulation; } .db button:nth-child(1) { background: #ff5da2; } .db button:nth-child(2) { background: #5dd6ff; } .db button:nth-child(3) { background: #ffe25d; } .db button:nth-child(4) { background: #8cff7a; } @media (pointer: coarse) { .db { display: flex; } }
 @media (max-width: 860px) { .modal-box.map { flex-direction: column; max-height: 92vh; overflow: auto; align-items: center; } .map-cv { width: min(88vw, 58vh); } .map-side { width: 100%; } .mi-pic { float: left; } .mi-pic img, .mi-pic canvas { height: 90px; } #dance { right: 50%; transform: translate(50%, 0); top: auto; bottom: 10px; width: min(380px, 94vw); } #dance canvas { max-height: 46vh; object-fit: fill; } }
+/* 폰 가로: 퀘스트 창이 버튼을 덮지 않게 지도 왼쪽으로 */
+@media (max-height: 480px) and (max-width: 950px) and (orientation: landscape) { #tracker { top: 8px; right: 122px; width: 196px; } }

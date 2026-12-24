@@ -131,8 +131,8 @@ const Decor3D = (() => {
     g.add(b.mesh());
     const lb = label('민초는 문화다', 2.2, { bg: 'rgba(30,110,84,.94)', fg: '#ffffff', border: '#5a3622' }); lb.position.set(0, 1.0, 0.68); g.add(lb);
     for (const [sx, sz2] of [[1.9, 1.3], [-1.6, 1.5]]) {
-      const st = B().add(G.cyl12, '#7ed9b8', 0, 0.62, 0, 0, 0, 0, 0.32, 0.1, 0.32).add(G.cyl6, '#c9cdd3', 0, 0.3, 0, 0, 0, 0, 0.05, 0.6, 0.05).mesh();
-      st.position.set(sx, 0, sz2); g.add(st);
+      const st = B().add(G.cyl12, '#7ed9b8', 0, 0.62, 0, 0, 0, 0, 0.32, 0.1, 0.32).add(G.cyl6, '#c9cdd3', 0, 0.3, 0, 0, 0, 0, 0.05, 0.6, 0.05).add(G.cyl12, '#9aa3ab', 0, 0.03, 0, 0, 0, 0, 0.2, 0.05, 0.2).mesh();
+      const [wx, wz] = local(x, z, ry, sx, sz2); st.position.set(sx, K.heightAt(wx, wz) - K.heightAt(x, z) - 0.02, sz2); g.add(st);
     }
     put(g, x, z, ry, 3.2);
     K.circle(x, z, 1.4);
@@ -648,17 +648,76 @@ const Decor3D = (() => {
   }
 
   // ---------- 늪: 장염 대피소 ----------
-  function portaPotty(x, z, ry) {
-    const b = B().add(G.box, '#3b7dd8', 0, 1.25, 0, 0, 0, 0, 1.3, 2.5, 1.3).add(G.box, '#2f66b3', 0, 2.56, 0, 0, 0, 0, 1.45, 0.14, 1.45)
-      .add(G.box, '#2f66b3', 0, 1.2, 0.66, 0, 0, 0, 1.0, 2.1, 0.04).add(G.box, '#ffd43b', 0.38, 1.2, 0.7, 0, 0, 0, 0.12, 0.18, 0.04)
-      .add(G.box, '#d8f5a2', 0, 2.2, 0.69, 0, 0, 0, 0.5, 0.18, 0.02).add(G.cyl8, '#9aa0a6', 0.45, 2.9, -0.45, 0, 0, 0, 0.06, 0.8, 0.06)
-      .add(G.box, '#9aa0a6', 0, 0.04, 0, 0, 0, 0, 1.5, 0.08, 1.5);
-    const g = new THREE.Group(); g.add(b.mesh());
-    const lb = label('장염 대피소 · 그 스트레스가...', 2.6, { bg: 'rgba(40,52,20,.92)', fg: '#d8f5a2', size: 52 }); lb.position.set(0, 3.1, 0.3); g.add(lb);
-    const fr = K.frame('jangyeom', 0.7, 0.7, { frame: '#2f66b3' }); fr.position.set(0, 1.55, 0.72); g.add(fr);
-    put(g, x, z, ry, 1.8);
-    K.circle(x, z, 0.9);
+  // 지누 + 누텔라: 화장실에서 굵은 관이 나와 대형 병으로 이어짐 (자리 비우면 채팅에 뜨는 "지누텔라 생성 중...")
+  const JAR = [[0.001, 0], [0.8, 0], [0.92, 0.07], [0.97, 0.22], [0.97, 1.12], [0.93, 1.32], [0.8, 1.48], [0.72, 1.56], [0.72, 1.72]];
+  const latheG = (P, n) => new THREE.LatheGeometry(P.map(q => new THREE.Vector2(q[0], q[1])), n);
+  function jarLabel(w, h, small) {
+    return canvasTex(w, h, (c, W, H) => {
+      c.fillStyle = '#fbf6e9'; c.fillRect(0, 0, W, H); c.fillStyle = '#7a4a26'; c.fillRect(0, 0, W, H * 0.07); c.fillRect(0, H * 0.93, W, H * 0.07);
+      c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#c0301f'; c.font = `900 ${Math.round(H * (small ? 0.5 : 0.4))}px "Noto Sans KR", sans-serif`; c.fillText('지누텔라', W / 2, H * (small ? 0.5 : 0.4), W * 0.9);
+      if (!small) { c.fillStyle = '#4c2c15'; c.font = `800 ${Math.round(H * 0.125)}px "Noto Sans KR", sans-serif`; c.fillText('장염 늪 직송 · 케저씨 자리 비움 산', W / 2, H * 0.74, W * 0.86); }
+    });
   }
+  function jinutella(x, z, ry) {
+    const g = new THREE.Group(), y0 = K.heightAt(x, z), b = B({ crease: 42 }), V = (a, q, c) => new THREE.Vector3(a, q, c); K.pad(x, z, 3.5, 2.3, ry, y0, 3);
+    const rr = (w, d, r) => { const s = new THREE.Shape(), a = w / 2, e = d / 2; s.moveTo(-a + r, -e); s.lineTo(a - r, -e); s.quadraticCurveTo(a, -e, a, -e + r); s.lineTo(a, e - r); s.quadraticCurveTo(a, e, a - r, e); s.lineTo(-a + r, e); s.quadraticCurveTo(-a, e, -a, e - r); s.lineTo(-a, -e + r); s.quadraticCurveTo(-a, -e, -a + r, -e); return s; };
+    const slab = (w, d, h, r, bv = 0.03) => { const q = new THREE.ExtrudeGeometry(rr(w - bv * 2, d - bv * 2, r), { depth: h - bv * 2, bevelEnabled: true, bevelSize: bv, bevelThickness: bv, bevelSegments: 3, curveSegments: 7 }); q.translate(0, 0, bv); q.rotateX(-PI / 2); return q; };
+    // 늪 위에 깐 널빤지
+    b.mat('wood'); for (const e of [-1.35, 1.35]) b.add(G.box, '#4d3825', 0, 0.02, e, 0, 0, 0, 6.3, 0.16, 0.18);
+    b.mat('planks'); for (let k = 0; k < 13; k++) b.add(G.box, ['#7a5d40', '#6d5238', '#866748'][k % 3], -3.0 + k * 0.5, 0.14, Math.sin(k * 2.7) * 0.05, 0, Math.sin(k * 5.1) * 0.012, 0, 0.47, 0.09, 3.35);
+    // 화장실
+    const cx = -1.7, cz = -0.35, y1 = 0.19;
+    b.mat('metal').add(slab(1.62, 1.62, 0.16, 0.1), '#565d66', cx, y1, cz).add(slab(1.42, 1.42, 2.2, 0.13), '#2f74c9', cx, y1 + 0.14, cz).add(slab(1.6, 1.6, 0.12, 0.15), '#f1efe6', cx, y1 + 2.32, cz).add(slab(1.3, 1.3, 0.14, 0.2, 0.06), '#e2dfd3', cx, y1 + 2.42, cz);
+    for (const e of [-1, 1]) for (let k = 0; k < 5; k++) b.add(slab(0.05, 0.13, 1.75, 0.02, 0.01), '#2664b0', cx + e * 0.715, y1 + 0.32, cz - 0.46 + k * 0.23); // 옆면 골
+    for (const e of [-1, 1]) { b.add(slab(0.08, 0.06, 2.06, 0.02, 0.012), '#24599c', cx + e * 0.53, y1 + 0.16, cz + 0.72); for (let k = 0; k < 4; k++) b.add(G.box, '#173a66', cx + e * 0.735, y1 + 2.18 - k * 0.055, cz, 0, 0, e * 0.4, 0.02, 0.025, 0.8); }
+    b.add(G.box, '#24599c', cx, y1 + 2.2, cz + 0.72, 0, 0, 0, 1.14, 0.09, 0.08).mat('none').add(G.box, '#0d0b0c', cx, y1 + 1.18, cz + 0.706, 0, 0, 0, 0.98, 1.96, 0.012);
+    b.add(latheG([[0.001, 0], [0.2, 0], [0.22, 0.05], [0.15, 0.2], [0.24, 0.38], [0.25, 0.43], [0.17, 0.43], [0.001, 0.36]], 22), '#e9ecef', cx, y1 + 0.2, cz + 0.72, 0, 0, 0, 1, 1, 0.12);
+    // 관: 지붕 뒤로 나와 병 뚜껑으로
+    const jx = 1.75, jz = -0.15, J = 1.12, top = y1 + 1.72 * J, P = new THREE.CatmullRomCurve3([V(cx + 0.35, y1 + 2.3, cz - 0.3), V(cx + 0.38, y1 + 2.95, cz - 0.3), V(cx + 0.95, y1 + 3.32, cz - 0.26), V(0.45, y1 + 3.3, -0.3), V(jx - 0.42, y1 + 3.2, jz - 0.04), V(jx, y1 + 2.78, jz), V(jx, top + 0.12, jz)]).getPoints(46);
+    b.mat('metal').addM(K.tube(P, P.map(() => 0.17), 16), '#9aa3ab', K.mat4(0, 0, 0, 0, 0, 0, 1, 1, 1));
+    for (const u of [2, 13, 25, 37, 45]) { const q = P[u], d = P[Math.min(46, u + 1)].clone().sub(P[u - 1]).normalize(), m = new THREE.Matrix4().compose(q, new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d), V(0.225, 0.09, 0.225)); b.addM(G.cyl20, '#6c757d', m); for (let k = 0; k < 6; k++) { const a = k / 6 * PI * 2; b.addM(G.cyl8, '#495057', new THREE.Matrix4().compose(q, new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d), V(1, 1, 1)).multiply(K.mat4(Math.cos(a) * 0.2, 0, Math.sin(a) * 0.2, 0, 0, 0, 0.018, 0.12, 0.018))); } }
+    // 뚜껑 (세로 홈) · 받침
+    b.mat('none').add(latheG([[0.7, 0], [0.79, 0], [0.83, 0.02], [0.83, 0.2], [0.8, 0.27], [0.7, 0.3], [0.001, 0.3]], 40), '#f7f5ee', jx, top - 0.12, jz, 0, 0, 0, J, 1, J); for (let k = 0; k < 40; k++) { const a = k / 40 * PI * 2; b.add(G.box, '#e3dfd2', jx + Math.sin(a) * 0.83 * J, top - 0.01, jz + Math.cos(a) * 0.83 * J, 0, a, 0, 0.05, 0.17, 0.03); }
+    b.mat('metal').add(G.cyl20, '#565d66', jx, y1 + 0.02, jz, 0, 0, 0, 1.2, 0.1, 1.2);
+    // 나온 병들 (나무 상자 위)
+    const mini = latheG(JAR, 20), cap = latheG([[0.001, 0], [0.82, 0], [0.82, 0.2], [0.76, 0.26], [0.001, 0.26]], 20), J2 = [[-0.3, 0], [0.02, 0.05], [0.33, -0.02], [-0.14, 0.27], [0.19, 0.25]], kx = 0.1, kz = 1.0;
+    b.mat('planks').add(G.box, '#a07a4e', kx, y1 + 0.24, kz, 0, 0.06, 0, 1.06, 0.4, 0.78); b.mat('wood'); for (const q of [0.1, 0.38]) b.add(G.box, '#7a5a38', kx + 0.024, y1 + q, kz + 0.395, 0, 0.06, 0, 1.1, 0.08, 0.04); for (const q of [-1, 1]) b.add(G.box, '#7a5a38', kx + q * 0.5, y1 + 0.24, kz + 0.4 - q * 0.03, 0, 0.06, 0, 0.09, 0.42, 0.045);
+    J2.forEach(([dx, dz]) => b.mat('none').add(mini, '#5a3218', kx + dx, y1 + 0.44, kz - 0.12 + dz, 0, dx * 2, 0, 0.13, 0.15, 0.13).add(cap, '#f7f5ee', kx + dx, y1 + 0.44 + 0.24, kz - 0.12 + dz, 0, 0, 0, 0.13, 0.15, 0.13));
+    g.add(b.mesh());
+    const lt = jarLabel(256, 96, true), lm = new THREE.MeshStandardMaterial({ map: lt, roughness: 0.7 }), lg = new THREE.CylinderGeometry(0.128, 0.128, 0.088, 14, 1, true, -1.15, 2.3); J2.forEach(([dx, dz]) => { const m = new THREE.Mesh(lg, lm); m.position.set(kx + dx, y1 + 0.55, kz - 0.12 + dz); m.rotation.y = dx * 0.4; g.add(m); });
+    // 대형 병: 유리 + 차오르는 속
+    const glass = new THREE.Mesh(latheG(JAR, 48), new THREE.MeshStandardMaterial({ color: '#e9dccb', transparent: true, opacity: 0.13, roughness: 0.16, metalness: 0, envMapIntensity: 0.5, depthWrite: false })); glass.scale.setScalar(J); glass.position.set(jx, y1 + 0.06, jz); glass.renderOrder = 3; g.add(glass);
+    const cocoa = new THREE.MeshStandardMaterial({ color: '#4a2611', roughness: 0.32 }), body = latheG([[0.001, 0], [0.76, 0], [0.89, 0.07], [0.93, 0.22], [0.93, 1.0], [0.001, 1.0]], 44), sw = []; for (let k = 0; k <= 60; k++) { const a = k / 60 * PI * 2 * 2.6, r = 0.8 * (1 - k / 60) + 0.02; sw.push(V(Math.cos(a) * r, 0.02 + (k / 60) * 0.2, Math.sin(a) * r)); }
+    const cg = K.tube(sw, sw.map((_, k) => 0.13 * (1 - k / 75)), 10); cg.computeVertexNormals(); const fill = new THREE.Mesh(body, cocoa), curl = new THREE.Mesh(cg, cocoa); fill.position.set(jx, y1 + 0.08, jz); fill.castShadow = true; g.add(fill, curl); curl.scale.set(J, J, J);
+    const label2 = new THREE.Mesh(new THREE.CylinderGeometry(0.985 * J, 0.985 * J, 0.74, 40, 1, true, -1.2, 2.4), new THREE.MeshStandardMaterial({ map: jarLabel(1024, 330), roughness: 0.75 })); label2.position.set(jx, y1 + 0.82, jz); label2.castShadow = true; g.add(label2);
+    const drop = []; for (let k = 0; k < 3; k++) { const m = new THREE.Mesh(G.sph, cocoa); m.visible = false; g.add(m); drop.push(m); }
+    // 문 (왼쪽 경첩) · 사용 중 표시
+    const door = new THREE.Group(), db = B({ crease: 42 }), dg = new THREE.ExtrudeGeometry(rr(0.94, 1.9, 0.07), { depth: 0.035, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 2, curveSegments: 5 }), dp = new THREE.ExtrudeGeometry(rr(0.7, 0.5, 0.06), { depth: 0.012, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.01, bevelSegments: 2, curveSegments: 5 });
+    db.mat('metal').add(dg, '#3a83dc', 0.48, 0.97, 0).add(dp, '#4a90e6', 0.48, 0.42, 0.045).add(G.box, '#e9ecef', 0.86, 0.98, 0.075, 0, 0, 0, 0.05, 0.2, 0.05); for (const q of [0.3, 0.97, 1.64]) db.add(G.cyl12, '#565d66', 0, q, 0.03, 0, 0, 0, 0.028, 0.14, 0.028);
+    door.add(db.mesh()); const fr = K.frame('jangyeom', 0.56, 0.56, { frame: '#24599c', glow: 0.06 }); fr.position.set(0.48, 1.28, 0.115); fr.scale.setScalar(0.9); door.add(fr);
+    const lk = new THREE.Mesh(G.cyl20, new THREE.MeshStandardMaterial({ color: '#40c057', emissive: '#40c057', emissiveIntensity: 0.7, roughness: 0.5 })); lk.rotation.x = PI / 2; lk.scale.set(0.045, 0.02, 0.045); lk.position.set(0.86, 1.16, 0.055); door.add(lk); door.position.set(cx - 0.48, y1 + 0.2, cz + 0.73); g.add(door);
+    // 전광판
+    const cv = K.canvas(768, 208), c2 = cv.getContext('2d'), tx = K.texOf(cv), st = { busy: false, k: 0, open: 0, fill: 0.62, sign: '', f: [Math.sin(ry), Math.cos(ry)], at: local(x, z, ry, cx, cz + 1.55), cam: [...local(x, z, ry, 2.5, 5.9), y0 + 2.5], look: [...local(x, z, ry, -0.15, 0), y0 + 1.75] };
+    const draw = () => {
+      const pc = Math.floor(st.k * 100), key = st.busy ? 'b' + pc : 'i'; if (key === st.sign) return; st.sign = key; c2.fillStyle = '#17120e'; c2.fillRect(0, 0, 768, 208); c2.strokeStyle = '#c08a4e'; c2.lineWidth = 8; c2.strokeRect(6, 6, 756, 196); c2.textAlign = 'center'; c2.textBaseline = 'middle';
+      c2.fillStyle = st.busy ? '#ffd9a0' : '#ffe9c7'; c2.font = `900 78px "Noto Sans KR", sans-serif`; c2.fillText(st.busy ? '지누텔라 생성 중...' : '지누텔라 생성소', 384, 80, 700);
+      if (st.busy) { c2.fillStyle = '#3a2a1c'; c2.fillRect(60, 138, 540, 34); c2.fillStyle = '#a4622f'; c2.fillRect(60, 138, 540 * st.k, 34); c2.fillStyle = '#ffd9a0'; c2.font = `900 40px ${K.FONT}`; c2.fillText(pc + '%', 668, 156); } else { c2.fillStyle = '#d8f5a2'; c2.font = `800 34px "Noto Sans KR", sans-serif`; c2.fillText('장염 대피소 · 그 스트레스가...', 384, 156, 690); }
+      tx.needsUpdate = true;
+    }; draw();
+    const sb = B({ crease: 42 }); sb.mat('metal').add(G.box, '#3b3027', 0, 0, -0.05, 0, 0, 0, 2.12, 0.66, 0.08); for (const e of [-0.7, 0.7]) sb.add(G.box, '#565d66', e, -0.38, -0.05, 0, 0, 0, 0.07, 0.3, 0.06); const sg = new THREE.Group(); sg.add(sb.mesh()); const sp = basicPlane(tx, 2.04, 0.5525); sp.position.z = 0.002; sg.add(sp); sg.position.set(cx, y1 + 3.02, cz + 0.62); g.add(sg);
+    K.anims.push((dt, t) => {
+      if (st.busy) st.k = Math.min(0.99, st.k + dt / 4.4); const want = st.busy ? 0.62 + st.k * 0.33 : 0.62; st.fill += (want - st.fill) * Math.min(1, dt * 2); if (!g.visible) return; draw();
+      door.rotation.y += (-st.open * 1.85 - door.rotation.y) * Math.min(1, dt * 7); lk.material.color.set(st.busy ? '#fa5252' : '#40c057'); lk.material.emissive.copy(lk.material.color);
+      const H = 1.35 * st.fill; fill.scale.set(J, H * J, J); curl.position.set(jx, y1 + 0.08 + H * J - 0.03, jz); curl.rotation.y = st.busy ? t * 2.2 : 0.4;
+      for (let k = 0; k < 3; k++) { const m = drop[k], u = (t * 1.5 + k / 3) % 1, y = lerpY(top - 0.05, y1 + 0.1 + H * J, u * u); m.visible = st.busy; m.position.set(jx, y, jz); m.scale.set(0.12, 0.17, 0.12); }
+      const jig = st.busy ? Math.sin(t * 31) * 0.008 : 0; door.position.x = cx - 0.48 + jig; sg.rotation.z = jig * 1.5;
+    });
+    const [lx, lz] = local(x, z, ry, cx, cz + 1.5); glowAt(g, cx, y1 + 3.0, cz + 1.0, 2.2, lx, lz);
+    put(g, x, z, ry, 3.2, 170, y0);
+    for (const [ox, oz, r] of [[cx, cz, 0.86], [jx, jz, 1.18], [kx, kz, 0.56]]) { const [qx, qz] = local(x, z, ry, ox, oz); K.circle(qx, qz, r); }
+    const [tx2, tz2] = local(x, z, ry, cx, cz + 1.0); K.talkSpots.push({ id: 'jinu', name: '지누텔라 생성소', x: tx2, z: tz2, rr: 0.7, h: 3.1, jinu: st });
+  }
+  const lerpY = (a, b, t) => a + (b - a) * t;
 
   // ---------- 은평구: 은평구의 용 · 코코닭 다리 · 자동차 ----------
   function jadeDragon(x, z, ry) {
@@ -1819,7 +1878,7 @@ const Decor3D = (() => {
     for (let k = 0; k < n; k++) {
       const a = R() * PI * 2, d = k === 0 ? 0 : 0.35 + R() * 0.55, h = k === 0 ? 2.2 + R() * 0.6 : 0.8 + R() * 1.1, r = k === 0 ? 0.28 : 0.12 + R() * 0.1;
       const tz = k === 0 ? 0 : (0.25 + R() * 0.35), rot = new THREE.Matrix4().makeRotationY(a).multiply(new THREE.Matrix4().makeRotationZ(-tz));
-      const base = new THREE.Matrix4().makeTranslation(Math.cos(a) * d, -0.15, -Math.sin(a) * d).multiply(rot);
+      const base = new THREE.Matrix4().makeTranslation(Math.cos(a) * d, -0.45, -Math.sin(a) * d).multiply(rot);
       const col = ['#d6f0ff', '#bfe6ff', '#e7f8ff', '#a8dcff'][k % 4];
       b.addM(hex6, col, base.clone().multiply(K.mat4(0, h / 2, 0, 0, 0, 0, r, h, r)));
       b.addM(tip, '#f1fbff', base.clone().multiply(K.mat4(0, h + r * 0.9, 0, 0, 0, 0, r, r * 1.8, r)));
@@ -1864,7 +1923,7 @@ const Decor3D = (() => {
     const tc = findSpot(L.x - 15, L.z + 18, 1.4, { region: 'lab' }); if (tc) tag('teslaCoil', () => teslaCoil(tc[0], tc[1]));
     at(lifeguard, Bc.x - 2, Bc.z + 24, 2.2, { region: 'beach' }, Bc.x + 30, Bc.z);
     at(rveloRack, Bc.x - 24, Bc.z - 4, 2.0, { region: 'beach' }, Bc.x, Bc.z);
-    at(portaPotty, W.x + 28, W.z - 6, 1.6, { region: 'swamp' }, W.x, W.z);
+    at(jinutella, W.x + 14, W.z - 32, 3.4, { region: 'swamp', slope: 1.8 }, W.x + 14, W.z); // 길가, 앞이 트인 쪽을 봄
     at(jadeDragon, C.x - 24, C.z + 2, 3.0, { region: 'city', road: true }, C.x, C.z);
     at(drumstick, C.x - 26, C.z - 22, 1.8, { region: 'city', road: true }, C.x, C.z);
     tag('parkedCars', parkedCars);

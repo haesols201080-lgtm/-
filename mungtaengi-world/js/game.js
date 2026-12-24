@@ -76,7 +76,7 @@
   function freshState() {
     return {
       mode: 'title', time: 0, clock: DAY * 0.05, mons: [], npcs: [], shots: [], picks: [], texts: [], teles: [], hazards: [], waves: [], timers: [], dying: [],
-      boss: null, region: null, pieces: 0, bossesDown: {}, items: { chicken: 2, calm: 0, soul: 1 }, pet: null, hasPet: false,
+      boss: null, region: null, pieces: 0, bossesDown: {}, items: { chicken: 2, calm: 0, soul: 1, jar: 0 }, pet: null, hasPet: false,
       skills: { 2: false, 3: false }, seen: {}, mission: null, pendingThanks: 0, viewers: 11000 + Math.floor(rnd() * 4000),
       stats: { kills: 0, ko: 0, dona: 0, deaths: 0, playTime: 0 }, reversed: false, shake: 0, hitstop: 0, won: false,
       spawnT: 1, donaT: 22, adT: 150 + rnd() * 80, chatT: 1, viewT: 1, saveT: 20, night: false, soulDay: -1, sorryCd: 0,
@@ -84,7 +84,7 @@
       kaneT: 30 + rnd() * 30, blessT: 0, machCd: 0, barkT: 2, noinLoss: 0, skibiya: false,
       chests: [], stickBroke: false, tennisOk: false, hukGift: false, tempCd: 0, ugCd: 0, ruleCd: 0, whiffCd: 0, idleT: 0, wadeCd: 0,
       subT: 60 + rnd() * 40, seatT: 75 + rnd() * 45, title: '',
-      deathAt: [], muteT: 0, muteBreak: 0, campLoot: false, campCd: 0, stressCd: 0, gaeheon: 0, ringCd: 0,
+      deathAt: [], muteT: 0, muteBreak: 0, campLoot: false, campCd: 0, stressCd: 0, jinuCd: 0, jinuIdle: 0, jinuEat: 0, jinuWait: 0, gaeheon: 0, ringCd: 0,
       stockCd: 0, martCd: 0, orchCd: 0, pred: null,
       met: {}, perks: {}, hints: {}, hq: 0, ended: false, lastBoss: null, stamps: {}, skyN: 0, pads: { town: 1 }, curveRow: 0, danceT: 0, danceCd: 150 + rnd() * 80, locked: false, busIn: false, busWave: false, hidePlayer: false, pose: null, q: null,
     };
@@ -156,6 +156,7 @@
       case '4': useItem('chicken'); break;
       case '5': useItem('calm'); break;
       case '6': useItem('soul'); break;
+      case '7': useItem('jar'); break;
       case 'e': case 'f': interact(); break;
       case 'm': openMap(); break;
       case 'g': openGallery(); break;
@@ -194,7 +195,7 @@
     const d = drag; drag = null;
     if (UI.st.scene && d.moved <= 8) { UI.advance(); return; }
     if (ride) { if (d.moved <= 8 && ride.t > 0.6 && d.type !== 'mouse') endRide(true); return; } if (fly || dance) return;
-    if (d.type === 'mouse' && d.moved <= 5 && d.btn === 0 && S && S.mode === 'play' && !blocking()) attack(aimAt(e.clientX, e.clientY));
+    if (d.type === 'mouse' && d.moved <= 5 && d.btn === 0 && S && S.mode === 'play' && !S.locked && !blocking()) attack(aimAt(e.clientX, e.clientY));
   };
   cv.addEventListener('pointerup', endDrag);
   cv.addEventListener('pointercancel', endDrag);
@@ -244,7 +245,7 @@
         const k = b.dataset.k;
         if (k === 'atk') attack(); else if (k === 'dash') dash(); else if (k === 'jump') jumpKey(true); else if (k === 'e') interact();
         else if (k === 'item') useItem(S.items.chicken > 0 ? 'chicken' : S.items.soul > 0 ? 'soul' : 'calm');
-        else if (k === 'menu') openMenu(); else skill(+k);
+        else if (k === 'jar') useItem('jar'); else if (k === 'menu') openMenu(); else skill(+k);
       });
       if (b.dataset.k === 'jump') for (const t of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(t, () => jumpKey(false));
     });
@@ -385,7 +386,7 @@
     fountain: () => talkFountain(), karaoke: () => talkKaraoke(), noin: () => talkNoin(), shrine: () => talkShrine(),
     pear: () => talkPear(), news: () => talkNews(), salon: () => talkSalon(), skibiya: () => talkSkibiya(),
     booth: n => talkBooth(n), huk: () => talkHuk(), tennis: () => talkTennis(), temp: () => talkTemp(), chest: n => talkChest(n),
-    camp: () => talkCamp(), stress: n => talkStress(n), ring: n => talkRing(n),
+    camp: () => talkCamp(), stress: n => talkStress(n), jinu: n => talkJinu(n), ring: n => talkRing(n),
     stock: n => talkStock(n), predict: n => talkPredict(n), mart: () => talkMart(), radio: n => talkRadio(n), vend: () => talkVend(), orch: n => talkOrch(n),
   };
   const propTalk = id => PROP_TALK[id] || PARK_TALK[id];
@@ -824,6 +825,39 @@
     pf('진정제 +1', '#74c0fc', 17, 1.2);
     UI.sfx('ok');
   }
+  // 지누텔라 (지누 + 누텔라): 자리 비우면 채팅에 "지누텔라 생성 중..."
+  function jinuChat(n = 5, over = 2400) { UI.burst(DATA.chatEvent.jinu, n, over); }
+  function jinuDona(away) {
+    const nick = UI.randNick(), amount = (1 + Math.floor(rnd() * 3)) * 1000, line = pick(DATA.kaneJinu), msg = '지누텔라 생성 중...'; S.stats.dona += amount; see('jangyeom');
+    UI.chat(nick, `${won(amount)} 후원: ${msg}`, { cls: 'dona' }); UI.donation({ nick, amount, msg, kane: away ? '' : line, key: 'jangyeom', cls: 'curve', ms: 4600 }); addGold(amount, '도네'); if (!away) UI.kane(line, 1700);
+  }
+  async function talkJinu(n) {
+    const st = n.ref && n.ref.jinu, S0 = S; if (!st || st.busy) return;
+    if (S.boss) { UI.toast('지금은 급한 일이 따로 있어'); return; }
+    const c = await UI.dialog([{ key: 'jangyeom', name: '지누텔라 생성소', text: '지누 + 누텔라. 장염 늪에 딱 하나 있는 화장실인데, 굵은 관이 옆에 있는 큰 병으로 이어져 있다. ...왜 이어져 있지?', choices: ['들어간다', '못 본 걸로 한다'] }]);
+    if (c !== 0 || S !== S0 || S.mode !== 'play' || S.locked) return;
+    if (S.jinuCd > 0) { pf(`지누텔라 재고 없음 (${Math.ceil(S.jinuCd)}초 뒤)`, '#d8b08a', 15, 1.4); return; }
+    S.locked = true; for (const k in keys) keys[k] = false; joy.x = joy.y = 0; p.moving = false; st.open = 1; UI.sfx('blip'); p.x = st.at[0]; p.z = st.at[1]; p.y = gAt(p.x, p.z); p.dir = { x: -st.f[0], z: -st.f[1] }; CAM.yaw = Math.atan2(st.f[0], st.f[1]) + 0.42; CAM.fix = st; await sleep(650); p.inv = 9; S.hidePlayer = true; st.open = 0; await sleep(350);
+    if (S === S0) { st.k = 0; st.busy = true; S.idleT = 0.01; setTitle('[케인] 쉼'); jinuChat(8, 4200); setTimeout(() => { if (S === S0) jinuDona(true); }, 900); UI.sfx('laser'); }
+    await sleep(4700); st.busy = false; st.open = 1; setTimeout(() => { if (CAM.fix === st) CAM.fix = null; }, 1100); const ok = S === S0; if (ok) { S.hidePlayer = false; S.locked = false; S.idleT = 0; p.inv = 0.6; } setTimeout(() => { st.open = 0; }, 900); if (!ok || S.mode !== 'play') return;
+    S.jinuCd = 60; S.items.jar = (S.items.jar || 0) + 3; p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.6); p.mp = Math.min(p.maxMp, p.mp + p.maxMp * 0.3);
+    UI.sfx('quest'); UI.cutin('jangyeom', '지누텔라 ×3', `지누 + 누텔라 · ${isTouch() ? '병 버튼' : '7번 키'}으로 던지면 다들 도망감 · 속 편해짐 (HP +60%)`, '#a4622f', 2300);
+    UI.burst(DATA.chatEvent.jinuBack, 5, 2400); UI.kane(pick(DATA.kaneJinu), 1500); setTitle(''); save();
+  }
+  function throwJar() {
+    let dir = (mouse && aimAt(mouse.x, mouse.y)) || p.dir; dir = autoAim(dir, 14); let D = 8, bd = 15;
+    for (const m of S.mons) { const dx = m.x - p.x, dz = m.z - p.z, d = Math.hypot(dx, dz) || 0.01; if (d < bd && (dx * dir.x + dz * dir.z) / d > 0.93) { bd = d; D = d; } }
+    D = clamp(D, 2.5, 14); const T = 0.32 + D / 17, h0 = 1.5; p.dir = { x: dir.x, z: dir.z }; p.swing = 0; S.items.jar--;
+    shoot(p.x, p.z, Math.atan2(dir.z, dir.x), D / T / U, { kind: 'jar', from: 'p', life: 5, h: h0, vh: 11 * T - h0 / T, dmg: 0 }); UI.sfx('swing');
+  }
+  function splatJar(x, z) {
+    const y = Math.max(hAt(x, z), 0); let n = 0; Actors.burst(x, y + 0.3, z, '#5a3218', 26, 6, 0.24); Actors.shock(x, y + 0.1, z, 4.2, 0.4, '#a4622f'); UI.sfx('puung'); S.hazards.push({ x, z, r: 2.4, life: 5, dps: 0, tick: 9e9, obj: Actors.hazard(x, y, z, 2.4, '#4a2611', '#1c0d04') });
+    for (const m of S.mons.slice()) {
+      const dx = m.x - x, dz = m.z - z, d = Math.hypot(dx, dz) || 1; if (d > 5.4 + m.rad) continue; n++;
+      if (m.boss) { m.calmT = Math.max(m.calmT, 2.5); bossSay(m, '우웩', '#d8b08a', 24); } else m.ickT = 5; damageMon(m, p.atk * (m.boss ? 2.2 : 1.6), null, null, true);
+    }
+    UI.burst(DATA.chatEvent.jinuHit, n ? 4 : 2, 1800); if (n && rnd() < 0.5) UI.kane(pick(DATA.kaneJinu), 900);
+  }
   async function talkChest(n) {
     const t = n.ref, id = t ? t.n : -1;
     if (S.chests.includes(id)) {
@@ -863,7 +897,7 @@
     for (const q of Park3D.pads) if (!S.pads[q.id] && !fly && Math.hypot(q.x - p.x, q.z - p.z) < 4.5) padFound(q.id);
     flipTick(dt); if (S.danceT > 0) { S.danceT -= dt; if (rnd() < dt * 9) { const m = S.mons.length ? pick(S.mons) : p; floater(m.x + (rnd() - 0.5), (m === p ? headOf(p) : headOf(m)) + 0.3, m.z, pick(['♪', '♫', '♬']), pick(['#ffe066', '#ff9bd0', '#8ce9ff']), 24, 0.9); } }
     else if (!S.boss && !busy()) { S.danceCd -= dt; if (S.danceCd <= 0) { if (S.mons.filter(m => Math.hypot(m.x - p.x, m.z - p.z) < 26).length >= 2) { S.danceCd = 190 + rnd() * 120; danceEvent(); } else S.danceCd = 6; } }
-    S.campCd -= dt; S.stressCd -= dt; S.ringCd -= dt; S.stockCd -= dt; S.martCd -= dt; S.orchCd -= dt;
+    S.campCd -= dt; S.stressCd -= dt; S.jinuCd -= dt; S.jinuIdle -= dt; S.jinuEat -= dt; S.ringCd -= dt; S.stockCd -= dt; S.martCd -= dt; S.orchCd -= dt;
     // 숫말선언: "지금부터 말 안 하고 플레이합니다" → 금방 말함
     if (S.muteT > 0) {
       S.muteT -= dt; S.muteBreak -= dt;
@@ -877,7 +911,8 @@
     if (S.wadeCd <= 0 && S.region === 'beach' && hAt(p.x, p.z) < -0.25) { S.wadeCd = 150; UI.chat(UI.randNick(), '수온은 적당한가'); UI.burst('temp', 2, 2000); }
     // 가만히 있으면: 37분
     if (p.moving || p.dashT > 0 || p.swing >= 0 || !p.grounded) S.idleT = 0;
-    else { S.idleT += dt; if (S.idleT > 37 && S.idleT - dt <= 37) { UI.burst(['37분 ㄷㄷ', '자리 비움?', '또 37분이냐', '케저씨 어디감', '의자자님 방송 중'], 4, 2500); setTitle('[케인] 쉼'); } }
+    else { S.idleT += dt; if (S.idleT > 20 && S.idleT - dt <= 20 && S.jinuIdle <= 0 && !S.boss && !busy() && !blocking() && !S.locked) { S.jinuIdle = 90; S.jinuWait = 1; jinuDona(true); jinuChat(7, 5200); } if (S.idleT > 37 && S.idleT - dt <= 37) { UI.burst(['37분 ㄷㄷ', '자리 비움?', '또 37분이냐', '케저씨 어디감', '의자자님 방송 중'], 4, 2500); setTitle('[케인] 쉼'); } }
+    if (S.idleT === 0 && S.jinuWait) { S.jinuWait = 0; UI.burst(DATA.chatEvent.jinuBack, 4, 2000); UI.kane(pick(DATA.kaneJinu), 900); }
     if (S.idleT === 0 && S.title === '[케인] 쉼') setTitle(S.boss ? '[케인] 할일함' : '');
     S.machCd -= dt;
     const mc = World3D.talkSpots && World3D.talkSpots.find(t => t.id === 'mach');
@@ -1168,7 +1203,7 @@
       pf('닭도리탕! (닭볶음탕 아님) · 30초 공격력 업', '#ff8787', 17, 1.6);
       Actors.burst(p.x, p.y + 1.2, p.z, '#ff8787', 12, 3, 0.14);
       UI.burst(['쩝쩝맨', '닭도리탕 근본', '닭볶음탕 아님 ㅋㅋ', '먹방 ㄷㄷ'], 3);
-      UI.kane('닭도리탕이라구! 닭볶음탕 아니야!', 1200);
+      UI.kane('닭도리탕이라구! 닭볶음탕 아니야!', 1200); jinuAtMeal();
     } else {
       S.items[it.id] = (S.items[it.id] || 0) + 1;
       if (it.id === 'chicken') see(iconKey(it.icon));
@@ -1596,13 +1631,14 @@
     if (S.danceT > 0) { m.moving = false; m.curSpd = 0; m.dashT = 0; m.y = hAt(m.x, m.z) + (m.hy || 0); m.ang += Math.sin(m.t * 3) * dt * 1.5; return; }
     const dx = p.x - m.x, dz = p.z - m.z, d = Math.hypot(dx, dz) || 1;
     if (d < 15) m.aggro = true; else if (d > 32) m.aggro = false;
-    let vx = 0, vz = 0, spd = m.spd;
+    let vx = 0, vz = 0, spd = m.spd; const ick = m.ickT > 0; if (ick) { m.ickT -= dt; m.dashT = 0; }
     const wander = () => {
       m.wt -= dt;
       if (m.wt <= 0) { m.wt = 1 + rnd() * 2; const a = rnd() * 7; const go = rnd() < 0.6; m.wx = go ? Math.cos(a) : 0; m.wz = go ? Math.sin(a) : 0; }
       vx = m.wx; vz = m.wz; spd *= 0.4;
     };
-    switch (m.ai) {
+    switch (ick ? 'ick' : m.ai) {
+      case 'ick': vx = -dx / d; vz = -dz / d; spd *= 1.15; break; // 지누텔라 맞음: 더러워서 도망
       case 'chase': case 'night':
         if (m.aggro) { vx = dx / d; vz = dz / d; } else wander();
         break;
@@ -1654,7 +1690,7 @@
     m.moving = len > 0.01;
     m.curSpd = m.moving ? spd * Math.min(1, len) : 0;
     if (m.moving) { moveEnt(m, vx / len * m.curSpd * dt, vz / len * m.curSpd * dt); m.fa = Math.atan2(vx, vz); }
-    if (m.aggro && d < 9 && m.fleeT <= 0) m.fa = Math.atan2(dx, dz);
+    if (m.aggro && d < 9 && m.fleeT <= 0 && !ick) m.fa = Math.atan2(dx, dz);
     m.ang += angDiff(m.fa, m.ang) * Math.min(1, dt * 10);
     m.hvy -= 22 * dt; m.hy = Math.max(0, m.hy + m.hvy * dt); if (m.hy === 0 && m.hvy < 0) m.hvy = 0;
     m.y = gAt(m.x, m.z) + m.hy;
@@ -2866,15 +2902,18 @@
       case 'ko': see('kodrip'); koPenalty(1); UI.react('kodrip', '코 실험 실패... -3000원'); break;
     }
   }
+  // 밥 먹는데 지누텔라 도네
+  function jinuAtMeal() { if (S.jinuEat > 0 || S.boss || rnd() > 0.5) return; S.jinuEat = 150; const S0 = S; setTimeout(() => { if (S !== S0 || S.mode !== 'play' || S.boss) return; jinuDona(false); UI.burst(DATA.chatEvent.jinuEat, 4, 2200); }, 1500); }
   function useItem(id) {
-    if (!S || S.mode !== 'play') return;
-    if (!S.items[id]) { UI.toast({ chicken: '코코닭 치킨이 없어 (케숙이네 가게)', calm: '진정제가 없어 (케숙이네 가게)', soul: '쏘울 드링크가 없어 (케숙이네 가게)' }[id]); return; }
+    if (!S || S.mode !== 'play' || (id === 'jar' && (busy() || climbH() > 2.2))) return;
+    if (!S.items[id]) { UI.toast({ chicken: '코코닭 치킨이 없어 (케숙이네 가게)', calm: '진정제가 없어 (케숙이네 가게)', soul: '쏘울 드링크가 없어 (케숙이네 가게)', jar: '지누텔라가 없어 (장염 늪 지누텔라 생성소)' }[id]); return; }
     if (id === 'chicken') {
       if (p.hp >= p.maxHp) { UI.toast('이미 배불러'); return; }
       S.items.chicken--; p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.5);
       pf('코코닭 치킨! +HP', '#ffa94d', 16); UI.burst(['치킨 ㄷㄷ', '코코닭 근본', '먹방'], 2);
       see(iconKey('pool:chicken'));
-      Actors.burst(p.x, p.y + 1.2, p.z, '#ffa94d', 10, 3, 0.14);
+      Actors.burst(p.x, p.y + 1.2, p.z, '#ffa94d', 10, 3, 0.14); jinuAtMeal();
+    } else if (id === 'jar') { throwJar(); return;
     } else if (id === 'calm') {
       S.items.calm--; p.hp = Math.min(p.maxHp, p.hp + 25);
       let calmed = false;
@@ -3036,7 +3075,7 @@
     // 투사체
     const pTop = p.y + 1.6 * p.scale;
     for (const s of S.shots) {
-      s.t += dt; s.x += s.vx * dt; s.z += s.vz * dt; s.life -= dt;
+      s.t += dt; s.x += s.vx * dt; s.z += s.vz * dt; s.life -= dt; if (s.vh != null) { s.vh -= 22 * dt; s.h += s.vh * dt; if (s.h <= 0.1) { s.h = 0.1; s.life = 0; splatJar(s.x, s.z); } }
       s.y = Math.max(hAt(s.x, s.z), 0) + s.h;
       if (s.from === 'mon' && Math.hypot(s.x - p.x, s.z - p.z) < s.r + p.r * p.scale && s.y + s.r > p.y + 0.08 && s.y - s.r < pTop) {
         s.life = 0;
@@ -3335,6 +3374,9 @@
   function updateCamera(dt) {
     if (cine) { cineCam(dt); return; }
     if (ride) { rideCam(dt); return; } if (fly) { flyCam(dt); return; } if (dance) { danceCam(dt); return; }
+    if (CAM.fix) { // 고정 컷 (지누텔라 생성소): 문 · 전광판 · 병이 한 화면에
+      const f = CAM.fix, k = 1 - Math.exp(-dt * 5), narrow = Math.max(1, 1.25 / camera.aspect), c = f.cam, l = f.look; _cp.set(l[0] + (c[0] - l[0]) * narrow, c[2], l[1] + (c[1] - l[1]) * narrow); _cp.y = Math.max(_cp.y, gAt(_cp.x, _cp.z) + 1); camera.position.lerp(_cp, k); _cl.set(l[0], l[2], l[1]); camera.lookAt(_cl); CAM.init = false; return;
+    }
     const talkN = CAM.talk && blocking() ? CAM.talk : null;
     if (!talkN) CAM.talk = null;
     const pos = _cp, look = _cl;
@@ -3448,9 +3490,9 @@
       og.fillStyle = 'rgba(0,0,0,.6)'; og.fillRect(q[0] - bw / 2 - 1, q[1] - 5, bw + 2, 7);
       og.fillStyle = m.type === 'bloodmoon' ? '#ff2b2b' : '#fa5252'; og.fillRect(q[0] - bw / 2, q[1] - 4, bw * clamp(m.hp / m.maxHp, 0, 1), 5);
       label(q[0], q[1] - 9, m.name, m.type === 'bloodmoon' ? '#ff8787' : '#e9ecef', 11);
-      if (m.fleeT > 0) label(q[0], q[1] - 23, '돈 들고 튐', '#ffe066', 11);
+      if (m.ickT > 0) label(q[0], q[1] - 23, '아 더러워', '#e0b48a', 11); else if (m.fleeT > 0) label(q[0], q[1] - 23, '돈 들고 튐', '#ffe066', 11);
     }
-    const n = !talk && S.mode === 'play' && nearestNPC();
+    const n = !talk && S.mode === 'play' && !S.locked && nearestNPC();
     if (n) {
       const q = proj(n.x, n.invisible ? n.y + (n.h || 2.4) : headOf(n) + 0.7, n.z);
       if (q) {
@@ -3484,14 +3526,18 @@
   const hudCv = $('#hudface'), hudG = hudCv.getContext('2d');
   const mm = $('#minimap'), mmG = mm.getContext('2d');
   let lastFace = '', slotsOk = false, lagT = 0;
-  const SLOT = { 1: { icon: 'red', mp: 30 }, 2: { icon: 'experiment', mp: 25 }, 3: { icon: 'omega', mp: 55 }, dash: { icon: 'movingman' }, 4: { item: 'chicken' }, 5: { item: 'calm' }, 6: { item: 'soul' } };
+  const SLOT = { 1: { icon: 'red', mp: 30 }, 2: { icon: 'experiment', mp: 25 }, 3: { icon: 'omega', mp: 55 }, dash: { icon: 'movingman' }, 4: { item: 'chicken' }, 5: { item: 'calm' }, 6: { item: 'soul' }, 7: { item: 'jar' } };
+  function drawJar(g) { // 지누텔라 병 아이콘
+    const rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.fill(); }; g.fillStyle = '#e7c79a'; g.fillRect(0, 0, 96, 96); g.fillStyle = '#4a2611'; rr(20, 28, 56, 58, 13); g.fillStyle = 'rgba(255,255,255,.22)'; rr(25, 34, 6, 44, 3); g.fillStyle = '#fbfaf4'; rr(25, 12, 46, 18, 5); g.fillStyle = '#d9d4c4'; for (let k = 0; k < 7; k++) g.fillRect(30 + k * 6, 15, 2, 12); g.fillStyle = '#fbf6e9'; g.fillRect(20, 44, 56, 26);
+    g.fillStyle = '#c0301f'; g.font = '900 15px "Noto Sans KR", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('지누텔라', 48, 58, 52);
+  }
   function drawSlots() {
     slotsOk = true;
     for (const e of document.querySelectorAll('#skills .slot')) {
       const o = SLOT[e.dataset.s], g = e.querySelector('canvas').getContext('2d'); g.clearRect(0, 0, 96, 96);
-      const key = o.icon || iconKey(DATA.shop.find(i => i.id === o.item).icon); ZZAL.drawHead(g, key, 48, 48, 46, { hi: true, ring: 'transparent' });
+      if (o.item === 'jar') { drawJar(g); continue; } const key = o.icon || iconKey(DATA.shop.find(i => i.id === o.item).icon); ZZAL.drawHead(g, key, 48, 48, 46, { hi: true, ring: 'transparent' });
     }
-    for (const e of document.querySelectorAll('#tbtns .ic')) { const k = e.dataset.k, g = e.querySelector('canvas').getContext('2d'); g.clearRect(0, 0, 96, 96); ZZAL.drawHead(g, k === 'item' ? iconKey(DATA.shop.find(i => i.id === 'chicken').icon) : SLOT[k].icon, 48, 48, 46, { hi: true, ring: 'transparent' }); }
+    for (const e of document.querySelectorAll('#tbtns .ic')) { const k = e.dataset.k, g = e.querySelector('canvas').getContext('2d'); g.clearRect(0, 0, 96, 96); if (k === 'jar') { drawJar(g); continue; } ZZAL.drawHead(g, k === 'item' ? iconKey(DATA.shop.find(i => i.id === 'chicken').icon) : SLOT[k].icon, 48, 48, 46, { hi: true, ring: 'transparent' }); }
   }
   function hud() {
     const set = (sel, v) => { const e = $(sel); if (e && e._v !== v) { e._v = v; e.textContent = v; } };
@@ -3505,7 +3551,7 @@
     $('#gold').classList.toggle('neg', p.gold < 0);
     set('#pieces', `${S.pieces}/5`);
     document.querySelectorAll('.pieces .pc').forEach((e, i) => e.classList.toggle('on', i < S.pieces));
-    set('#it4', S.items.chicken); set('#it5', S.items.calm); set('#it6', S.items.soul);
+    set('#it4', S.items.chicken); set('#it5', S.items.calm); set('#it6', S.items.soul); set('#it7', S.items.jar || 0); $('#skills [data-s="7"]').classList.toggle('none', !S.items.jar);
     if (!slotsOk) drawSlots();
     for (const e of document.querySelectorAll('#skills .slot')) {
       const k = e.dataset.s, o = SLOT[k], lock = (k === '2' && !S.skills[2]) || (k === '3' && !S.skills[3]);
@@ -3513,7 +3559,7 @@
       if (k === 'dash') { const c = clamp(p.dashCd / (p.dashMax || 0.75), 0, 1), v = Math.round(c * 100) + '%'; const i = e.querySelector('i'); if (i._v !== v) { i._v = v; i.style.height = v; } }
       else if (o.mp) { const c = lock ? 0 : clamp(1 - p.mp / o.mp, 0, 1), v = Math.round(c * 100) + '%'; const i = e.querySelector('i'); if (i._v !== v) { i._v = v; i.style.height = v; } }
     }
-    if (isTouch()) { set('#itT', S.items.chicken); for (const e of document.querySelectorAll('#tbtns .ic')) { const o = SLOT[e.dataset.k]; if (o) { const lock = (e.dataset.k === '2' && !S.skills[2]) || (e.dataset.k === '3' && !S.skills[3]); e.classList.toggle('locked', lock); const v = Math.round((lock ? 0 : clamp(1 - p.mp / o.mp, 0, 1)) * 100) + '%', i = e.querySelector('i'); if (i._v !== v) { i._v = v; i.style.height = v; } } } }
+    if (isTouch()) { set('#itT', S.items.chicken); set('#itJ', S.items.jar || 0); $('#tbtns [data-k="jar"]').classList.toggle('none', !S.items.jar); for (const e of document.querySelectorAll('#tbtns .ic')) { const o = SLOT[e.dataset.k]; if (o) { const lock = (e.dataset.k === '2' && !S.skills[2]) || (e.dataset.k === '3' && !S.skills[3]); e.classList.toggle('locked', lock); const v = Math.round((lock ? 0 : clamp(1 - p.mp / o.mp, 0, 1)) * 100) + '%', i = e.querySelector('i'); if (i._v !== v) { i._v = v; i.style.height = v; } } } }
     set('#clock', S.night ? '밤' : '낮'); set('#place', (World3D.BY_ID[S.region] || {}).name || '들판');
     set('#title2', S.title ? S.title.replace('[케인] ', '') : '');
     set('#rev', S.reversed ? '조작 반전!' : '');

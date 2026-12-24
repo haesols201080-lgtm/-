@@ -319,6 +319,11 @@ const Actors = (() => {
       case 'fire': g.add(mesh(GE.sph, bmat('#ffe8a3'), 0, 0, 0, 0.18, 0.18, 0.18)); g.add(glow('#ff7b1c', 1.4)); break;
       case 'pout': g.add(mesh(GE.sph, mat('#f783ac', { emissive: '#a61e4d', emissiveIntensity: 0.3 }), 0, 0, 0, 0.38, 0.2, 0.28)); g.add(mesh(GE.box, mat('#c2255c'), 0, 0, 0.2, 0.5, 0.03, 0.03)); break;
       case 'poop': g.add(mesh(GE.sph, mat('#8d6e3f'), 0, 0, 0, 0.32, 0.2, 0.32)); g.add(mesh(GE.sph, mat('#9c7b49'), 0, 0.15, 0, 0.22, 0.15, 0.22)); g.add(mesh(GE.cone, mat('#8d6e3f'), 0, 0.32, 0, 0.12, 0.2, 0.12)); break;
+      case 'jar': { // 지누텔라 병
+        const o = new THREE.Group(), L = P => new THREE.LatheGeometry(P.map(q => new THREE.Vector2(q[0], q[1])), 20);
+        o.add(mesh(gcache('jarB', () => L([[0.001, -0.2], [0.15, -0.2], [0.185, -0.15], [0.185, 0.1], [0.14, 0.18], [0.001, 0.18]])), mat('#4a2611', { roughness: 0.3 }), 0, 0, 0, 1, 1, 1));
+        o.add(mesh(gcache('jarC', () => L([[0.001, 0.17], [0.16, 0.17], [0.16, 0.25], [0.15, 0.27], [0.001, 0.27]])), mat('#f7f5ee'), 0, 0, 0, 1, 1, 1)); o.add(mesh(gcache('jarL', () => new THREE.CylinderGeometry(0.189, 0.189, 0.15, 20, 1, true)), mat('#fbf6e9'), 0, -0.03, 0, 1, 1, 1)); o.add(mesh(gcache('jarT', () => new THREE.CylinderGeometry(0.191, 0.191, 0.05, 20, 1, true)), mat('#c0301f'), 0, -0.03, 0, 1, 1, 1));
+        g.add(o); g.userData.spin = o; break; }
       case 'note': { const s = new THREE.Sprite(SH.note); s.scale.set(0.8, 0.8, 1); g.add(s); g.add(glow('#74c0fc', 1.0, 0.6)); break; }
       default: g.add(mesh(GE.sph, bmat('#f3d9fa'), 0, 0, 0, 0.15, 0.15, 0.15)); g.add(glow('#cc5de8', 1.2)); break;
     }
@@ -356,8 +361,8 @@ const Actors = (() => {
       add(col, 0.3, (f, k) => { col.material.opacity = 0.7 * (1 - k); col.scale.y = 1.6 * (1 + k); });
     } };
   }
-  function hazard(x, y, z, r) {
-    const m = tmp(new THREE.MeshStandardMaterial({ color: '#8fd13c', transparent: true, opacity: 0.6, roughness: 0.2, emissive: '#4c8a10', emissiveIntensity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+  function hazard(x, y, z, r, col, emi) {
+    const m = tmp(new THREE.MeshStandardMaterial({ color: col || '#8fd13c', transparent: true, opacity: 0.6, roughness: 0.2, emissive: emi || '#4c8a10', emissiveIntensity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
     const o = new THREE.Mesh(discGeo, m); o.rotation.x = -Math.PI / 2; o.scale.set(r, r, 1); o.position.set(x, y + 0.07, z);
     scene.add(o);
     return o;
